@@ -1,0 +1,97 @@
+﻿<Application x:Class="ImageViewer.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:ImageViewer.ViewModels"
+             xmlns:vw="clr-namespace:ImageViewer.View">
+    <Application.Resources>
+        <!-- <ResourceDictionary Source="MainWindowResources.xaml"></ResourceDictionary> -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="MainWindowResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <DataTemplate x:Key="ClosableTabItemTemplate">
+                <DockPanel Width="120">
+                    <Button Command="{Binding Path=CloseCommand}"
+                            Content="X"
+                            DockPanel.Dock="Right"
+                            Width="16"
+                            Height="16" />
+                    <ContentPresenter
+                        Content="{Binding Path=DisplayName}" />
+                </DockPanel>
+            </DataTemplate>
+
+            <!-- Global ScrollBar Theme -->
+            <Style x:Key="ScrollRepeatButtonStyle" TargetType="RepeatButton">
+                <!-- Transparent so it still hit-tests and can detect IsMouseOver -->
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RepeatButton">
+                            <!-- Stretch to fill the gutter space -->
+                            <Border x:Name="Root"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="3" />
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <!-- Hover color for the track segment under the mouse -->
+                                    <Setter TargetName="Root" Property="Background" Value="#22007ACC" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <!-- Pressed color (slightly stronger) -->
+                                    <Setter TargetName="Root" Property="Background" Value="#33007ACC" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Root" Property="Opacity" Value="0.4" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+
+            <Style TargetType="ScrollBar">
+                <Setter Property="Width" Value="3" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid>
+                                <Track x:Name="PART_Track" IsDirectionReversed="true">
+                                    <!-- Background "track" -->
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton x:Name="DecreaseRptButton" Command="ScrollBar.LineUpCommand"
+                                                      Style="{StaticResource ScrollRepeatButtonStyle}" />
+
+                                    </Track.DecreaseRepeatButton>
+
+                                    <Track.Thumb>
+                                        <!-- Thumb for horizontal -->
+                                        <Thumb Background="BlueViolet" BorderBrush="BlueViolet" BorderThickness="1" />
+                                    </Track.Thumb>
+
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.LineDownCommand"
+                                                      Style="{StaticResource ScrollRepeatButtonStyle}" />
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </Grid>
+
+                            <!-- 👇 Hover Trigger -->
+                            <!-- <ControlTemplate.Triggers> -->
+                            <!--     <Trigger Property="IsMouseOver" Value="True"> -->
+                            <!--         <Setter TargetName="DecreaseRptButton" Property="Background" Value="White" /> -->
+                            <!--     </Trigger> -->
+                            <!--     <Trigger Property="IsFocused" Value="True"> -->
+                            <!--         <Setter TargetName="DecreaseRptButton" Property="Background" Value="White" /> -->
+                            <!--     </Trigger> -->
+                            <!-- </ControlTemplate.Triggers> -->
+
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+
+    </Application.Resources>
+</Application>

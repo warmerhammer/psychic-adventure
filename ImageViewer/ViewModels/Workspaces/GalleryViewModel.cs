@@ -17,8 +17,10 @@ public class GalleryViewModel(IImagingService imaging) : WorkspaceViewModel
 
     public async Task OnLoaded()
     {
-        await _nhentaiRepo.SearchNhentai("english");
+        Mouse.OverrideCursor = Cursors.Wait;
+        await _nhentaiRepo.SearchNhentai("english, -yaoi, -scat, uploaded:<2d");
         GetCoverThumbnails();
+        Mouse.OverrideCursor = null;
     }
 
     private void GetCoverThumbnails()

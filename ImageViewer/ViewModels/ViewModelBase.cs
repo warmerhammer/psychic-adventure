@@ -5,15 +5,14 @@ namespace ImageViewer.ViewModels;
 
 public class ViewModelBase : INotifyPropertyChanged, IDisposable
 {
-    
     private readonly bool _throwOnInvalidPropertyName = true;
-    
+
     private string _displayName;
 
     public string DisplayName
     {
         get { return _displayName; }
-        set
+        init
         {
             if (value == _displayName) return;
             _displayName = value;
@@ -25,7 +24,7 @@ public class ViewModelBase : INotifyPropertyChanged, IDisposable
     {
     }
 
-    public event PropertyChangedEventHandler PropertyChanged;
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     private void OnDispose()
     {
@@ -35,11 +34,9 @@ public class ViewModelBase : INotifyPropertyChanged, IDisposable
     {
         VerifyPropertyName(propertyName);
         var handler = PropertyChanged;
-        if (handler != null)
-        {
-            var e = new PropertyChangedEventArgs(propertyName);
-            handler(this, e);
-        }
+        if (handler == null) return;
+        var e = new PropertyChangedEventArgs(propertyName);
+        handler(this, e);
     }
 
     [Conditional("DEBUG")]

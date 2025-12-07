@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Dynamic;
 using System.Windows.Input;
 using ImageViewer.Commands;
 using ImageViewer.DataModels;
@@ -8,19 +9,34 @@ using ImageViewer.View;
 
 namespace ImageViewer.ViewModels;
 
-public class GalleryViewModel(IImagingService imaging) : WorkspaceViewModel
+public class ThumbnailWindowViewModel : WorkspaceViewModel
 {
-    private readonly IImagingService _imaging = imaging;
+    // private readonly IImagingService _imaging = imaging;
     private readonly NhentaiRepo _nhentaiRepo = new();
 
     public ObservableCollection<CoverThumb> Thumbnails { get; } = [];
 
+    public ThumbnailWindowViewModel()
+    {
+        DisplayName = "Thumbnail Window";
+    }
+
     public async Task OnLoaded()
     {
-        Mouse.OverrideCursor = Cursors.Wait;
-        await _nhentaiRepo.SearchNhentai("english, -yaoi, -scat, uploaded:<2d");
-        GetCoverThumbnails();
-        Mouse.OverrideCursor = null;
+        try
+        {
+            Mouse.OverrideCursor = Cursors.Wait;
+            await _nhentaiRepo.SearchNhentai("english, -yaoi, -scat, uploaded:<2d");
+            GetCoverThumbnails();
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync($"ThumbnailWindowViewModel > OnLoaded() :: {ex.Message}");
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+        }
     }
 
     private void GetCoverThumbnails()
@@ -29,11 +45,7 @@ public class GalleryViewModel(IImagingService imaging) : WorkspaceViewModel
 
         foreach (var coverThumb in thumbs)
         {
-            Thumbnails.Add(new CoverThumb
-                {
-                    Thumbnail = coverThumb,
-                }
-            );
+            Thumbnails.Add(coverThumb);
         }
     }
 

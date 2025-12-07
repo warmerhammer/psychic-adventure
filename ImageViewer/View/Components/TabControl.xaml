@@ -1,0 +1,68 @@
+<UserControl x:Class="ImageViewer.View.Components.TabControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             x:Name="root">
+    <Grid>
+        <TabControl
+            ItemsSource="{Binding ItemsSource, ElementName=root}"
+            SelectedItem="{Binding SelectedItem, ElementName=root, Mode=TwoWay}"
+            ItemTemplate="{Binding ItemHeaderTemplate, ElementName=root}"
+            ContentTemplate="{Binding ItemContentTemplate, ElementName=root}">
+
+
+            <TabControl.ItemContainerStyle>
+                <Style TargetType="TabItem">
+                    <!-- base look -->
+                    <Setter Property="Background" Value="White" />
+                    <Setter Property="Foreground" Value="Black" />
+                    <Setter Property="BorderBrush" Value="White" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="Padding" Value="16,8" />
+                    <Setter Property="Margin" Value="2,0" />
+                    <Setter Property="FontWeight" Value="Normal" />
+
+                    <!-- custom template overrides the theme’s selected painting -->
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="TabItem">
+                                <Border x:Name="Bd"
+                                        Background="{StaticResource Gray100ColorBrush}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        Padding="{TemplateBinding Padding}"
+                                        CornerRadius="8,8,0,0"
+                                        SnapsToDevicePixels="True">
+                                    <!-- render the header (your ItemTemplate still applies) -->
+                                    <ContentPresenter ContentSource="Header"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center" />
+                                </Border>
+
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#222222" />
+                                    </Trigger>
+
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter />
+                                        <Setter TargetName="Bd" Property="Background" Value="White" />
+                                        <Setter TargetName="Bd" Property="BorderBrush"
+                                                Value="{StaticResource Gray200ColorBrush}" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </Trigger>
+
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.6" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </TabControl.ItemContainerStyle>
+        </TabControl>
+    </Grid>
+</UserControl>

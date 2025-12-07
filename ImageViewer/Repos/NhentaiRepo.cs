@@ -93,23 +93,31 @@ public class NhentaiRepo : INhentaiRepo
         return newClient;
     }
 
-    private async Task<ImageViewer_SearchResults> GetSearchResults(string keywords, int pageNum)
+    private async Task<ImageViewer_SearchResults?> GetSearchResults(string keywords, int pageNum)
     {
-        _stopWatch.Start();
-        // var searchResults = await _client.GetSearchPageListAsync(keywords, pageNum);
-        var res = await _httpClient.GetAsync(
-            "https://nhentai.net/api/galleries/search?query=english+-yaoi+netorare", _ct);
-        _stopWatch.Stop();
-        // var secs = _stopWatch.ElapsedMilliseconds / 1000.0;
-        Console.WriteLine($"GetSearchResults Load Time: {_stopWatch.ElapsedMilliseconds} ms");
-        _stopWatch.Reset();
+        try
+        {
+            _stopWatch.Start();
+            // var searchResults = await _client.GetSearchPageListAsync(keywords, pageNum);
+            var res = await _httpClient.GetAsync(
+                "https://nhentai.net/api/galleries/search?query=english+-yaoi+netorare", _ct);
+            _stopWatch.Stop();
+            // var secs = _stopWatch.ElapsedMilliseconds / 1000.0;
+            Console.WriteLine($"GetSearchResults Load Time: {_stopWatch.ElapsedMilliseconds} ms");
+            _stopWatch.Reset();
 
+            var json = await res.Content.ReadAsStringAsync(_ct);
+            var searchResults2 = JsonSerializer.Deserialize<ImageViewer_SearchResults>(json);
 
-        var json = await res.Content.ReadAsStringAsync(_ct);
-        var searchResults2 = JsonSerializer.Deserialize<ImageViewer_SearchResults>(json);
-
-
-        return searchResults2!;
+            return searchResults2!;
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync(
+                $"NhentaiRepo > GetSearchResults failed :: " +
+                $" {ex.Message}");
+            return null;
+        }
     }
 
     public async Task SearchNhentai(string keywords)
@@ -126,6 +134,7 @@ public class NhentaiRepo : INhentaiRepo
 
                 // 1) Fetch a batch
                 var batch = await GetSearchResults(keywords, currentPage);
+                if (batch == null) continue;
                 _stopWatch2.Start();
                 currentPage++;
 
@@ -235,15 +244,30 @@ public class NhentaiRepo : INhentaiRepo
         }
     }
 
-    public List<BitmapImage> GetCoverThumbs()
+    public List<CoverThumb> GetCoverThumbs()
     {
-        var imgArray = new List<BitmapImage>();
+        var coverThumbList = new List<CoverThumb>();
         foreach (var (id, img) in _thumbnails)
         {
-            imgArray.Add(img);
+            var numPages = _currentNhentaiBooks[id].NumPages;
+            var book = _currentNhentaiBooks[id];
+
+            coverThumbList.Add(
+                new CoverThumb
+                {
+                    BookId = book.Id,
+                    Title = book.Title.Pretty,
+                    Thumbnail = img,
+                    Description = book.Title.English,
+                    Pages = numPages,
+                    Tags = book.Tags.Select(tag => tag.Name).ToList(),
+                    NumFavorites = book.NumFavorites,
+                    UploadDate = book.UploadDate
+                }
+            );
         }
 
-        return imgArray;
+        return coverThumbList;
     }
 }
 

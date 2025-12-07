@@ -7,7 +7,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:utilities="clr-namespace:ImageViewer.Utilities"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance vm:GalleryViewModel, IsDesignTimeCreatable=True}"
+             d:DataContext="{d:DesignInstance vm:ThumbnailWindowViewModel, IsDesignTimeCreatable=True}"
              Width="Auto"
              SizeChanged="OnHostSizeChanged">
 
@@ -15,16 +15,15 @@
         <!-- Width -> Height using aspect ratio -->
         <utilities:AspectRatioConverter x:Key="AspectRatioConverter" />
         <!-- Item width kept here so ItemsPanel can bind to it -->
-        <system:Double x:Key="ComputedItemWidth">220</system:Double>
-        <system:Double x:Key="TileSpacing">12</system:Double>
-        <Thickness x:Key="TileSpacingThickness">12</Thickness>
-        <system:String x:Key="Aspect">3:3</system:String>
+        <system:Double x:Key="ComputedItemWidth">250</system:Double>
+        <Thickness x:Key="TileSpacingThickness">8</Thickness>
+        <system:String x:Key="Aspect">4.25:7</system:String>
         <Style x:Key="TileContainer" TargetType="Border">
             <Setter Property="Margin" Value="{StaticResource TileSpacingThickness}" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="BorderBrush" Value="#DDD" />
+            <!-- <Setter Property="BorderBrush" Value="#DDD" /> -->
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="#313338" />
+            <!-- <Setter Property="Background" Value="#313338" /> -->
             <Setter Property="SnapsToDevicePixels" Value="True" />
             <Setter Property="Effect">
                 <Setter.Value>
@@ -52,17 +51,38 @@
                                        ConverterParameter={StaticResource Aspect}}">
 
                                 <!-- Image scales uniformly to fill the tile while keeping its own aspect -->
-                                <Viewbox Stretch="Uniform">
+                                <Viewbox>
                                     <Grid>
-                                        <Image
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Top"
-                                            Source="{Binding Path=Thumbnail}"
-                                            Stretch="Uniform" />
-                                        <!--Optional overlay-->
-                                        <!-- <TextBlock Text="{Binding SomeLabel}" -->
-                                        <!--            HorizontalAlignment="Center" VerticalAlignment="Bottom" -->
-                                        <!--            Margin="8" Background="#AA000000" Foreground="White" Padding="4" /> -->
+                                        <WrapPanel Name="container">
+                                            <Image
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Top"
+                                                Source="{Binding Path=Thumbnail}"
+                                                Stretch="UniformToFill" />
+                                            <WrapPanel.OpacityMask>
+                                                <VisualBrush>
+                                                    <VisualBrush.Visual>
+                                                        <Border
+                                                            Height="{Binding ElementName=container, Path=ActualHeight}"
+                                                            Width="{Binding ElementName=container, Path=ActualWidth}"
+                                                            Background="White" CornerRadius="15" />
+                                                    </VisualBrush.Visual>
+                                                </VisualBrush>
+                                            </WrapPanel.OpacityMask>
+                                        </WrapPanel>
+                                        <StackPanel
+                                            Width="{Binding ElementName=container, Path=ActualWidth}"
+                                            VerticalAlignment="Bottom"
+                                            HorizontalAlignment="Stretch">
+                                            <Border CornerRadius="0, 0,15, 15" Background="#AA000000">
+                                                <TextBlock Text="{Binding Description}"
+                                                           TextWrapping="Wrap"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           FontSize="40"
+                                                           Foreground="White"
+                                                           TextAlignment="Center" />
+                                            </Border>
+                                        </StackPanel>
                                     </Grid>
                                 </Viewbox>
                             </Grid>

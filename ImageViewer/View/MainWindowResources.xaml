@@ -4,11 +4,87 @@
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     xmlns:vm="clr-namespace:ImageViewer.ViewModels"
+                    xmlns:workspaces="clr-namespace:ImageViewer.ViewModels.Workspaces"
+                    xmlns:browser="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
                     xmlns:vw="clr-namespace:ImageViewer.View"
+                    xmlns:browservw="clr-namespace:ImageViewer.View.Browser"
                     mc:Ignorable="d">
 
-    <DataTemplate DataType="{x:Type vm:GalleryViewModel}">
+    <DataTemplate DataType="{x:Type vm:ThumbnailWindowViewModel}">
         <vw:ThumbnailWindow />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type workspaces:BoltImageGalleryViewModel}">
+        <vw:BoltImageGallery />
+    </DataTemplate>
+
+    <!-- Browser -->
+    <DataTemplate DataType="{x:Type browser:BrowserShellViewModel}">
+        <browservw:BrowserShell />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type browser:HomePageViewModel}">
+        <browservw:HomePage />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type browser:SearchResultsViewModel}">
+        <browservw:SearchResults />
+    </DataTemplate>
+
+    <!-- This template explains how to render the list of commands 
+    on the left side in the main window (the 'Control Panel' area). -->
+    <DataTemplate x:Key="CommandsTemplate" DataType="{x:Type vm:MainWindowViewModel}">
+        <ItemsControl ItemsSource="{Binding Path=Commands}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Margin="2,6">
+                        <Hyperlink Command="{Binding Path=Command}">
+                            <TextBlock Text="{Binding Path=DisplayName}" />
+                        </Hyperlink>
+                    </TextBlock>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ClosableTabItemTemplate" DataType="{x:Type vm:WorkspaceViewModel}">
+        <DockPanel Width="200" Height="Auto">
+            <Button Command="{Binding Path=CloseCommand}"
+                    DockPanel.Dock="Left"
+                    Content="X">
+
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="Foreground" Value="White" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Margin" Value="10 0 0 0" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <ContentPresenter HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <ContentPresenter
+                Margin="30 0 0 0"
+                Content="{Binding Path=DisplayName}" />
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Medium Shadow -->
+    <DropShadowEffect x:Key="MediumShadow" Color="Black"
+                      BlurRadius="6"
+                      ShadowDepth="4"
+                      Direction="270"
+                      Opacity="0.1" />
+
+    
+    
+    
 </ResourceDictionary>

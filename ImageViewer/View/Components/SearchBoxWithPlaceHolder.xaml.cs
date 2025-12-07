@@ -1,0 +1,55 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace ImageViewer.View.Components;
+
+public partial class SearchBoxWithPlaceHolder : UserControl
+{
+    public SearchBoxWithPlaceHolder()
+    {
+        InitializeComponent();
+
+        PartTextBox.GotFocus += (_, __) => IsTextBoxFocused = true;
+        PartTextBox.LostFocus += (_, __) => IsTextBoxFocused = false;
+    }
+
+    public static readonly DependencyProperty TextProperty =
+        DependencyProperty.Register("Text", typeof(string), typeof(SearchBoxWithPlaceHolder),
+            new PropertyMetadata(string.Empty));
+
+    public string Text
+    {
+        get => (string)GetValue(TextProperty);
+        set => SetValue(TextProperty, value);
+    }
+
+    public static readonly DependencyProperty PlaceholderTextProperty =
+        DependencyProperty.Register(nameof(PlaceholderText), typeof(string), typeof(SearchBoxWithPlaceHolder),
+            new PropertyMetadata("Search..."));
+
+    public string PlaceholderText
+    {
+        get => (string)GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
+    }
+
+    public new static readonly DependencyProperty ForegroundProperty =
+        DependencyProperty.Register(nameof(Foreground), typeof(Brush), typeof(SearchBoxWithPlaceHolder),
+            new PropertyMetadata(Brushes.DimGray));
+
+    public new Brush Foreground
+    {
+        get => (Brush)GetValue(ForegroundProperty);
+        set => SetValue(ForegroundProperty, value);
+    }
+
+    public static readonly DependencyProperty IsTextBoxFocusedProperty =
+        DependencyProperty.Register(nameof(IsTextBoxFocused), typeof(bool), typeof(SearchBoxWithPlaceHolder));
+
+    public bool IsTextBoxFocused
+    {
+        get => true;
+        set => SetValue(IsTextBoxFocusedProperty, value);
+    }
+}

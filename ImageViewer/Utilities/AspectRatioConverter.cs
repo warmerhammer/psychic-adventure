@@ -39,6 +39,6 @@ public class AspectRatioConverter : IValueConverter
             }
         }
 
-        return 2.0 / 3.0; // default 3:2
+        return 1.0 / 2.0; // default 1:2
     }
 }

@@ -2,6 +2,30 @@
   "version": 3,
   "targets": {
     "net9.0-windows7.0": {
+      "FluentIcons.Common/1.1.312": {
+        "type": "package",
+        "compile": {
+          "lib/netstandard2.1/FluentIcons.Common.dll": {}
+        },
+        "runtime": {
+          "lib/netstandard2.1/FluentIcons.Common.dll": {}
+        }
+      },
+      "FluentIcons.Wpf/1.1.312": {
+        "type": "package",
+        "dependencies": {
+          "FluentIcons.Common": "[1.1.312]"
+        },
+        "compile": {
+          "lib/net6.0-windows7.0/FluentIcons.Wpf.dll": {}
+        },
+        "runtime": {
+          "lib/net6.0-windows7.0/FluentIcons.Wpf.dll": {}
+        },
+        "frameworkReferences": [
+          "Microsoft.WindowsDesktop.App.WPF"
+        ]
+      },
       "Microsoft.Data.Sqlite/10.0.0-rc.1.25451.107": {
         "type": "package",
         "dependencies": {
@@ -304,10 +328,72 @@
         "build": {
           "buildTransitive/net8.0/System.Text.Json.targets": {}
         }
+      },
+      "WPF-UI/4.0.3": {
+        "type": "package",
+        "dependencies": {
+          "WPF-UI.Abstractions": "4.0.3"
+        },
+        "compile": {
+          "lib/net9.0-windows7.0/Wpf.Ui.dll": {
+            "related": ".pdb;.xml"
+          }
+        },
+        "runtime": {
+          "lib/net9.0-windows7.0/Wpf.Ui.dll": {
+            "related": ".pdb;.xml"
+          }
+        },
+        "frameworkReferences": [
+          "Microsoft.WindowsDesktop.App.WPF"
+        ]
+      },
+      "WPF-UI.Abstractions/4.0.3": {
+        "type": "package",
+        "compile": {
+          "lib/net9.0/Wpf.Ui.Abstractions.dll": {
+            "related": ".pdb;.xml"
+          }
+        },
+        "runtime": {
+          "lib/net9.0/Wpf.Ui.Abstractions.dll": {
+            "related": ".pdb;.xml"
+          }
+        }
       }
     }
   },
   "libraries": {
+    "FluentIcons.Common/1.1.312": {
+      "sha512": "YxABCmKNc8RoyUlxW+YGee0Sck9hGsmGWOMfx2outSEPpKgN7tvst4C6/uX8OpmXgMUFibKzzU8XO0+kdx4/HA==",
+      "type": "package",
+      "path": "fluenticons.common/1.1.312",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Icon.png",
+        "README.md",
+        "fluenticons.common.1.1.312.nupkg.sha512",
+        "fluenticons.common.nuspec",
+        "lib/netstandard2.0/FluentIcons.Common.dll",
+        "lib/netstandard2.1/FluentIcons.Common.dll"
+      ]
+    },
+    "FluentIcons.Wpf/1.1.312": {
+      "sha512": "ElhTcdjiC2VltRkjM/YnKr1fVJMR9udQDz0Qn0DcG9odWYWz/kJc/FFEuluJRkliU2FwLrq1pbgINcGlA30vPg==",
+      "type": "package",
+      "path": "fluenticons.wpf/1.1.312",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Icon.png",
+        "README.md",
+        "fluenticons.wpf.1.1.312.nupkg.sha512",
+        "fluenticons.wpf.nuspec",
+        "lib/net462/FluentIcons.Wpf.dll",
+        "lib/net6.0-windows7.0/FluentIcons.Wpf.dll"
+      ]
+    },
     "Microsoft.Data.Sqlite/10.0.0-rc.1.25451.107": {
       "sha512": "wb1/ErOU+Y796TA8GPoPm+BTDtEwmqo3juaJKvlHNTU2Qq5ca55r8f98hYJhkf5ofgmoWFgGU2vH5I79q6pArQ==",
       "type": "package",
@@ -674,16 +760,89 @@
         "system.text.json.nuspec",
         "useSharedDesignerContext.txt"
       ]
+    },
+    "WPF-UI/4.0.3": {
+      "sha512": "izkG9uL33gYDkZkirpamlvk6v9ru5QL+97Dgqhr0rkGcwuJZOPd5zkhEUwlDOZ25OFX3Hbp2O/jpHILCYPNfiQ==",
+      "type": "package",
+      "path": "wpf-ui/4.0.3",
+      "hasTools": true,
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Icon.png",
+        "LICENSE.md",
+        "README.md",
+        "ThirdPartyNotices.txt",
+        "lib/net462/Wpf.Ui.dll",
+        "lib/net462/Wpf.Ui.pdb",
+        "lib/net462/Wpf.Ui.xml",
+        "lib/net472/Wpf.Ui.dll",
+        "lib/net472/Wpf.Ui.pdb",
+        "lib/net472/Wpf.Ui.xml",
+        "lib/net481/Wpf.Ui.dll",
+        "lib/net481/Wpf.Ui.pdb",
+        "lib/net481/Wpf.Ui.xml",
+        "lib/net6.0-windows7.0/Wpf.Ui.dll",
+        "lib/net6.0-windows7.0/Wpf.Ui.pdb",
+        "lib/net6.0-windows7.0/Wpf.Ui.xml",
+        "lib/net8.0-windows7.0/Wpf.Ui.dll",
+        "lib/net8.0-windows7.0/Wpf.Ui.pdb",
+        "lib/net8.0-windows7.0/Wpf.Ui.xml",
+        "lib/net9.0-windows7.0/Wpf.Ui.dll",
+        "lib/net9.0-windows7.0/Wpf.Ui.pdb",
+        "lib/net9.0-windows7.0/Wpf.Ui.xml",
+        "tools/VisualStudioToolsManifest.xml",
+        "wpf-ui.4.0.3.nupkg.sha512",
+        "wpf-ui.nuspec"
+      ]
+    },
+    "WPF-UI.Abstractions/4.0.3": {
+      "sha512": "HyoPrc5TmasqzYqHk3UCvYFNWfBEj8GOI3ZXpX6Cl+BghHFWR5nMzjGkwJ2341ISs5HEt4Iun6DZgrYVZpwTXQ==",
+      "type": "package",
+      "path": "wpf-ui.abstractions/4.0.3",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Icon.png",
+        "LICENSE.md",
+        "README.md",
+        "ThirdPartyNotices.txt",
+        "lib/net462/Wpf.Ui.Abstractions.dll",
+        "lib/net462/Wpf.Ui.Abstractions.pdb",
+        "lib/net462/Wpf.Ui.Abstractions.xml",
+        "lib/net472/Wpf.Ui.Abstractions.dll",
+        "lib/net472/Wpf.Ui.Abstractions.pdb",
+        "lib/net472/Wpf.Ui.Abstractions.xml",
+        "lib/net6.0/Wpf.Ui.Abstractions.dll",
+        "lib/net6.0/Wpf.Ui.Abstractions.pdb",
+        "lib/net6.0/Wpf.Ui.Abstractions.xml",
+        "lib/net8.0/Wpf.Ui.Abstractions.dll",
+        "lib/net8.0/Wpf.Ui.Abstractions.pdb",
+        "lib/net8.0/Wpf.Ui.Abstractions.xml",
+        "lib/net9.0/Wpf.Ui.Abstractions.dll",
+        "lib/net9.0/Wpf.Ui.Abstractions.pdb",
+        "lib/net9.0/Wpf.Ui.Abstractions.xml",
+        "lib/netstandard2.0/Wpf.Ui.Abstractions.dll",
+        "lib/netstandard2.0/Wpf.Ui.Abstractions.pdb",
+        "lib/netstandard2.0/Wpf.Ui.Abstractions.xml",
+        "lib/netstandard2.1/Wpf.Ui.Abstractions.dll",
+        "lib/netstandard2.1/Wpf.Ui.Abstractions.pdb",
+        "lib/netstandard2.1/Wpf.Ui.Abstractions.xml",
+        "wpf-ui.abstractions.4.0.3.nupkg.sha512",
+        "wpf-ui.abstractions.nuspec"
+      ]
     }
   },
   "projectFileDependencyGroups": {
     "net9.0-windows7.0": [
+      "FluentIcons.Wpf >= 1.1.312",
       "Microsoft.Data.Sqlite >= 10.0.0-rc.1.25451.107",
       "Microsoft.Data.Sqlite.Core >= 10.0.0-rc.1.25451.107",
       "NHentaiAPI >= 1.8.0",
       "NodaTime.Serialization.JsonNet >= 3.2.0",
       "RestSharp >= 112.1.1-alpha.0.4",
-      "RestSharp.Serializers.NewtonsoftJson >= 112.1.1-alpha.0.4"
+      "RestSharp.Serializers.NewtonsoftJson >= 112.1.1-alpha.0.4",
+      "WPF-UI >= 4.0.3"
     ]
   },
   "packageFolders": {
@@ -729,6 +888,10 @@
       "net9.0-windows7.0": {
         "targetAlias": "net9.0-windows",
         "dependencies": {
+          "FluentIcons.Wpf": {
+            "target": "Package",
+            "version": "[1.1.312, )"
+          },
           "Microsoft.Data.Sqlite": {
             "target": "Package",
             "version": "[10.0.0-rc.1.25451.107, )"
@@ -752,6 +915,10 @@
           "RestSharp.Serializers.NewtonsoftJson": {
             "target": "Package",
             "version": "[112.1.1-alpha.0.4, )"
+          },
+          "WPF-UI": {
+            "target": "Package",
+            "version": "[4.0.3, )"
           }
         },
         "imports": [

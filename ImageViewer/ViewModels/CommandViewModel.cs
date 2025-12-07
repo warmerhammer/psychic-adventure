@@ -6,10 +6,8 @@ public class CommandViewModel : ViewModelBase
 {
     public CommandViewModel(string displayName, ICommand command)
     {
-        if (command == null)
-            throw new ArgumentNullException("command");
         DisplayName = displayName;
-        Command = command;
+        Command = command ?? throw new ArgumentNullException(nameof(command));
     }
 
     public ICommand Command { get; private set; }

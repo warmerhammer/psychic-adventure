@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ImageViewer")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9d757e1dd4d2c63f8c23900c7f745cd2e24376bc")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+da355f3ef6f385fa4881d5c1fc347c3b7e9ab7c7")]
 [assembly: System.Reflection.AssemblyProductAttribute("ImageViewer")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ImageViewer")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

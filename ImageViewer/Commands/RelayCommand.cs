@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Input;
 
 namespace ImageViewer.Commands;
@@ -6,22 +7,16 @@ public class RelayCommand : ICommand
 {
     #region Fields
 
-    readonly Action<object> _execute;
-    readonly Predicate<object> _canExecute;
+    private readonly Action<object> _execute;
+    private readonly Predicate<object>? _canExecute;
 
     #endregion // Fields 
 
     #region Constructors
 
-    public RelayCommand(Action<object> execute) : this(execute, null)
+    public RelayCommand(Action<object?> execute, Predicate<object> canExecute = null)
     {
-    }
-
-    public RelayCommand(Action<object> execute, Predicate<object> canExecute)
-    {
-        if (execute == null)
-            throw new ArgumentNullException("execute");
-        _execute = execute;
+        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
         _canExecute = canExecute;
     }
 
@@ -29,18 +24,16 @@ public class RelayCommand : ICommand
 
     #region ICommand Members
 
-    public bool CanExecute(object parameter)
+    [DebuggerStepThrough]
+    public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;
+
+    public event EventHandler? CanExecuteChanged
     {
-        return _canExecute == null ? true : _canExecute(parameter);
+        add => CommandManager.RequerySuggested += value;
+        remove => CommandManager.RequerySuggested -= value;
     }
 
-    public event EventHandler CanExecuteChanged
-    {
-        add { CommandManager.RequerySuggested += value; }
-        remove { CommandManager.RequerySuggested -= value; }
-    }
-
-    public void Execute(object parameter)
+    public void Execute(object? parameter)
     {
         _execute(parameter);
     }

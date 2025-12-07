@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+                    xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <fluent:FluentIcon x:Key="FilterIconFilled" IconSize="Size32" IconVariant="Filled" Icon="Filter" />
+    <fluent:FluentIcon x:Key="FilterIconRegular" IconSize="Size32" IconVariant="Regular" Icon="Filter" />
+    <fluent:FluentIcon x:Key="ListIconFilled" Icon="List" IconVariant="Filled" IconSize="Size16" />
+    <fluent:FluentIcon x:Key="ListIconRegular" Icon="List" IconVariant="Regular" IconSize="Size16" />
+    <fluent:FluentIcon x:Key="GridIconFilled" Icon="GridKanban" IconSize="Size16" IconVariant="Filled" />
+    <fluent:FluentIcon x:Key="GridIconRegular" Icon="GridKanban" IconSize="Size16" IconVariant="Regular" />
+    <fluent:FluentIcon x:Key="BookIconRegular" Icon="BookOpen" IconSize="Size16" IconVariant="Regular" />
+    <fluent:FluentIcon x:Key="HeartIconRegular" Icon="Heart" IconSize="Size32" IconVariant="Regular" />
+    <fluent:FluentIcon x:Key="HeartIconFilled" Icon="Heart" IconSize="Size32" IconVariant="Filled"
+                       Foreground="{StaticResource PrimaryHighlightBrush}" />
+    <fluent:FluentIcon x:Key="BookmarkIconRegular" Icon="Bookmark" IconSize="Size32" IconVariant="Regular" />
+    <fluent:FluentIcon x:Key="SearchIconRegular" Icon="Search" IconVariant="Filled" IconSize="Size32"
+                       Foreground="White" />
+    <fluent:FluentIcon x:Key="ChevronLeftIconSize20" Icon="ChevronLeft" IconSize="Size20" IconVariant="Filled"
+                       Foreground="Black" />
+    <fluent:FluentIcon x:Key="ChevronRightIconSize20" Icon="ChevronRight" IconSize="Size20" IconVariant="Filled"
+                       Foreground="Black" />
+
+    <fluent:FluentIcon x:Key="ArrowDownload20Regular" Icon="ArrowDownload" IconSize="Size20" IconVariant="Filled" />
+    <fluent:FluentIcon x:Key="ArrowClockwise20Regular" Icon="ArrowClockwise" IconSize="Size20" IconVariant="Filled" />
+    <fluent:FluentIcon x:Key="Home20Regular" Icon="Home" IconSize="Size28" IconVariant="Regular" />
+    <fluent:FluentIcon x:Key="Add20Regular" Icon="Add" IconSize="Size16" IconVariant="Filled" Foreground="Black" />
+    <fluent:SymbolIcon x:Key="AddSmallRegular" Symbol="Add" FontSize="10" />
+
+</ResourceDictionary>

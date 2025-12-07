@@ -8,15 +8,36 @@
     ".NETCoreApp,Version=v9.0": {
       "ImageViewer/1.0.0": {
         "dependencies": {
+          "FluentIcons.Wpf": "1.1.312",
           "Microsoft.Data.Sqlite": "10.0.0-rc.1.25451.107",
           "Microsoft.Data.Sqlite.Core": "10.0.0-rc.1.25451.107",
           "NHentaiAPI": "1.8.0",
           "NodaTime.Serialization.JsonNet": "3.2.0",
           "RestSharp": "112.1.1-alpha.0.4",
-          "RestSharp.Serializers.NewtonsoftJson": "112.1.1-alpha.0.4"
+          "RestSharp.Serializers.NewtonsoftJson": "112.1.1-alpha.0.4",
+          "WPF-UI": "4.0.3"
         },
         "runtime": {
           "ImageViewer.dll": {}
+        }
+      },
+      "FluentIcons.Common/1.1.312": {
+        "runtime": {
+          "lib/netstandard2.1/FluentIcons.Common.dll": {
+            "assemblyVersion": "1.1.312.0",
+            "fileVersion": "1.1.312.0"
+          }
+        }
+      },
+      "FluentIcons.Wpf/1.1.312": {
+        "dependencies": {
+          "FluentIcons.Common": "1.1.312"
+        },
+        "runtime": {
+          "lib/net6.0-windows7.0/FluentIcons.Wpf.dll": {
+            "assemblyVersion": "1.1.312.0",
+            "fileVersion": "1.1.312.0"
+          }
         }
       },
       "Microsoft.Data.Sqlite/10.0.0-rc.1.25451.107": {
@@ -254,7 +275,26 @@
       },
       "System.Memory/4.5.3": {},
       "System.Runtime.CompilerServices.Unsafe/4.7.1": {},
-      "System.Text.Json/9.0.0": {}
+      "System.Text.Json/9.0.0": {},
+      "WPF-UI/4.0.3": {
+        "dependencies": {
+          "WPF-UI.Abstractions": "4.0.3"
+        },
+        "runtime": {
+          "lib/net9.0-windows7.0/Wpf.Ui.dll": {
+            "assemblyVersion": "4.0.0.0",
+            "fileVersion": "4.0.0.0"
+          }
+        }
+      },
+      "WPF-UI.Abstractions/4.0.3": {
+        "runtime": {
+          "lib/net9.0/Wpf.Ui.Abstractions.dll": {
+            "assemblyVersion": "4.0.0.0",
+            "fileVersion": "4.0.0.0"
+          }
+        }
+      }
     }
   },
   "libraries": {
@@ -262,6 +302,20 @@
       "type": "project",
       "serviceable": false,
       "sha512": ""
+    },
+    "FluentIcons.Common/1.1.312": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-YxABCmKNc8RoyUlxW+YGee0Sck9hGsmGWOMfx2outSEPpKgN7tvst4C6/uX8OpmXgMUFibKzzU8XO0+kdx4/HA==",
+      "path": "fluenticons.common/1.1.312",
+      "hashPath": "fluenticons.common.1.1.312.nupkg.sha512"
+    },
+    "FluentIcons.Wpf/1.1.312": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-ElhTcdjiC2VltRkjM/YnKr1fVJMR9udQDz0Qn0DcG9odWYWz/kJc/FFEuluJRkliU2FwLrq1pbgINcGlA30vPg==",
+      "path": "fluenticons.wpf/1.1.312",
+      "hashPath": "fluenticons.wpf.1.1.312.nupkg.sha512"
     },
     "Microsoft.Data.Sqlite/10.0.0-rc.1.25451.107": {
       "type": "package",
@@ -367,6 +421,20 @@
       "sha512": "sha512-js7+qAu/9mQvnhA4EfGMZNEzXtJCDxgkgj8ohuxq/Qxv+R56G+ljefhiJHOxTNiw54q8vmABCWUwkMulNdlZ4A==",
       "path": "system.text.json/9.0.0",
       "hashPath": "system.text.json.9.0.0.nupkg.sha512"
+    },
+    "WPF-UI/4.0.3": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-izkG9uL33gYDkZkirpamlvk6v9ru5QL+97Dgqhr0rkGcwuJZOPd5zkhEUwlDOZ25OFX3Hbp2O/jpHILCYPNfiQ==",
+      "path": "wpf-ui/4.0.3",
+      "hashPath": "wpf-ui.4.0.3.nupkg.sha512"
+    },
+    "WPF-UI.Abstractions/4.0.3": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-HyoPrc5TmasqzYqHk3UCvYFNWfBEj8GOI3ZXpX6Cl+BghHFWR5nMzjGkwJ2341ISs5HEt4Iun6DZgrYVZpwTXQ==",
+      "path": "wpf-ui.abstractions/4.0.3",
+      "hashPath": "wpf-ui.abstractions.4.0.3.nupkg.sha512"
     }
   }
 }

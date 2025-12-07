@@ -14,6 +14,16 @@
             <XamlRuntime>Wpf</XamlRuntime>
             <SubType>Designer</SubType>
         </Page>
+        <Page Update="View\Browser\SavedPageCard.xaml">
+          <Generator>MSBuild:Compile</Generator>
+          <XamlRuntime>Wpf</XamlRuntime>
+          <SubType>Designer</SubType>
+        </Page>
+        <Page Update="View\Browser\SavePageCard.xaml">
+          <Generator>MSBuild:Compile</Generator>
+          <XamlRuntime>Wpf</XamlRuntime>
+          <SubType>Designer</SubType>
+        </Page>
     </ItemGroup>
 
     <ItemGroup>
@@ -25,12 +35,14 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="FluentIcons.Wpf" Version="1.1.312" />
       <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0-rc.1.25451.107" />
       <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0-rc.1.25451.107" />
       <PackageReference Include="NHentaiAPI" Version="1.8.0" />
       <PackageReference Include="NodaTime.Serialization.JsonNet" Version="3.2.0" />
       <PackageReference Include="RestSharp" Version="112.1.1-alpha.0.4" />
       <PackageReference Include="RestSharp.Serializers.NewtonsoftJson" Version="112.1.1-alpha.0.4" />
+      <PackageReference Include="WPF-UI" Version="4.0.3" />
     </ItemGroup>
 
 </Project>

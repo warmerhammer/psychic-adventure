@@ -52,4 +52,7 @@ public class ImageViewer_Book
     /// </summary>
     [JsonPropertyName("num_favorites")]
     public int NumFavorites { get; set; }
+
+    public bool IsFavorite { get; set; }
+    [JsonPropertyName("cover_thumb")] public CoverThumb CoverThumb { get; set; }
 }

@@ -7,14 +7,14 @@ namespace ImageViewer.View;
 
 public partial class ThumbnailWindow : UserControl
 {
-    private const double MinTileWidth = 300; // minimum target width for a tile
-    private const double Spacing = 12;
+    private const double MinTileWidth = 250; // minimum target width for a tile
+    private const double Spacing = 6;
     private const double MaxCols = 6;
 
     public ThumbnailWindow()
     {
         InitializeComponent();
-        Loaded += (_, _) => (DataContext as GalleryViewModel)?.OnLoaded();
+        Loaded += (_, _) => (DataContext as ThumbnailWindowViewModel)?.OnLoaded();
     }
 
     private void OnHostSizeChanged(object sender, SizeChangedEventArgs e) => RecomputeTileWidth();
@@ -36,6 +36,6 @@ public partial class ThumbnailWindow : UserControl
         var tileWidth = Math.Floor((available - (cols - 1) * Spacing) / cols);
 
         // update the dynamic resource used by the template
-        Resources["ComputedItemWidth"] = Math.Max(120, tileWidth);
+        Resources["ComputedItemWidth"] = Math.Max(MinTileWidth, tileWidth);
     }
 }

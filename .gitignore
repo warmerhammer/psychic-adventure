@@ -1,0 +1,35 @@
+# Build artifacts
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# NuGet
+packages/
+*.nupkg
+*.snupkg
+project.lock.json
+
+# WPF generated files
+*.g.cs
+*.g.i.cs
+*.baml
+
+# Test results
+TestResult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# Publish output
+publish/
+
+# JetBrains / Rider
+.idea/
+*.DotSettings.user
+_ReSharper*/

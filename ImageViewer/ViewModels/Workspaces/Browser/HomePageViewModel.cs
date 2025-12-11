@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows.Documents;
 using System.Windows.Input;
 using ImageViewer.Commands;
 using ImageViewer.DataModels;
@@ -9,15 +10,8 @@ namespace ImageViewer.ViewModels.Workspaces.Browser;
 
 public class HomePageViewModel : WorkspaceViewModel
 {
-    public ObservableCollection<SavedPage>  SavedPages { get; set; }
-    public string? SearchQuery { get; set; }
-
-    public ICommand SearchCommand { get; }
+    public ObservableCollection<SavedPage> SavedPages { get; set; }
     public ICommand RemovePageCommand { get; }
-
-    public class AddNewPageMarker : SavedPage
-    {
-    }
 
     public HomePageViewModel()
     {
@@ -31,19 +25,11 @@ public class HomePageViewModel : WorkspaceViewModel
             new AddNewPageMarker { Id = -1 }
         ];
 
-        SearchCommand = new RelayCommand(ExecuteSearch);
         RemovePageCommand = new RelayCommand<int>(RemovePage);
     }
 
-    private void ExecuteSearch(object? parameter)
+    public class AddNewPageMarker : SavedPage
     {
-        if (string.IsNullOrWhiteSpace(SearchQuery)) return;
-        var query = SearchQuery.Trim();
-        var url = query.Contains('.') || query.StartsWith("http")
-            ? query
-            : $"https://www.google.com/search?q={Uri.EscapeDataString(query)}";
-
-        // Navigate logic here
     }
 
     private void RemovePage(int id)

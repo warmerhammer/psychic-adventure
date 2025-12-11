@@ -16,9 +16,30 @@ public class WorkspaceViewModel : ViewModelBase
     private void OnRequestClose() => RequestClose?.Invoke(this, EventArgs.Empty);
 
 
+    #region search
+
+    // search region
+    public string? SearchQuery { get; set; }
+
+    public delegate Task BrowserSearchEventHandler(string? searchQuery);
+
+    public event BrowserSearchEventHandler? BrowserSearch;
+    private ICommand? _browserSearchCommand;
+
+    public ICommand BrowserSearchCommand =>
+        _browserSearchCommand ??=
+            new RelayCommand(_ => OnBrowserSearch(SearchQuery), _ => CanBrowserSearch());
+
+    protected virtual bool CanBrowserSearch() => true;
+    private void OnBrowserSearch(string? searchQuery) => BrowserSearch?.Invoke(searchQuery);
+
+    #endregion
+
+
     protected WorkspaceViewModel()
     {
         Commands.Add(new CommandViewModel("CloseCommand", CloseCommand));
+        Commands.Add(new CommandViewModel("BrowserSearchCommand", BrowserSearchCommand));
     }
 
     public virtual async void LoadContentAsync()

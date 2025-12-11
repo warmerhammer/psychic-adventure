@@ -31,6 +31,10 @@
         <browservw:SearchResults />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type browser:WebViewViewModel}">
+        <browservw:WebView />
+    </DataTemplate>
+
     <!-- This template explains how to render the list of commands 
     on the left side in the main window (the 'Control Panel' area). -->
     <DataTemplate x:Key="CommandsTemplate" DataType="{x:Type vm:MainWindowViewModel}">
@@ -84,7 +88,5 @@
                       Direction="270"
                       Opacity="0.1" />
 
-    
-    
-    
+
 </ResourceDictionary>

@@ -15,8 +15,10 @@ public partial class SearchBoxWithPlaceHolder : UserControl
     }
 
     public static readonly DependencyProperty TextProperty =
-        DependencyProperty.Register("Text", typeof(string), typeof(SearchBoxWithPlaceHolder),
-            new PropertyMetadata(string.Empty));
+        DependencyProperty.Register(nameof(Text), typeof(string), typeof(SearchBoxWithPlaceHolder),
+            new FrameworkPropertyMetadata(
+                string.Empty,
+                FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
     public string Text
     {

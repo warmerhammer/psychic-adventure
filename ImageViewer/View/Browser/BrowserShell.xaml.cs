@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using ImageViewer.ViewModels.Workspaces.Browser;
 
 namespace ImageViewer.View.Browser;
 

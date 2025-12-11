@@ -3,14 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
              xmlns:enums="clr-namespace:ImageViewer.Data.Enums"
-             xmlns:datamodels="clr-namespace:ImageViewer.DataModels.Browser"
              mc:Ignorable="d"
              d:DesignHeight="300" d:DesignWidth="300">
-    <UserControl.DataContext>
-        <vm:SearchResultsViewModel />
-    </UserControl.DataContext>
 
     <UserControl.Resources>
         <ResourceDictionary Source="BrowserResources.xaml" />

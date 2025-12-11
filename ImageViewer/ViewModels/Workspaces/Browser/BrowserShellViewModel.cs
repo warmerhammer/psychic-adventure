@@ -31,25 +31,45 @@ public class BrowserShellViewModel : WorkspaceViewModel
     }
 
     // workspaces
-    private ObservableCollection<WorkspaceViewModel> _workspaces;
+    private ObservableCollection<WorkspaceViewModel>? _workspaces;
 
     public ObservableCollection<WorkspaceViewModel> Workspaces
     {
         get
         {
-            _workspaces ??= [new HomePageViewModel()];
-            _workspaces.CollectionChanged += OnWorkspacesChanged;
+            if (_workspaces == null)
+            {
+                _workspaces = (ObservableCollection<WorkspaceViewModel>) [];
+                _workspaces.CollectionChanged += OnWorkspacesChanged;
+            }
 
-            return _workspaces!;
+            if (_workspaces.Count == 0)
+                _workspaces.Add(new HomePageViewModel());
+
+            return _workspaces;
         }
     }
 
-    public WorkspaceViewModel? SelectedWorkspace { get; set; }
+    private WorkspaceViewModel? _selectedWorkspace;
+
+    public WorkspaceViewModel? SelectedWorkspace
+    {
+        get => _selectedWorkspace;
+        set
+        {
+            if (_selectedWorkspace != value)
+            {
+                _selectedWorkspace = value;
+                OnPropertyChanged(nameof(SelectedWorkspace));
+            }
+        }
+    }
 
     public BrowserShellViewModel()
     {
         DisplayName = "Browser";
-        SelectedWorkspace = Workspaces[0];
+        if (Workspaces is { Count: > 0 })
+            _selectedWorkspace = Workspaces[0];
         BackCommand = new RelayCommand(_ => OnBack());
         ForwardCommand = new RelayCommand(_ => OnForward());
         RefreshCommand = new RelayCommand(_ => OnRefresh());
@@ -57,6 +77,34 @@ public class BrowserShellViewModel : WorkspaceViewModel
         DownloadCommand = new RelayCommand(_ => OnDownload());
         NewTabCommand = new RelayCommand(_ => OnNewTab());
         CloseTabCommand = new RelayCommand(id => OnCloseTab((int)id));
+    }
+
+    private void ReplaceCurrentWorkspace(WorkspaceViewModel workspace)
+    {
+        var replaceWorkspaceIndex = (SelectedWorkspace == null) ? 0 : Workspaces.IndexOf(SelectedWorkspace);
+        Workspaces[replaceWorkspaceIndex] = workspace;
+        SelectedWorkspace = Workspaces[replaceWorkspaceIndex];
+    }
+
+    private async Task OnSearch(string? searchString)
+    {
+        WorkspaceViewModel newView;
+
+        if (string.IsNullOrEmpty(searchString))
+            searchString = "";
+
+        if (searchString.Contains('.') || searchString.StartsWith("http")) // if literal url
+        {
+            newView = new WebViewViewModel();
+        }
+        else
+        {
+            var searchView = new SearchResultsViewModel(searchString);
+            await searchView.ExecuteSearch();
+            newView = searchView;
+        }
+
+        ReplaceCurrentWorkspace(newView);
     }
 
     private void OnBack()
@@ -76,7 +124,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
 
     private void OnHome()
     {
-        /* logic */
+        ReplaceCurrentWorkspace(new HomePageViewModel());
     }
 
     private void OnDownload()
@@ -98,10 +146,17 @@ public class BrowserShellViewModel : WorkspaceViewModel
     {
         if (e.NewItems != null && e.NewItems.Count != 0)
             foreach (WorkspaceViewModel workspace in e.NewItems)
+            {
                 workspace.RequestClose += OnWorkspaceRequestClose;
+                workspace.BrowserSearch += OnSearch;
+            }
+
         if (e.OldItems != null && e.OldItems.Count != 0)
             foreach (WorkspaceViewModel workspace in e.OldItems)
+            {
                 workspace.RequestClose -= OnWorkspaceRequestClose;
+                workspace.BrowserSearch -= OnSearch;
+            }
     }
 
     private void OnWorkspaceRequestClose(object? sender, EventArgs e)

@@ -62,7 +62,6 @@ public class MainWindowViewModel : WorkspaceViewModel
     {
         // Workspaces?.Add(new BoltImageGalleryViewModel());
         Workspaces?.Add(new BrowserShellViewModel());
-        Workspaces?.Add(new SearchResultsViewModel());
 
         if (Workspaces != null && Workspaces.Count > 0)
             SelectedWorkspace = Workspaces[0];

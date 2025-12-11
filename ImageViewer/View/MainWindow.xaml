@@ -6,12 +6,7 @@
         xmlns:local="clr-namespace:ImageViewer.ViewModels"
         mc:Ignorable="d"
         SizeToContent="Manual"
-        Title="Image Viewer" MinHeight="150" MinWidth="150" Height="1000" Width="1500"
-        d:DataContext="{d:DesignInstance local:MainWindowViewModel, IsDesignTimeCreatable=True}">
-
-    <Window.DataContext>
-        <local:MainWindowViewModel />
-    </Window.DataContext>
+        Title="Image Viewer" MinHeight="150" MinWidth="150" Height="1000" Width="1500">
 
     <Grid>
         <Grid.ColumnDefinitions>

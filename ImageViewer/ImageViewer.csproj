@@ -38,6 +38,7 @@
       <PackageReference Include="FluentIcons.Wpf" Version="1.1.312" />
       <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0-rc.1.25451.107" />
       <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0-rc.1.25451.107" />
+      <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650-prerelease" />
       <PackageReference Include="NHentaiAPI" Version="1.8.0" />
       <PackageReference Include="NodaTime.Serialization.JsonNet" Version="3.2.0" />
       <PackageReference Include="RestSharp" Version="112.1.1-alpha.0.4" />

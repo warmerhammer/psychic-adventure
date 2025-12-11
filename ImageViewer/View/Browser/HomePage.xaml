@@ -8,8 +8,11 @@
              xmlns:components="clr-namespace:ImageViewer.View.Components"
              xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
              mc:Ignorable="d"
-             Background="{StaticResource BrowserHomePageGradient}"
-             d:DataContext="{d:DesignInstance Type=vm:HomePageViewModel, IsDesignTimeCreatable=True}">
+             Background="{StaticResource BrowserHomePageGradient}">
+
+    <d:UserControl.DataContext>
+        <vm:HomePageViewModel />
+    </d:UserControl.DataContext>
 
     <UserControl.Resources>
         <ResourceDictionary>
@@ -47,10 +50,12 @@
                                                          x:Name="SearchBox"
                                                          FontSize="16"
                                                          Foreground="{StaticResource Gray400ColorBrush}"
-                                                         Text="{Binding SearchQuery}"
+                                                         Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                          Width="Auto" Height="28" />
                     <Button VerticalAlignment="Center" HorizontalAlignment="Right"
                             Style="{StaticResource SearchButtonStyle}"
+                            Command="{Binding BrowserSearchCommand}"
+                            CommandParameter="{Binding SearchQuery}"
                             DockPanel.Dock="Right">
                         <StaticResource ResourceKey="SearchIconRegular" />
                     </Button>

@@ -3,10 +3,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:ImageViewer.View.Browser"
              xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
              xmlns:components="clr-namespace:ImageViewer.View.Components"
+             xmlns:progressRing="clr-namespace:ImageViewer.View.Components.ProgressRing"
              xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              mc:Ignorable="d"
+             WindowChrome.IsHitTestVisibleInChrome="False"
+             Padding="0 0 0 0"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              Background="{StaticResource Gray50ColorBrush}">
     <d:UserControl.DataContext>
         <vm:BrowserShellViewModel />
@@ -29,9 +34,8 @@
         <!-- Tabs -->
         <Border Grid.Row="0" Padding="16 0" Margin="0 8 0 0">
             <StackPanel Orientation="Horizontal">
-                <TabControl Background="White"
-                            SelectedItem="{Binding SelectedWorkspace, Mode=TwoWay}"
-                            ItemsSource="{Binding Workspaces}"
+                <TabControl SelectedItem="{Binding SelectedWorkspace, Mode=TwoWay}"
+                            ItemsSource="{Binding Tabs}"
                             ItemContainerStyle="{StaticResource TabItemStyleTemplate}"
                             Padding="8">
 
@@ -59,6 +63,7 @@
                 <Button
                     Style="{StaticResource AddTabButtonStyle}"
                     MinWidth="30"
+                    Command="{Binding NewTabCommand}"
                     Margin="12 0">
                     <fluent:SymbolIcon Symbol="Add" IconVariant="Filled" FontSize="14" Foreground="Black"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -89,14 +94,17 @@
             <Button Grid.Column="1"
                     Content="{StaticResource ChevronLeftIconSize20}"
                     Style="{StaticResource ToolbarButtonStyle}"
+                    Command="{Binding BackCommand}"
                     Margin="4 0" />
 
             <Button Grid.Column="2" Content="{StaticResource ChevronRightIconSize20}"
                     ToolTip="Forward" Margin=" 0"
-                    Style="{StaticResource ToolbarButtonStyle}" />
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    Command="{Binding ForwardCommand}" />
 
             <Button Grid.Column="3" Content="{StaticResource ArrowClockwise20Regular}"
                     ToolTip="Refresh" Margin="4 0"
+                    Command="{Binding RefreshCommand}"
                     Style="{StaticResource ToolbarButtonStyle}" />
 
             <Border Grid.Column="4" x:Name="SearchBarBorder" Background="White"
@@ -111,9 +119,10 @@
                                                      x:Name="SearchBox"
                                                      FontSize="16"
                                                      Foreground="{StaticResource Gray400ColorBrush}"
-                                                     Text="{Binding UrlInput}"
+                                                     Text="{Binding UrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                      HorizontalAlignment="Stretch"
-                                                     Width="Auto" Height="28" />
+                                                     Width="Auto" Height="28"
+                                                     EnterCommand="{Binding OnBrowserShellSearchCommand}" />
 
                 <Border.Style>
                     <Style TargetType="Border">
@@ -128,17 +137,20 @@
                 </Border.Style>
             </Border>
 
-            <Button Grid.Column="5" Content="{StaticResource ArrowDownload20Regular}"
-                    ToolTip="Download" Margin="4 0 24 0"
-                    Style="{StaticResource ToolbarButtonStyle}" />
-
+            <Grid Grid.Column="5" Margin="4 0 24 0">
+                <progressRing:ProgressRing IsIndeterminate="True" StrokeThickness="10" Progress="25"
+                                           Visibility="Collapsed" />
+                <Button Content="{StaticResource ArrowDownload20Regular}"
+                        ToolTip="Downloads"
+                        Command="{Binding DownloadCommand}"
+                        Style="{StaticResource DownloadButtonStyle}" />
+            </Grid>
         </Grid>
 
         <Border Grid.Row="1" Margin="0" Padding="0 4" CornerRadius="0" BorderThickness="0 0 0 1"
                 BorderBrush="{StaticResource Gray200ColorBrush}" Background="White"
                 HorizontalAlignment="Stretch" Panel.ZIndex="0">
             <Border.Effect>
-
                 <DropShadowEffect Color="Black"
                                   BlurRadius="15"
                                   ShadowDepth="10"
@@ -147,11 +159,19 @@
             </Border.Effect>
         </Border>
 
-        <!-- Tab content -->
-        <ScrollViewer Grid.Row="2" Padding="0" VerticalScrollBarVisibility="Visible" x:Name="BrowserShellScrollViewer"
+        <!-- Primary Content -->
+        <local:DownloadToastPanel Grid.Row="2"
+                                  IsOpen="{Binding IsDownloadPanelVisible}" />
+
+        <ScrollViewer Grid.Row="2" Padding="0" VerticalScrollBarVisibility="Visible"
                       Style="{StaticResource CustomImageViewerScrollViewerStyle}">
-            <ContentControl Content="{Binding SelectedWorkspace, Mode=TwoWay}" Margin="0 0 0 48" />
+            <ContentControl Content="{Binding SelectedWorkspace, Mode=TwoWay}" Margin="0" />
         </ScrollViewer>
+
+        <local:ImportToastPanel Grid.Row="2"
+                                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
+                                DataContext="{Binding ImportPanelViewModel}"
+                                VerticalAlignment="Bottom" />
     </Grid>
 
 </UserControl>

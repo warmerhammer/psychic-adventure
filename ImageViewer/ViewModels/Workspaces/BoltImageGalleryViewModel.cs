@@ -45,9 +45,10 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
         SearchQuery = "english";
     }
 
-    private void OnToggleFavorite(object parameter)
+    private void OnToggleFavorite(object? parameter)
     {
         // not currently in use
+        if (parameter == null) return;
         var bookId = (int)parameter;
         var existingCt = FilteredComics.FirstOrDefault(ct => ct.BookId == bookId);
         if (existingCt != null)

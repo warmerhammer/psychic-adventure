@@ -1,5 +1,6 @@
-﻿using System.Windows;
-using ImageViewer.ViewModels;
+﻿using ImageViewer.ViewModels;
+using System.Windows;
+using System.Windows.Input;
 
 namespace ImageViewer;
 
@@ -9,6 +10,7 @@ namespace ImageViewer;
 public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel? _viewModel;
+    private bool _isMaximized = false;
 
     public MainWindow()
     {
@@ -16,13 +18,36 @@ public partial class MainWindow : Window
         DataContext = _viewModel = new MainWindowViewModel();
     }
 
-    private void OnFilterToggle(object sender, RoutedEventArgs e)
-    {
-        // FilterToggle.Content =
-        //     FindResource(FilterToggle.Content == FindResource("FilterIconFilled")
-        //         ? "FilterIconRegular"
-        //         : "FilterIconFilled");
 
-        _viewModel?.OnToggleFilters();
+    private void SysCmd_CanExecute(object sender, CanExecuteRoutedEventArgs e)
+    {
+        e.CanExecute = true;
+        e.Handled = true;
+    }
+
+    private void Close_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        SystemCommands.CloseWindow((Window)e.Parameter);
+    }
+
+    private void Minimize_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        SystemCommands.MinimizeWindow((Window)e.Parameter);
+    }
+
+    private void Maximize_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (!_isMaximized)
+        {
+            SystemCommands.MaximizeWindow((Window)e.Parameter);
+        }
+
+        else
+        {
+            SystemCommands.RestoreWindow((Window)e.Parameter);
+        }
+
+
+        _isMaximized = !_isMaximized;
     }
 }

@@ -15,8 +15,6 @@ public class MainWindowViewModel : WorkspaceViewModel
     private ObservableCollection<WorkspaceViewModel>? _workspaces;
     private bool _showFilters = false;
 
-    public ICommand SelectTagCommand => new RelayCommand(_ => OnSelectTag());
-
     public IEnumerable<string> AvailableTags =>
     [
         "netorare",
@@ -36,27 +34,6 @@ public class MainWindowViewModel : WorkspaceViewModel
     }
 
     public WorkspaceViewModel? SelectedWorkspace { get; set; }
-
-    private void OnSelectTag()
-    {
-        //ToDo;
-    }
-
-    public bool ShowFilters
-    {
-        get => _showFilters;
-        set
-        {
-            if (_showFilters == value) return;
-            _showFilters = value;
-            OnPropertyChanged(nameof(ShowFilters));
-        }
-    }
-
-    public void OnToggleFilters()
-    {
-        ShowFilters = !ShowFilters;
-    }
 
     public MainWindowViewModel()
     {

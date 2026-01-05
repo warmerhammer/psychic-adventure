@@ -4,11 +4,22 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
              mc:Ignorable="d"
              d:DesignHeight="300" d:DesignWidth="300">
 
+    <d:UserControl.DataContext>
+        <vm:WebViewViewModel />
+    </d:UserControl.DataContext>
 
     <Grid>
-        <wv2:WebView2 Name="WebView2Control" Source="https://www.duckduckgo.com" />
+        <wv2:WebView2CompositionControl>
+            <wv2:WebView2CompositionControl.Source>
+                <Binding Path="NavigateUrl"
+                         Mode="OneWay"
+                         TargetNullValue="about:blank"
+                         FallbackValue="about:blank" />
+            </wv2:WebView2CompositionControl.Source>
+        </wv2:WebView2CompositionControl>
     </Grid>
 </UserControl>

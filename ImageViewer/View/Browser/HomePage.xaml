@@ -6,7 +6,6 @@
              xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
              xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              xmlns:components="clr-namespace:ImageViewer.View.Components"
-             xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
              mc:Ignorable="d"
              Background="{StaticResource BrowserHomePageGradient}">
 
@@ -46,12 +45,12 @@
                     Height="56" Width="Auto"
                     Style="{StaticResource HomePageSearchBarStyle}">
                 <DockPanel>
-                    <components:SearchBoxWithPlaceHolder PlaceholderText="Search or enter website URL..."
-                                                         x:Name="SearchBox"
+                    <components:SearchBoxWithPlaceHolder PlaceholderText="Search privately"
                                                          FontSize="16"
-                                                         Foreground="{StaticResource Gray400ColorBrush}"
+                                                         Foreground="{StaticResource Gray300ColorBrush}"
                                                          Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         Width="Auto" Height="28" />
+                                                         Width="Auto" Height="28"
+                                                         EnterCommand="{Binding BrowserSearchCommand}" />
                     <Button VerticalAlignment="Center" HorizontalAlignment="Right"
                             Style="{StaticResource SearchButtonStyle}"
                             Command="{Binding BrowserSearchCommand}"

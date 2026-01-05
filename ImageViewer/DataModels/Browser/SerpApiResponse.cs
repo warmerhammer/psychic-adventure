@@ -6,8 +6,15 @@ namespace ImageViewer.DataModels;
 
 public class SerpApiResponse
 {
-    [JsonProperty("organic_results")] public List<OrganicResult> OrganicResults { get; set; } = new();
-    [JsonProperty("inline_images")] public List<InlineImageResult> ImageResults { get; set; } = new();
+    [JsonProperty("organic_results")] public List<OrganicResult> OrganicResults { get; set; } = [];
+    [JsonProperty("inline_images")] public List<InlineImageResult> ImageResults { get; set; } = [];
+
+    [JsonProperty("serpapi_pagination")] public SerpApiPagination Pagination { get; set; } = new();
+}
+
+public class SerpApiPagination
+{
+    [JsonProperty("next")] public string Next { get; set; } = string.Empty;
 }
 
 public class Sitelink

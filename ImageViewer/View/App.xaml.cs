@@ -1,8 +1,7 @@
 ﻿using System.Windows;
-using ImageViewer.Data;
-using ImageViewer.ViewModels;
+using ImageViewer.Data.Database;
 
-namespace ImageViewer;
+namespace ImageViewer.View;
 
 /// <summary>
 ///     Interaction logic for App.xaml

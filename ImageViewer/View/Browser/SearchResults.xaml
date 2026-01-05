@@ -3,33 +3,43 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
              xmlns:enums="clr-namespace:ImageViewer.Data.Enums"
+             xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              mc:Ignorable="d"
-             d:DesignHeight="300" d:DesignWidth="300">
+             d:DesignHeight="1000" d:DesignWidth="1000">
+
+    <d:UserControl.DataContext>
+        <vm:SearchResultsViewModel />
+    </d:UserControl.DataContext>
 
     <UserControl.Resources>
         <ResourceDictionary Source="BrowserResources.xaml" />
     </UserControl.Resources>
 
-    <Border Background="{StaticResource BrowserHomePageGradient}" Padding="32">
+    <Border Background="{StaticResource BrowserHomePageGradient}" Padding="150 32">
         <Grid Background="Transparent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+
 
             <!-- Header -->
             <StackPanel Grid.Row="0" Margin="0,0,0,32">
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
-                    <TextBlock Text="Search results for:"
-                               FontSize="20"
-                               FontWeight="Bold"
-                               Foreground="#333" />
+                    <TextBlock Text="RESULTS FOR"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Bottom"
+                               Foreground="#94a3b8" />
                     <TextBlock Text="{Binding Query}"
                                Margin="8,0,0,0"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Foreground="#2563EB" />
+                               FontSize="18"
+                               FontWeight="Bold"
+                               VerticalAlignment="Bottom"
+                               Foreground="Black" />
                 </StackPanel>
 
                 <!-- Tabs -->
@@ -37,23 +47,64 @@
                         BorderBrush="{StaticResource Gray200ColorBrush}">
                     <StackPanel Orientation="Horizontal">
                         <Button Command="{Binding ShowAllTabCommand}"
-                                Style="{StaticResource TabAllButtonStyle}">
-                            <TextBlock FontWeight="SemiBold" Padding="4 3"> All </TextBlock>
+                                Style="{StaticResource TabAllButtonStyle}"
+                                FontWeight="SemiBold">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon Icon="Search" IconSize="Size32"
+                                                   IconVariant="Regular"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0 0 5 0" />
+                                <TextBlock FontSize="15" Padding="4 3"> All </TextBlock>
+                            </StackPanel>
                         </Button>
 
-                        <Button Content="Images"
-                                Command="{Binding ShowImagesTabCommand}"
-                                Style="{StaticResource TabImageButtonStyle}">
-
+                        <Button Command="{Binding ShowImagesTabCommand}"
+                                Style="{StaticResource TabImageButtonStyle}" IsEnabled="{Binding IsMoreButtonEnabled}">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon Icon="Image" IconSize="Size32"
+                                                   IconVariant="Regular"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0 0 5 0" />
+                                <TextBlock FontSize="15">Images</TextBlock>
+                            </StackPanel>
                         </Button>
                     </StackPanel>
                 </Border>
             </StackPanel>
 
-            <!-- Content -->
+
+            <!-- Loader -->
+            <Grid Grid.Row="1" VerticalAlignment="Top" HorizontalAlignment="Stretch">
+                <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="{Binding LoaderText}"
+                           TextAlignment="Center"
+                           Foreground="Black" FontSize="48" />
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsLoaderVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsLoaderVisible}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+            </Grid>
+            <!-- Loader End -->
+
+            <!-- Search Items -->
             <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
                 <!-- All results -->
-                <ItemsControl ItemsSource="{Binding AllResults}" ItemTemplate="{StaticResource AllItemsDataTemplate}">
+                <ItemsControl Grid.Column="0" ItemsSource="{Binding AllResults}"
+                              ItemTemplate="{StaticResource AllItemsDataTemplate}">
                     <ItemsControl.Style>
                         <Style TargetType="ItemsControl">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -67,7 +118,7 @@
                 </ItemsControl>
 
                 <!-- Image results -->
-                <ItemsControl ItemsSource="{Binding ImageResults}" Width="900"
+                <ItemsControl Grid.Column="0" Grid.ColumnSpan="2" ItemsSource="{Binding ImageResults}"
                               ItemTemplate="{StaticResource ImagesItemsTemplate}">
                     <ItemsControl.Style>
                         <Style TargetType="ItemsControl">
@@ -82,11 +133,41 @@
 
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel />
+                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" MaxWidth="1200" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsLoaderVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsLoaderVisible}" Value="False">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
             </Grid>
+
+            <Button Grid.Row="2" Background="Transparent"
+                    BorderBrush="{StaticResource Blue600ColorBrush}" Foreground="{StaticResource Blue600ColorBrush}"
+                    Command="{Binding MoreResultsCommand}" Height="30">
+                <Border CornerRadius="20">
+                    <TextBlock>More Results</TextBlock>
+                </Border>
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Cursor" Value="Hand" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
         </Grid>
     </Border>
 </UserControl>

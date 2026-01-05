@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace ImageViewer.DataModels.Browser;
 
-public class OrganicResult
+public class OrganicResult //DuckDuckGo Organic Result
 {
     [JsonPropertyName("position")] public int Position { get; set; }
 

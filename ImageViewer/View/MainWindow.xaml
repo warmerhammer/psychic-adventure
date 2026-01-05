@@ -3,10 +3,46 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:ImageViewer.ViewModels"
+        xmlns:imageViewerButton="clr-namespace:ImageViewer.View.Components.ImageViewerButton"
         mc:Ignorable="d"
         SizeToContent="Manual"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        AllowsTransparency="False"
+        Background="{StaticResource Gray50ColorBrush}"
+        x:Name="RootWindow"
         Title="Image Viewer" MinHeight="150" MinWidth="150" Height="1000" Width="1500">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome
+            CaptionHeight="40"
+            ResizeBorderThickness="6"
+            GlassFrameThickness="0"
+            UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.CommandBindings>
+        <CommandBinding Command="SystemCommands.CloseWindowCommand"
+                        Executed="Close_Executed"
+                        CanExecute="SysCmd_CanExecute" />
+
+        <CommandBinding Command="SystemCommands.MinimizeWindowCommand"
+                        Executed="Minimize_Executed"
+                        CanExecute="SysCmd_CanExecute" />
+
+        <CommandBinding
+            Command="SystemCommands.MaximizeWindowCommand"
+            Executed="Maximize_Executed"
+            CanExecute="SysCmd_CanExecute" />
+    </Window.CommandBindings>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -17,211 +53,95 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-
-        <!-- ============ HEADER (sticky) ============ -->
+        <!-- ============ HEADER ============ -->
         <Border Grid.Row="0"
-                Background="{StaticResource Bg0}"
-                BorderBrush="#7A334155" BorderThickness="0,0,0,1"
-                Effect="{DynamicResource HeaderBlurEffect}"
-                Visibility="Collapsed">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
+                Background="{StaticResource Gray50ColorBrush}"
+                BorderBrush="Transparent" BorderThickness="0"
+                Height="35">
 
-                <Grid.Resources>
-                    <!-- Blur effect resource -->
-                    <BlurEffect x:Key="HeaderBlurEffect" Radius="8" />
-                </Grid.Resources>
+            <DockPanel HorizontalAlignment="Stretch" Margin="0" VerticalAlignment="Center">
 
-                <DockPanel HorizontalAlignment="Stretch" Grid.Row="0" Margin="10,12">
+                <StackPanel Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="False"
+                            DockPanel.Dock="Left">
+                    <Image Source="Resources/Icons/hentai_girl_icon.png" Height="22" Margin=" 10 0 0 0"
+                           VerticalAlignment="Center" />
+
                     <!-- Title -->
-                    <TextBlock DockPanel.Dock="Left"
-                               Text="Comic Gallery"
-                               FontSize="22" FontWeight="Bold"
-                               VerticalAlignment="Center"
-                               Foreground="{StaticResource HeaderGradient}" />
+                    <!-- <TextBlock DockPanel.Dock="Top" -->
+                    <!--            Text="ComicGallery" -->
+                    <!--            FontSize="15" FontWeight="Medium" -->
+                    <!--            VerticalAlignment="Center" -->
+                    <!--            FontFamily="Segoe UI" -->
+                    <!--            Foreground="{StaticResource BrowserHomePageGradient}" /> -->
+                </StackPanel>
 
-                    <!-- Right controls -->
-                    <StackPanel HorizontalAlignment="Right" DockPanel.Dock="Right" Orientation="Horizontal"
-                                VerticalAlignment="Center" Margin="12 0 0 0">
-                        <!-- Search -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                <!-- Main Window Buttons -->
+                <DockPanel HorizontalAlignment="Right" DockPanel.Dock="Right" LastChildFill="True"
+                           VerticalAlignment="Top" Margin="0 0 0 0"
+                           Height="35"
+                           WindowChrome.IsHitTestVisibleInChrome="True">
 
-                            <!-- Search icon -->
-                            <Viewbox Grid.Column="0" Width="16" Height="16" Margin="10,0,6,0"
-                                     VerticalAlignment="Center">
-                                <!-- Simple magnifier path -->
-                                <Canvas Width="24" Height="24">
-                                    <Path
-                                        Data="M15.5,14 L20,18.5 L18.5,20 L14,15.5 L14,14.7 C12.9,15.5 11.5,16 10,16 C6.7,16 4,13.3 4,10 C4,6.7 6.7,4 10,4 C13.3,4 16,6.7 16,10 C16,11.5 15.5,12.9 14.7,14 L15.5,14 Z M10,14 C12.2,14 14,12.2 14,10 C14,7.8 12.2,6 10,6 C7.8,6 6,7.8 6,10 C6,12.2 7.8,14 10,14 Z"
-                                        Fill="#E2E8F0" />
-                                </Canvas>
-                            </Viewbox>
+                    <imageViewerButton:ImageViewerButton
+                        x:Name="CloseWindowButton"
+                        DockPanel.Dock="Right"
+                        Margin="0 0 0 0"
+                        ButtonSize="11"
+                        Width="55"
+                        ButtonIconData="M 1,0 L 12,12 M 12,0 L 1,12"
+                        ButtonForeground="{StaticResource Gray400ColorBrush}"
+                        ButtonForegroundHover="{StaticResource Gray50ColorBrush}"
+                        ButtonBackgroundHover="{StaticResource Red600ColorBrush}"
+                        Command="{x:Static SystemCommands.CloseWindowCommand}"
+                        CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
 
-                            <TextBox Grid.Column="1"
-                                     VerticalAlignment="Center"
-                                     Width="460"
-                                     Height="36"
-                                     Padding="6 "
-                                     Margin="0 0 10 0"
-                                     Background="#7A1F2937"
-                                     Foreground="#E2E8F0"
-                                     BorderBrush="#334155" BorderThickness="1"
-                                     CaretBrush="{StaticResource PrimaryHighlightBrush}"
-                                     Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="Search comics or tags...">
-                                <TextBox.Style>
-                                    <Style TargetType="TextBox">
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <!-- Keep default template -->
-                                                <ControlTemplate TargetType="TextBox">
-                                                    <Border Background="{TemplateBinding Background}"
-                                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                                            CornerRadius="8">
-                                                        <ScrollViewer x:Name="PART_ContentHost" />
-                                                    </Border>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                        <Style.Triggers>
-                                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                                <Setter Property="BorderBrush"
-                                                        Value="{StaticResource PrimaryHighlightBrush}" />
-                                                <Setter Property="BorderThickness" Value="2" />
-                                                <Setter Property="VerticalAlignment" Value="Center" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBox.Style>
-                            </TextBox>
-                        </Grid>
+                    <imageViewerButton:ImageViewerButton
+                        DockPanel.Dock="Right"
+                        Margin="0 0 0 0"
+                        ButtonSize="11"
+                        Width="55"
+                        ButtonForeground="{StaticResource Gray400ColorBrush}"
+                        ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                        ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
+                        Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                        Style="{StaticResource MaxRestoreButton}"
+                        CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
 
-                        <!-- Filter toggle -->
-                        <Button
-                            Tag="FilterToggle"
-                            Width="36" Height="36" Padding="0"
-                            ToolTip="Show Filters" Margin="0 0 5 0"
-                            Click="OnFilterToggle"
-                            Name="FilterToggle">
-                            <DynamicResource ResourceKey="FilterIconFilled" />
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Background" Value="#1F2937" />
-                                    <Setter Property="Foreground" Value="#94A3B8" />
-                                    <Setter Property="BorderBrush" Value="#1F2937" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}"
-                                                        CornerRadius="8"
-                                                        BorderBrush="{TemplateBinding BorderBrush}"
-                                                        BorderThickness="1">
-                                                    <ContentPresenter HorizontalAlignment="Center"
-                                                                      VerticalAlignment="Center" />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ShowFilters}" Value="True">
-                                            <Setter Property="Background"
-                                                    Value="{StaticResource PrimaryHighlightBrush}" />
-                                            <Setter Property="Foreground" Value="White" />
-                                        </DataTrigger>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Foreground" Value="#E2E8F0" />
-                                            <Setter Property="Cursor" Value="Hand" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                    </StackPanel>
+                    <imageViewerButton:ImageViewerButton
+                        DockPanel.Dock="Right"
+                        Margin="0"
+                        ButtonSize="11"
+                        Width="55"
+                        ButtonIconData="M1,0 L10,0"
+                        ButtonForeground="{StaticResource Gray400ColorBrush}"
+                        ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                        ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
+                        Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                        CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
                 </DockPanel>
-
-                <!-- Filter Tags Panel -->
-                <Border Grid.Row="1" Margin="10 10"
-                        Background="#7A1F2937" CornerRadius="10"
-                        BorderBrush="#334155" BorderThickness="1"
-                        Visibility="{Binding ShowFilters, Converter={StaticResource BoolToVis}}">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding AvailableTags}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Content="{Binding}" Margin="6" Padding="15,10"
-                                            HorizontalAlignment="Center"
-                                            Command="{Binding DataContext.SelectTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}">
-                                        <Button.Style>
-                                            <Style TargetType="Button">
-                                                <Setter Property="Background" Value="#334155" />
-                                                <Setter Property="Foreground" Value="#E2E8F0" />
-                                                <Setter Property="HorizontalAlignment" Value="Center" />
-                                                <Setter Property="VerticalAlignment" Value="Center" />
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border Background="{TemplateBinding Background}"
-                                                                    CornerRadius="8" BorderThickness="0"
-                                                                    Padding="10 5">
-                                                                <ContentPresenter HorizontalAlignment="Center"
-                                                                    VerticalAlignment="Center" />
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Style.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Background"
-                                                                Value="{StaticResource PrimaryHighlightBrush}" />
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Border>
-            </Grid>
+            </DockPanel>
         </Border>
 
         <TabControl Grid.Row="1" ItemsSource="{Binding Workspaces}"
-                    SelectedItem="{Binding SelectedWorkspace, Mode=TwoWay}" Background="Transparent">
+                    BorderBrush="Transparent"
+                    BorderThickness="0"
+                    SelectedItem="{Binding SelectedWorkspace, Mode=TwoWay}" Background="Transparent"
+                    WindowChrome.IsHitTestVisibleInChrome="False">
 
             <TabControl.ItemContainerStyle>
                 <Style TargetType="TabItem">
                     <!-- base look -->
-                    <Setter Property="Background" Value="Black" />
-                    <Setter Property="Foreground" Value="White" />
-                    <Setter Property="BorderBrush" Value="White" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="Padding" Value="10,4" />
+                    <Setter Property="Padding" Value="10,0" />
                     <Setter Property="Margin" Value="2,0" />
                     <Setter Property="FontWeight" Value="Normal" />
 
-                    <!-- custom template overrides the theme’s selected painting -->
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="TabItem">
                                 <Border x:Name="Bd"
-                                        Background="White"
-                                        BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        Visibility="Collapsed"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        BorderThickness="0"
                                         Padding="{TemplateBinding Padding}"
                                         CornerRadius="6,6,0,0"
                                         SnapsToDevicePixels="True">
@@ -231,21 +151,21 @@
                                                       VerticalAlignment="Center" />
                                 </Border>
 
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#222222" />
-                                    </Trigger>
-
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="Black" />
-                                        <Setter TargetName="Bd" Property="BorderBrush" Value="White" />
-                                        <Setter Property="FontWeight" Value="Bold" />
-                                    </Trigger>
-
-                                    <Trigger Property="IsEnabled" Value="False">
-                                        <Setter TargetName="Bd" Property="Opacity" Value="0.6" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
+                                <!--     <ControlTemplate.Triggers> -->
+                                <!--         <Trigger Property="IsMouseOver" Value="True"> -->
+                                <!--             <Setter TargetName="Bd" Property="Background" Value="#222222" /> -->
+                                <!--         </Trigger> -->
+                                <!-- -->
+                                <!--         <Trigger Property="IsSelected" Value="True"> -->
+                                <!--             <Setter TargetName="Bd" Property="Background" Value="Black" /> -->
+                                <!--             <Setter TargetName="Bd" Property="BorderBrush" Value="White" /> -->
+                                <!--             <Setter Property="FontWeight" Value="Bold" /> -->
+                                <!--         </Trigger> -->
+                                <!-- -->
+                                <!--         <Trigger Property="IsEnabled" Value="False"> -->
+                                <!--             <Setter TargetName="Bd" Property="Opacity" Value="0.6" /> -->
+                                <!--         </Trigger> -->
+                                <!--     </ControlTemplate.Triggers> -->
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>

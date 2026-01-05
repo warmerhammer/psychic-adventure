@@ -13,7 +13,9 @@
                  BorderThickness="0"
                  Padding="8 0"
                  BorderBrush="Transparent"
-                 Background="Transparent" />
+                 Background="Transparent"
+                 KeyDown="OnKeyDown" />
+        <!-- Placeholder Text -->
         <TextBlock Text="{Binding PlaceholderText, ElementName=Root}"
                    Foreground="{Binding Foreground, ElementName=Root}"
                    VerticalAlignment="Center"

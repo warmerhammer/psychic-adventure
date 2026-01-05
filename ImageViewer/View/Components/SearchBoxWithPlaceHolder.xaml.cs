@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace ImageViewer.View.Components;
@@ -53,5 +54,27 @@ public partial class SearchBoxWithPlaceHolder : UserControl
     {
         get => true;
         set => SetValue(IsTextBoxFocusedProperty, value);
+    }
+
+    public static readonly DependencyProperty EnterCommandProperty =
+        DependencyProperty.Register(
+            nameof(EnterCommand),
+            typeof(ICommand),
+            typeof(SearchBoxWithPlaceHolder),
+            new PropertyMetadata(null));
+
+    public ICommand EnterCommand
+    {
+        get => (ICommand)GetValue(EnterCommandProperty);
+        set => SetValue(EnterCommandProperty, value);
+    }
+
+    private void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            if (EnterCommand?.CanExecute(Text) == true)
+                EnterCommand.Execute(Text);
+        }
     }
 }

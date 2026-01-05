@@ -133,8 +133,7 @@
                 <!-- GRID MODE -->
                 <ItemsControl ItemsSource="{Binding FilteredComics}"
                               Visibility="{Binding ViewMode, ConverterParameter=Grid, Converter={StaticResource ViewModeToVisibility}}"
-                              HorizontalAlignment="Center"
-                              x:Name="GridMode">
+                              HorizontalAlignment="Center">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel ItemWidth="Auto" ItemHeight="Auto" MinWidth="260" />
@@ -221,7 +220,7 @@
                                                             <Border Background="{TemplateBinding Background}"
                                                                     CornerRadius="8">
                                                                 <ContentPresenter HorizontalAlignment="Center"
-                                                                    VerticalAlignment="Center" />
+                                                                        VerticalAlignment="Center" />
                                                             </Border>
                                                         </ControlTemplate>
                                                     </Setter.Value>

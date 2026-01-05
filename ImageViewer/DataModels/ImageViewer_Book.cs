@@ -55,4 +55,6 @@ public class ImageViewer_Book
 
     public bool IsFavorite { get; set; }
     [JsonPropertyName("cover_thumb")] public CoverThumb CoverThumb { get; set; }
+
+    public string FilePath { get; set; } = string.Empty;
 }

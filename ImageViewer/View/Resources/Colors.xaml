@@ -8,19 +8,53 @@
         #283146
     </Color>
     <Color x:Key="PrimaryHighlight">
-        #fa5970
+        #fa5970 <!-- rose-400 -->
     </Color>
     <Color x:Key="PrimaryHighlightComplement">
-        #FA5970
+        #FA5970 <!-- rose-400 -->
     </Color>
     <Color x:Key="PrimaryUnhighlight">
         #334155
     </Color>
+    <!-- Gray Color -->
+    <Color x:Key="Gray50">#f9fafb</Color>
+    <Color x:Key="Gray200">
+        #e5e7eb
+    </Color>
+    <Color x:Key="Gray400">
+        #9ca3af
+    </Color>
+    <Color x:Key="Gray500">
+        #6b7280
+    </Color>
+    <Color x:Key="Gray700">
+        #374151
+    </Color>
+    <Color x:Key="Gray900">
+        #111827
+    </Color>
+    <!-- Blue Color -->
+    <Color x:Key="Blue300">
+        #93c5fd
+    </Color>
+    <Color x:Key="Blue400">
+        #60a5fa
+    </Color>
+    <Color x:Key="Blue500">
+        #3b82f6
+    </Color>
     <Color x:Key="Blue600">
         #2563eb
     </Color>
-    <Color x:Key="Blue300">
-        #93c5fd
+    <!-- Bolt Background-Colors -->
+    <Color x:Key="BoltElementsBgDepth1">
+        #1e1e21
+    </Color>
+    <Color x:Key="bolt-elements-bg-depth-2">
+        #2c2c30
+    </Color>
+    <Color x:Key="bolt-elements-bg-depth-3">
+        #3c3c41
     </Color>
 
     <SolidColorBrush x:Key="PrimaryHighlightBrush" Color="{StaticResource PrimaryHighlight}" />
@@ -44,6 +78,7 @@
     <SolidColorBrush x:Key="Gray600ColorBrush" Color="#4b5563" />
     <SolidColorBrush x:Key="Gray700ColorBrush" Color="#374151" />
     <SolidColorBrush x:Key="Gray800ColorBrush" Color="#1f2937" />
+    <SolidColorBrush x:Key="Gray900ColorBrush" Color="#111827" />
     <!-- Blue Color Brush -->
     <SolidColorBrush x:Key="Blue50ColorBrush" Color="#eff6ff" />
     <SolidColorBrush x:Key="Blue100ColorBrush" Color="#dbeafe" />
@@ -52,8 +87,16 @@
     <SolidColorBrush x:Key="Blue500ColorBrush" Color="#3b82f6" />
     <SolidColorBrush x:Key="Blue600ColorBrush" Color="#2563eb" />
     <!-- Red Color Brush -->
+    <SolidColorBrush x:Key="Red400ColorBrush" Color="#f15b5b" />
     <SolidColorBrush x:Key="Red500ColorBrush" Color="#ef4444" />
     <SolidColorBrush x:Key="Red600ColorBrush" Color="#dc2626" />
+    <!-- Black Color Brush -->
+    <SolidColorBrush x:Key="BoltBgDepth1ColorBrush">
+        #1e1e21
+    </SolidColorBrush>
+
+    <!-- Green Color Brush -->
+    <SolidColorBrush x:Key="Green500ColorBrush" Color="#22c55e" />
     <!-- Gradient Brushes -->
     <LinearGradientBrush x:Key="LinearGradientBrush1" StartPoint="0.5,0" EndPoint="0.5,1"
                          Panel.ZIndex="0">
@@ -80,6 +123,12 @@
         <GradientStop Color="#F472B6" Offset="1" /> <!-- pink-400 -->
     </LinearGradientBrush>
 
+    <LinearGradientBrush x:Key="HeaderGradient2" StartPoint="0, 0.5" EndPoint="1, 0.5">
+        <GradientStop Color="{StaticResource Gray900}" Offset="0" /> <!-- gray-900 -->
+        <GradientStop Color="{StaticResource Gray700}" Offset="1" /> <!-- gray-400 -->
+    </LinearGradientBrush>
+
+
     <LinearGradientBrush x:Key="BrowserHomePageGradient" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#f9fafb" /> <!-- gray-50 -->
         <GradientStop Color="#f3f4f6" /> <!-- gray-100 -->
@@ -88,6 +137,11 @@
     <LinearGradientBrush x:Key="HomePageSavedPagesBlueGradient" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#eff6ff" /> <!-- blue-50 -->
         <GradientStop Color="#dbeafe" /> <!-- blue-100 -->
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="SearchPageBackgroundGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="White" />
+        <GradientStop Color="WhiteSmoke" />
     </LinearGradientBrush>
 
 </ResourceDictionary>

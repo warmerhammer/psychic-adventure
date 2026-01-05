@@ -8,13 +8,18 @@ namespace ImageViewer.ViewModels;
 
 public class WorkspaceViewModel : ViewModelBase
 {
+    public int BackWorkspaceIndex = 0;
+
+    public int ForwardWorkspaceIndex { get; set; }
+
+    public string SearchString { get; set; } = "";
+
     public ObservableCollection<CommandViewModel> Commands { get; } = [];
     public event EventHandler? RequestClose;
     private ICommand? _closeCommand;
     public ICommand CloseCommand => _closeCommand ??= new RelayCommand(_ => OnRequestClose(), _ => CanClose());
     protected virtual bool CanClose() => true;
     private void OnRequestClose() => RequestClose?.Invoke(this, EventArgs.Empty);
-
 
     #region search
 
@@ -34,7 +39,6 @@ public class WorkspaceViewModel : ViewModelBase
     private void OnBrowserSearch(string? searchQuery) => BrowserSearch?.Invoke(searchQuery);
 
     #endregion
-
 
     protected WorkspaceViewModel()
     {

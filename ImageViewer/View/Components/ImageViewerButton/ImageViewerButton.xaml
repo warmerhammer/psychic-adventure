@@ -14,6 +14,7 @@
                         <Border Background="Transparent"
                                 Opacity="1.1"
                                 SnapsToDevicePixels="True"
+                                CornerRadius="{TemplateBinding CornerRadius}"
                                 x:Name="NormalIcon">
                             <Viewbox Stretch="Uniform"
                                      HorizontalAlignment="Center"
@@ -21,8 +22,8 @@
                                      Width="{TemplateBinding ButtonSize}"
                                      Height="{TemplateBinding ButtonSize}">
                                 <Path
-                                    Data="{TemplateBinding ButtonIconData, diag:PresentationTraceSources.TraceLevel=High}"
-                                    StrokeThickness="1.1"
+                                    Data="{TemplateBinding ButtonIconData}"
+                                    StrokeThickness="{TemplateBinding StrokeThickness}"
                                     StrokeStartLineCap="Flat"
                                     StrokeEndLineCap="Flat"
                                     UseLayoutRounding="True"
@@ -36,6 +37,7 @@
                             SnapsToDevicePixels="True"
                             x:Name="HoverIcon"
                             HorizontalAlignment="Stretch"
+                            CornerRadius="{TemplateBinding CornerRadius}"
                             VerticalAlignment="Stretch"
                             Opacity="0">
                             <Viewbox Stretch="Uniform"
@@ -44,8 +46,8 @@
                                      Width="{TemplateBinding ButtonSize}"
                                      Height="{TemplateBinding ButtonSize}">
                                 <Path
-                                    Data="{TemplateBinding ButtonIconData, diag:PresentationTraceSources.TraceLevel=High}"
-                                    StrokeThickness="1.1"
+                                    Data="{TemplateBinding ButtonIconData}"
+                                    StrokeThickness="{TemplateBinding StrokeThickness}"
                                     StrokeStartLineCap="Flat"
                                     StrokeEndLineCap="Flat"
                                     UseLayoutRounding="True"
@@ -56,6 +58,10 @@
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Cursor"
+                                    TargetName="HoverIcon"
+                                    Value="{Binding HoverCursor, 
+                                    RelativeSource={RelativeSource TemplatedParent}}" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -86,5 +92,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+
     </Style>
 </ResourceDictionary>

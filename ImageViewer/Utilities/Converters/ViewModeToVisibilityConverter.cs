@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace ImageViewer.Utilities;
+namespace ImageViewer.Utilities.Converters;
 
 public class ViewModeToVisibilityConverter : IValueConverter
 {

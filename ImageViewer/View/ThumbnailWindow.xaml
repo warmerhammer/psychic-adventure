@@ -13,7 +13,6 @@
 
     <UserControl.Resources>
         <!-- Width -> Height using aspect ratio -->
-        <utilities:AspectRatioConverter x:Key="AspectRatioConverter" />
         <!-- Item width kept here so ItemsPanel can bind to it -->
         <system:Double x:Key="ComputedItemWidth">250</system:Double>
         <Thickness x:Key="TileSpacingThickness">8</Thickness>

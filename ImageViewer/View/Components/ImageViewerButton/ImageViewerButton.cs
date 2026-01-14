@@ -81,4 +81,24 @@ public class ImageViewerButton : Button
         get => (Geometry)GetValue(ButtonIconDataProperty);
         set => SetValue(ButtonIconDataProperty, value);
     }
+
+    public static readonly DependencyProperty HoverCursorProperty = DependencyProperty.Register(
+        nameof(HoverCursor), typeof(Cursor), typeof(ImageViewerButton), new PropertyMetadata(Cursors.Arrow)
+    );
+
+    public Cursor HoverCursor
+    {
+        get => (Cursor)GetValue(HoverCursorProperty);
+        set => SetValue(HoverCursorProperty, value);
+    }
+
+    public static readonly DependencyProperty StrokeThicknessProperty = DependencyProperty.Register(
+        nameof(StrokeThickness), typeof(double), typeof(ImageViewerButton), new PropertyMetadata(1.1)
+    );
+
+    public double StrokeThickness
+    {
+        get => (double)GetValue(StrokeThicknessProperty);
+        set => SetValue(StrokeThicknessProperty, value);
+    }
 }

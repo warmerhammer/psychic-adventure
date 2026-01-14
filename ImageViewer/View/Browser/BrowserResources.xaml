@@ -79,7 +79,7 @@
         </Style.Triggers>
     </Style>
 
-
+    <!-- Download Button Style -->
     <Style x:Key="DownloadButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="8" />
@@ -103,7 +103,6 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-
 
     <!-- Add Tab Button Style -->
     <Style x:Key="AddTabButtonStyle" TargetType="Button">

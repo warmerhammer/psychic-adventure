@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace ImageViewer.Utilities;
+namespace ImageViewer.Utilities.Converters;
 
 public class AspectRatioConverter : IValueConverter
 {

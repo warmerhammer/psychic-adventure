@@ -1,8 +1,6 @@
-using System.Windows;
 using System.Windows.Controls;
-using ImageViewer.View.Components;
 
-namespace ImageViewer.View.Browser;
+namespace ImageViewer.View.Browser.ImportToastPanelControl;
 
 public partial class ImportToastPanel : UserControl
 {

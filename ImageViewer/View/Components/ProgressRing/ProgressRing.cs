@@ -1,5 +1,6 @@
 using System.Configuration;
 using System.Windows;
+using System.Windows.Media;
 using Wpf.Ui.Controls;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
@@ -12,6 +13,19 @@ namespace ImageViewer.View.Components.ProgressRing;
 /// </summary>
 public class ProgressRing : System.Windows.Controls.Control
 {
+    public static readonly DependencyProperty ProgressColorProperty = DependencyProperty.Register(
+        nameof(ProgressColor),
+        typeof(SolidColorBrush),
+        typeof(ProgressRing),
+        new PropertyMetadata(Brushes.Blue)
+    );
+
+    public SolidColorBrush ProgressColor
+    {
+        get => (SolidColorBrush)GetValue(ProgressColorProperty);
+        set => SetValue(ProgressColorProperty, value);
+    }
+
     /// <summary>Identifies the <see cref="Progress"/> dependency property.</summary>
     public static readonly DependencyProperty ProgressProperty = DependencyProperty.Register(
         nameof(Progress),
@@ -136,7 +150,7 @@ public class ProgressRing : System.Windows.Controls.Control
     /// <summary>
     /// Re-draws <see cref="Arc.EndAngle"/> depending on <see cref="Progress"/>.
     /// </summary>
-    protected void UpdateProgressAngle()
+    private void UpdateProgressAngle()
     {
         var percentage = Progress;
 

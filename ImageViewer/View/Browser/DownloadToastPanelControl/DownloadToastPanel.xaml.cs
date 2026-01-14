@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using ImageViewer.ViewModels.Workspaces.Browser;
 
-namespace ImageViewer.View.Browser;
+namespace ImageViewer.View.Browser.DownloadToastPanelControl;
 
 public partial class DownloadToastPanel : UserControl
 {
@@ -22,6 +24,12 @@ public partial class DownloadToastPanel : UserControl
 
     private static void OnIsOpenChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        // Optional: if you want to do code-behind logic
+        var isOpenValue = (bool)e.NewValue;
+        var isOpen = (bool)d.GetValue(IsOpenProperty);
+    }
+
+    private void Close_ToastPanel(object sender, RoutedEventArgs e)
+    {
+        IsOpen = false;
     }
 }

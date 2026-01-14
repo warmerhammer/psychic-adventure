@@ -82,36 +82,37 @@
                            WindowChrome.IsHitTestVisibleInChrome="True">
 
                     <imageViewerButton:ImageViewerButton
-                        x:Name="CloseWindowButton"
                         DockPanel.Dock="Right"
                         Margin="0 0 0 0"
-                        ButtonSize="11"
-                        Width="55"
-                        ButtonIconData="M 1,0 L 12,12 M 12,0 L 1,12"
+                        ButtonSize="10"
+                        Width="50"
+                        ButtonIconData="{StaticResource CloseIconRegularGeometry}"
                         ButtonForeground="{StaticResource Gray400ColorBrush}"
                         ButtonForegroundHover="{StaticResource Gray50ColorBrush}"
                         ButtonBackgroundHover="{StaticResource Red600ColorBrush}"
                         Command="{x:Static SystemCommands.CloseWindowCommand}"
+                        StrokeThickness="1.5"
                         CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
 
                     <imageViewerButton:ImageViewerButton
                         DockPanel.Dock="Right"
                         Margin="0 0 0 0"
-                        ButtonSize="11"
-                        Width="55"
+                        ButtonSize="10"
+                        Width="50"
                         ButtonForeground="{StaticResource Gray400ColorBrush}"
                         ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
                         ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
                         Command="{x:Static SystemCommands.MaximizeWindowCommand}"
                         Style="{StaticResource MaxRestoreButton}"
+                        StrokeThickness="1"
                         CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
 
                     <imageViewerButton:ImageViewerButton
                         DockPanel.Dock="Right"
                         Margin="0"
-                        ButtonSize="11"
-                        Width="55"
-                        ButtonIconData="M1,0 L10,0"
+                        ButtonSize="10"
+                        Width="50"
+                        ButtonIconData="M0,0 L12,0"
                         ButtonForeground="{StaticResource Gray400ColorBrush}"
                         ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
                         ButtonForegroundHover="{StaticResource Gray800ColorBrush}"

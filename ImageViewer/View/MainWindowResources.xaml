@@ -9,6 +9,8 @@
                     xmlns:imageViewerButton="clr-namespace:ImageViewer.View.Components.ImageViewerButton"
                     xmlns:vw="clr-namespace:ImageViewer.View"
                     xmlns:browservw="clr-namespace:ImageViewer.View.Browser"
+                    xmlns:importpanel="clr-namespace:ImageViewer.View.Browser.ImportToastPanelControl"
+                    xmlns:downloadpanel="clr-namespace:ImageViewer.View.Browser.DownloadToastPanelControl"
                     xmlns:diag="clr-namespace:System.Diagnostics;assembly=WindowsBase"
                     mc:Ignorable="d">
 
@@ -38,11 +40,11 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type browser:ImportPanelViewModel}">
-        <browservw:ImportToastPanel />
+        <importpanel:ImportToastPanel />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type browser:DownloadPanelViewModel}">
-        <browservw:DownloadToastPanel />
+        <downloadpanel:DownloadToastPanel />
     </DataTemplate>
 
     <!-- This template explains how to render the list of commands 
@@ -111,7 +113,7 @@
 
         <Style.Triggers>
             <DataTrigger
-                Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}, diag:PresentationTraceSources.TraceLevel=High}"
+                Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
                 Value="Maximized">
                 <Setter Property="ButtonIconData"
                         Value="M4,6 H12 V14 H4 Z M6,4 H14 V12 H12 V6 H6 Z" />

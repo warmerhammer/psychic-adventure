@@ -1,7 +1,7 @@
 ﻿<Application x:Class="ImageViewer.View.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:utilities="clr-namespace:ImageViewer.Utilities"
+             xmlns:converters="clr-namespace:ImageViewer.Utilities.Converters"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <Application.Resources>
 
@@ -11,7 +11,8 @@
 
                 <!-- app dictionaries -->
                 <ResourceDictionary Source="Resources/Colors.xaml" />
-                <ResourceDictionary Source="Resources/Icons.xaml" />
+                <ResourceDictionary Source="Resources/Icons/Icons.xaml" />
+                <ResourceDictionary Source="Resources/Text.xaml" />
                 <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
                 <ResourceDictionary Source="Components/ScrollBarDictionary.xaml" />
                 <ResourceDictionary Source="Components/ProgressRing/ProgressRing.xaml" />
@@ -19,8 +20,16 @@
 
             </ResourceDictionary.MergedDictionaries>
 
-            <utilities:EmptyToVisibilityConverter x:Key="EmptyToVisibilityConverter" />
+            <!-- Converters -->
+            <converters:EmptyToVisibilityConverter x:Key="EmptyToVisibilityConverter" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <converters:GreaterThanZeroVisibilityConverter x:Key="GreaterThanZeroVisibilityConverter" />
+            <converters:GreaterThanZeroConverter x:Key="IsGreaterThanZero" />
+            <converters:ProgressThicknessConverter x:Key="ProgressThicknessConverter" />
+            <converters:ViewModeToVisibilityConverter x:Key="ViewModeToVisibility" />
+            <converters:AspectRatioConverter x:Key="AspectRatioConverter" />
+            <converters:NotEmptyToVisibilityConverter x:Key="NotEmptyStringToVis" />
+
         </ResourceDictionary>
     </Application.Resources>
 </Application>

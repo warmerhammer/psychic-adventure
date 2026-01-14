@@ -13,11 +13,6 @@
              d:DataContext="{d:DesignInstance Type=workspaces:BoltImageGalleryViewModel, IsDesignTimeCreatable=True}">
 
     <!-- ============ RESOURCES (Converters) ============ -->
-    <UserControl.Resources>
-        <!-- A tiny converter to toggle visibility based on ViewMode -->
-        <utilities:ViewModeToVisibilityConverter x:Key="ViewModeToVisibility" />
-    </UserControl.Resources>
-
     <Grid Background="{StaticResource BgGradient1}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

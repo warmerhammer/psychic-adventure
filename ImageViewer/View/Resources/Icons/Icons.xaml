@@ -26,7 +26,7 @@
     <fluent:FluentIcon x:Key="Add20Regular" Icon="Add" IconSize="Size16" IconVariant="Filled" Foreground="Black" />
     <fluent:SymbolIcon x:Key="AddSmallRegular" Symbol="Add" FontSize="10" />
 
-    <fluent:FluentIcon x:Key="DismissCircleRegular" Icon="DismissCircle" IconSize="Size16" IconVariant="Regular" />
-
+    <!-- Custom Icons -->
+    <Geometry x:Key="CloseIconRegularGeometry">M 0,0 L 12,12 M 12,0 L 0,12</Geometry>
 
 </ResourceDictionary>

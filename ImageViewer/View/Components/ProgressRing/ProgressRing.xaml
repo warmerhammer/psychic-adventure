@@ -3,18 +3,15 @@
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     xmlns:local="clr-namespace:ImageViewer.View.Components.ProgressRing"
-                    xmlns:utilities="clr-namespace:ImageViewer.Utilities"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                     mc:Ignorable="d"
                     d:DesignHeight="300" d:DesignWidth="300">
 
-    <utilities:ProgressThicknessConverter x:Key="ProgressThicknessConverter" />
 
     <Style TargetType="{x:Type local:ProgressRing}">
         <Setter Property="Height" Value="45" />
         <Setter Property="Width" Value="45" />
         <Setter Property="Focusable" Value="False" />
-        <Setter Property="Foreground" Value="{DynamicResource Blue500ColorBrush}" />
         <Setter Property="CoverRingStroke" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="OverridesDefaultStyle" Value="True" />
@@ -22,6 +19,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:ProgressRing}">
+
                     <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
                         <ui:Arc
                             EndAngle="359"
@@ -32,7 +30,7 @@
                         <ui:Arc
                             EndAngle="{TemplateBinding EngAngle}"
                             StartAngle="0"
-                            Stroke="{TemplateBinding Foreground}"
+                            Stroke="{TemplateBinding ProgressColor}"
                             StrokeThickness="{TemplateBinding StrokeThickness, Converter={StaticResource ProgressThicknessConverter}}" />
                     </Grid>
                 </ControlTemplate>
@@ -55,7 +53,7 @@
                                     EndAngle="{TemplateBinding IndeterminateAngle}"
                                     RenderTransformOrigin="0.5, 0.5"
                                     StartAngle="0"
-                                    Stroke="{TemplateBinding Foreground}"
+                                    Stroke="{TemplateBinding ProgressColor}"
                                     StrokeThickness="{TemplateBinding StrokeThickness, Converter={StaticResource ProgressThicknessConverter}}">
                                     <ui:Arc.RenderTransform>
                                         <RotateTransform />
@@ -72,16 +70,16 @@
                                                     Storyboard.TargetName="Arc"
                                                     Storyboard.TargetProperty="(Canvas.RenderTransform).(RotateTransform.Angle)"
                                                     To="360"
-                                                    Duration="0:0:2" />
+                                                    Duration="0:0:1.5" />
 
-                                                <DoubleAnimation
-                                                    AutoReverse="True"
-                                                    RepeatBehavior="Forever"
-                                                    Storyboard.TargetName="Arc"
-                                                    Storyboard.TargetProperty="EndAngle"
-                                                    From="100"
-                                                    To="320"
-                                                    Duration="0:0:5" />
+                                                <!-- <DoubleAnimation -->
+                                                <!--     AutoReverse="True" -->
+                                                <!--     RepeatBehavior="Forever" -->
+                                                <!--     Storyboard.TargetName="Arc" -->
+                                                <!--     Storyboard.TargetProperty="EndAngle" -->
+                                                <!--     From="100" -->
+                                                <!--     To="320" -->
+                                                <!--     Duration="0:0:5" /> -->
                                             </Storyboard>
                                         </BeginStoryboard>
                                     </Trigger.EnterActions>

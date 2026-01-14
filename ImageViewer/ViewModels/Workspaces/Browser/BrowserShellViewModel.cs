@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Windows;
 using System.Windows.Input;
 using ImageViewer.Commands;
 using ImageViewer.Data.Enums;
@@ -18,9 +19,12 @@ public class BrowserShellViewModel : WorkspaceViewModel
     private ObservableCollection<WorkspaceViewModel>? _tabs;
     private WorkspaceViewModel? _selectedWorkspace;
     private ObservableCollection<ImportIntent> _importIntents;
+    private ObservableCollection<DownloadIntent> _downloadIntents;
     private bool _isDownloadPanelVisible;
-
     private string? _urlInput;
+    private Visibility _downloadsBadgeVisibility;
+    private int _downloadBadgeCount;
+
     public ICommand BackCommand { get; }
     public ICommand ForwardCommand { get; }
     public ICommand RefreshCommand { get; }
@@ -29,6 +33,17 @@ public class BrowserShellViewModel : WorkspaceViewModel
     public ICommand NewTabCommand { get; }
     public ICommand CloseTabCommand { get; }
     public ICommand OnBrowserShellSearchCommand { get; }
+
+    public Visibility DownloadsBadgeVisibility
+    {
+        get => _downloadsBadgeVisibility;
+        set
+        {
+            if (_downloadsBadgeVisibility == value) return;
+            _downloadsBadgeVisibility = value;
+            OnPropertyChanged(nameof(DownloadsBadgeVisibility));
+        }
+    }
 
     public string? UrlInput
     {
@@ -81,6 +96,30 @@ public class BrowserShellViewModel : WorkspaceViewModel
 
     public ImportPanelViewModel ImportPanelViewModel { get; }
 
+    public DownloadPanelViewModel DownloadPanelViewModel { get; }
+
+    public ObservableCollection<DownloadIntent> DownloadIntents
+    {
+        get => _downloadIntents;
+        set
+        {
+            if (_downloadIntents == value) return;
+            _downloadIntents = value;
+            OnPropertyChanged(nameof(DownloadIntents));
+        }
+    }
+
+    public int DownloadBadgeCount
+    {
+        get => _downloadBadgeCount;
+        set
+        {
+            if (_downloadBadgeCount == value) return;
+            _downloadBadgeCount = value;
+            OnPropertyChanged(nameof(DownloadBadgeCount));
+        }
+    }
+
     public bool IsDownloadPanelVisible
     {
         get => _isDownloadPanelVisible;
@@ -91,7 +130,6 @@ public class BrowserShellViewModel : WorkspaceViewModel
             OnPropertyChanged(nameof(IsDownloadPanelVisible));
         }
     }
-
 
     public BrowserShellViewModel()
     {
@@ -105,6 +143,12 @@ public class BrowserShellViewModel : WorkspaceViewModel
             }
         };
 
+        DownloadBadgeCount = 1;
+        _importIntents = [];
+        _downloadIntents = [];
+        _isDownloadPanelVisible = false;
+        DownloadIntents.CollectionChanged += OnDownloadsChanged;
+        DownloadPanelViewModel = new DownloadPanelViewModel();
         ImportPanelViewModel = new ImportPanelViewModel();
         BackCommand = new RelayCommand(_ => OnBack());
         ForwardCommand = new RelayCommand(_ => OnForward());
@@ -114,8 +158,6 @@ public class BrowserShellViewModel : WorkspaceViewModel
         NewTabCommand = new RelayCommand(_ => OnNewTab());
         CloseTabCommand = new RelayCommand(id => OnCloseTab((int)id));
         OnBrowserShellSearchCommand = new RelayCommand(_ => OnBrowserShellSearch());
-        _importIntents = [];
-        _isDownloadPanelVisible = false;
     }
 
     private void ReplaceCurrentWorkspace(WorkspaceViewModel workspace)
@@ -238,8 +280,19 @@ public class BrowserShellViewModel : WorkspaceViewModel
 
     private int currentEnum = 1;
 
+    private void OnDownloadsChanged(object? sender, EventArgs e)
+    {
+        DownloadsBadgeVisibility = DownloadBadgeCount > 0 ? Visibility.Visible : Visibility.Hidden;
+
+        OnPropertyChanged(nameof(DownloadIntents));
+        OnPropertyChanged(nameof(DownloadBadgeCount));
+        OnPropertyChanged(nameof(DownloadsBadgeVisibility));
+    }
+
     private void OnDownload()
     {
+        IsDownloadPanelVisible = !_isDownloadPanelVisible;
+        DownloadsBadgeVisibility = Visibility.Hidden;
         ImportPanelViewModel.UpdateImportStatusCommand.Execute(currentEnum);
 
         if (currentEnum == 5)

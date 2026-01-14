@@ -18,6 +18,9 @@
     </Color>
     <!-- Gray Color -->
     <Color x:Key="Gray50">#f9fafb</Color>
+    <Color x:Key="Gray100">
+        #f3f4f6
+    </Color>
     <Color x:Key="Gray200">
         #e5e7eb
     </Color>
@@ -27,8 +30,14 @@
     <Color x:Key="Gray500">
         #6b7280
     </Color>
+    <Color x:Key="Gray600">
+        #4b5563
+    </Color>
     <Color x:Key="Gray700">
         #374151
+    </Color>
+    <Color x:Key="Gray800">
+        #1f2937
     </Color>
     <Color x:Key="Gray900">
         #111827
@@ -46,6 +55,9 @@
     <Color x:Key="Blue600">
         #2563eb
     </Color>
+    <Color x:Key="Blue700">
+        #1d4ed8
+    </Color>
     <!-- Bolt Background-Colors -->
     <Color x:Key="BoltElementsBgDepth1">
         #1e1e21
@@ -57,6 +69,7 @@
         #3c3c41
     </Color>
 
+    <SolidColorBrush x:Key="TransparentColorBrush" Color="#00FFFFFF" />
     <SolidColorBrush x:Key="PrimaryHighlightBrush" Color="{StaticResource PrimaryHighlight}" />
     <SolidColorBrush x:Key="PrimaryUnhighlightBrush" Color="{StaticResource PrimaryUnhighlight}"></SolidColorBrush>
     <SolidColorBrush x:Key="Bg0" Color="#13192c" />
@@ -86,7 +99,9 @@
     <SolidColorBrush x:Key="Blue400ColorBrush" Color="#60a5fa" />
     <SolidColorBrush x:Key="Blue500ColorBrush" Color="#3b82f6" />
     <SolidColorBrush x:Key="Blue600ColorBrush" Color="#2563eb" />
+    <SolidColorBrush x:Key="Blue700ColorBrush" Color="#1d4ed8" />
     <!-- Red Color Brush -->
+    <SolidColorBrush x:Key="Red100ColorBrush" Color="#fee2e2" />
     <SolidColorBrush x:Key="Red400ColorBrush" Color="#f15b5b" />
     <SolidColorBrush x:Key="Red500ColorBrush" Color="#ef4444" />
     <SolidColorBrush x:Key="Red600ColorBrush" Color="#dc2626" />

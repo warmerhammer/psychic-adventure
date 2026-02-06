@@ -13,6 +13,7 @@
              mc:Ignorable="d"
              WindowChrome.IsHitTestVisibleInChrome="False"
              Padding="0 0 0 0"
+             x:Name="BrowserShellRoot"
              Background="{StaticResource Gray50ColorBrush}">
     <d:UserControl.DataContext>
         <vm:BrowserShellViewModel />
@@ -21,193 +22,195 @@
     <UserControl.Resources>
         <ResourceDictionary Source="BrowserResources.xaml" />
     </UserControl.Resources>
-
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />   <!-- Tabs -->
-            <RowDefinition Height="Auto" />   <!-- Toolbar -->
-            <RowDefinition Height="*" />      <!-- Content -->
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <!-- Tabs -->
-        <Border Grid.Row="0" Padding="16 0" Margin="0 8 0 0">
-            <StackPanel Orientation="Horizontal">
-                <TabControl SelectedItem="{Binding SelectedWorkspace, Mode=TwoWay}"
-                            ItemsSource="{Binding Tabs}"
-                            ItemContainerStyle="{StaticResource TabItemStyleTemplate}"
-                            Padding="8">
-
-                    <TabControl.Template>
-                        <ControlTemplate TargetType="TabControl">
-                            <Grid>
-                                <TabPanel x:Name="HeaderPanel"
-                                          Panel.ZIndex="1"
-                                          IsItemsHost="True"
-                                          Background="Transparent" />
-                            </Grid>
-                        </ControlTemplate>
-                    </TabControl.Template>
-
-                    <TabControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding DisplayName}" Foreground="Black"
-                                       FontSize="14"
-                                       TextTrimming="CharacterEllipsis"
-                                       FontWeight="Normal"
-                                       MaxWidth="150" />
-                        </DataTemplate>
-                    </TabControl.ItemTemplate>
-                </TabControl>
-                <Button
-                    Style="{StaticResource AddTabButtonStyle}"
-                    MinWidth="30"
-                    Command="{Binding NewTabCommand}"
-                    Margin="12 0">
-                    <fluent:SymbolIcon Symbol="Add" IconVariant="Filled" FontSize="14" Foreground="Black"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Button>
-            </StackPanel>
-        </Border>
-
-        <!-- Toolbar -->
-        <Grid Grid.Row="1" Background="Transparent" Panel.ZIndex="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+    <Border CornerRadius="0 0 6 6">
+        <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />   <!-- Tabs -->
+                <RowDefinition Height="Auto" />   <!-- Toolbar -->
+                <RowDefinition Height="*" />      <!-- Content -->
             </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <Button Grid.Column="0" Content="{StaticResource Home20Regular}"
-                    ToolTip="Home"
-                    Margin="24 0 10 0"
-                    Command="{Binding HomeCommand}"
-                    Style="{StaticResource ToolbarButtonStyle}" MaxHeight="32" />
+            <!-- Tabs -->
+            <Border Grid.Row="0" Padding="16 0" Margin="0 8 0 0">
+                <StackPanel Orientation="Horizontal">
+                    <TabControl SelectedItem="{Binding SelectedWorkspace, Mode=TwoWay}"
+                                ItemsSource="{Binding Tabs}"
+                                ItemContainerStyle="{StaticResource TabItemStyleTemplate}"
+                                Padding="8">
 
-            <Button Grid.Column="1"
-                    Content="{StaticResource ChevronLeftIconSize20}"
-                    Style="{StaticResource ToolbarButtonStyle}"
-                    Command="{Binding BackCommand}"
-                    Margin="4 0" />
+                        <TabControl.Template>
+                            <ControlTemplate TargetType="TabControl">
+                                <Grid>
+                                    <TabPanel x:Name="HeaderPanel"
+                                              Panel.ZIndex="1"
+                                              IsItemsHost="True"
+                                              Background="Transparent" />
+                                </Grid>
+                            </ControlTemplate>
+                        </TabControl.Template>
 
-            <Button Grid.Column="2" Content="{StaticResource ChevronRightIconSize20}"
-                    ToolTip="Forward" Margin=" 0"
-                    Style="{StaticResource ToolbarButtonStyle}"
-                    Command="{Binding ForwardCommand}" />
-
-            <Button Grid.Column="3" Content="{StaticResource ArrowClockwise20Regular}"
-                    ToolTip="Refresh" Margin="4 0"
-                    Command="{Binding RefreshCommand}"
-                    Style="{StaticResource ToolbarButtonStyle}" />
-
-            <Border Grid.Column="4" x:Name="SearchBarBorder" Background="White"
-                    Padding="6 8"
-                    CornerRadius="8"
-                    Margin="24 8"
-                    Height="Auto"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Center">
-
-                <components:SearchBoxWithPlaceHolder PlaceholderText="Search or enter website URL..."
-                                                     x:Name="SearchBox"
-                                                     FontSize="16"
-                                                     Foreground="{StaticResource Gray400ColorBrush}"
-                                                     Text="{Binding UrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     HorizontalAlignment="Stretch"
-                                                     Width="Auto" Height="28"
-                                                     EnterCommand="{Binding OnBrowserShellSearchCommand}" />
-
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="{DynamicResource Gray300ColorBrush}" />
-                        <Setter Property="BorderThickness" Value="2" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsTextBoxFocused, ElementName=SearchBox}" Value="True">
-                                <Setter Property="BorderBrush" Value="{DynamicResource Blue500ColorBrush}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
+                        <TabControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}" Foreground="Black"
+                                           FontSize="14"
+                                           TextTrimming="CharacterEllipsis"
+                                           FontWeight="Normal"
+                                           MaxWidth="150" />
+                            </DataTemplate>
+                        </TabControl.ItemTemplate>
+                    </TabControl>
+                    <Button
+                        Style="{StaticResource AddTabButtonStyle}"
+                        MinWidth="30"
+                        Command="{Binding NewTabCommand}"
+                        Margin="12 0">
+                        <fluent:SymbolIcon Symbol="Add" IconVariant="Filled" FontSize="14" Foreground="Black"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Button>
+                </StackPanel>
             </Border>
 
-            <Grid Grid.Column="5" Margin="4 0 24 0">
+            <!-- Toolbar -->
+            <Grid Grid.Row="1" Background="Transparent" Panel.ZIndex="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <Border Width="16"
-                        Height="16"
+                <Button Grid.Column="0" Content="{StaticResource Home20Regular}"
+                        ToolTip="Home"
+                        Margin="24 0 10 0"
+                        Command="{Binding HomeCommand}"
+                        Style="{StaticResource ToolbarButtonStyle}" />
+
+                <Button Grid.Column="1"
+                        Content="{StaticResource ChevronLeftIconSize20}"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Command="{Binding BackCommand}"
+                        Margin="4 0" />
+
+                <Button Grid.Column="2" Content="{StaticResource ChevronRightIconSize20}"
+                        ToolTip="Forward" Margin=" 0"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Command="{Binding ForwardCommand}" />
+
+                <Button Grid.Column="3" Content="{StaticResource ArrowClockwise20Regular}"
+                        ToolTip="Refresh" Margin="4 0"
+                        Command="{Binding RefreshCommand}"
+                        Style="{StaticResource ToolbarButtonStyle}" />
+
+                <Border Grid.Column="4" x:Name="SearchBarBorder" Background="White"
+                        Padding="6 8"
                         CornerRadius="8"
-                        Background="#E11D48"
-                        BorderBrush="White"
-                        BorderThickness="1"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Margin="0,5,-3,0"
-                        Visibility="{Binding DownloadsBadgeVisibility}">
+                        Margin="24 8"
+                        Height="Auto"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Center">
 
-                    <TextBlock Text="{Binding DownloadBadgeCount}"
-                               Foreground="{StaticResource Gray50ColorBrush}"
-                               FontSize="10"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               TextAlignment="Center"
-                               Padding="0"
-                               LineHeight="10" />
+                    <components:SearchBoxWithPlaceHolder PlaceholderText="Search or enter website URL..."
+                                                         x:Name="SearchBoxMain"
+                                                         FontSize="16"
+                                                         Foreground="{StaticResource Gray400ColorBrush}"
+                                                         Text="{Binding UrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         HorizontalAlignment="Stretch"
+                                                         Width="Auto" Height="28"
+                                                         EnterCommand="{Binding OnBrowserShellSearchCommand}" />
+
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{DynamicResource Gray300ColorBrush}" />
+                            <Setter Property="BorderThickness" Value="2" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsTextBoxFocused, ElementName=SearchBoxMain}"
+                                             Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource Blue500ColorBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                 </Border>
 
-                <progressRing:ProgressRing IsIndeterminate="True" StrokeThickness="15"
-                                           ProgressColor="{StaticResource Blue500ColorBrush}"
-                                           IndeterminateAngle="285"
-                                           Height="30"
-                                           Width="30"
-                                           Visibility="Visible" />
+                <Grid Grid.Column="5" Margin="4 0 24 0">
+                    <Border Width="16"
+                            Height="16"
+                            CornerRadius="8"
+                            Background="{StaticResource Blue600ColorBrush}"
+                            BorderBrush="White"
+                            BorderThickness="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,12,-3,0"
+                            x:Name="DownloadsBadge"
+                            Style="{StaticResource DownloadsBadgeStyle}">
 
-                <Button Content="{StaticResource ArrowDownload20Regular}"
-                        ToolTip="Downloads"
-                        Command="{Binding DownloadCommand}"
-                        Style="{StaticResource DownloadButtonStyle}" />
+                        <TextBlock Text="{Binding DownloadBadgeCount}"
+                                   Foreground="{StaticResource Gray50ColorBrush}"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   Padding="0"
+                                   LineHeight="10" />
+                    </Border>
+
+                    <progressRing:ProgressRing IsIndeterminate="True" StrokeThickness="15"
+                                               ProgressColor="{StaticResource Blue500ColorBrush}"
+                                               IndeterminateAngle="285"
+                                               Height="30"
+                                               Width="30"
+                                               Visibility="{Binding HasActiveDownloads, 
+                                           Converter={StaticResource BoolToVis}}" />
+
+                    <Button Content="{StaticResource ArrowDownload20Regular}"
+                            ToolTip="Downloads"
+                            Command="{Binding DownloadCommand}"
+                            Style="{StaticResource DownloadButtonStyle}" />
+                </Grid>
             </Grid>
+
+            <Border Grid.Row="1" Margin="0" Padding="0 4" CornerRadius="0" BorderThickness="0 0 0 1"
+                    BorderBrush="{StaticResource Gray200ColorBrush}" Background="White"
+                    HorizontalAlignment="Stretch" Panel.ZIndex="0">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black"
+                                      BlurRadius="15"
+                                      ShadowDepth="10"
+                                      Direction="270"
+                                      Opacity="0.1" />
+                </Border.Effect>
+            </Border>
+
+            <!-- Primary Content -->
+            <Border Grid.Row="2" CornerRadius="0 0 6 6" ClipToBounds="True">
+                <ScrollViewer Padding="0" VerticalScrollBarVisibility="Visible"
+                              Style="{StaticResource CustomImageViewerScrollViewerStyle}" ClipToBounds="True">
+                    <ContentControl Content="{Binding SelectedWorkspace, Mode=TwoWay}" Margin="0" />
+                </ScrollViewer>
+            </Border>
+            <downloadpanel:DownloadToastPanel Grid.Row="2"
+                                              IsOpen="{Binding DataContext.IsDownloadPanelVisible, 
+                                                RelativeSource={RelativeSource AncestorType={x:Type local:BrowserShell}}, Mode=TwoWay}"
+                                              Visibility="Visible"
+                                              VerticalAlignment="Top"
+                                              HorizontalAlignment="Right"
+                                              DataContext="{Binding DownloadPanelVm}" />
+
+            <importpanel:ImportToastPanel Grid.Row="2"
+                                          Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
+                                          DataContext="{Binding ImportPanelViewModel}"
+                                          VerticalAlignment="Bottom" />
+
         </Grid>
-
-        <Border Grid.Row="1" Margin="0" Padding="0 4" CornerRadius="0" BorderThickness="0 0 0 1"
-                BorderBrush="{StaticResource Gray200ColorBrush}" Background="White"
-                HorizontalAlignment="Stretch" Panel.ZIndex="0">
-            <Border.Effect>
-                <DropShadowEffect Color="Black"
-                                  BlurRadius="15"
-                                  ShadowDepth="10"
-                                  Direction="270"
-                                  Opacity="0.1" />
-            </Border.Effect>
-        </Border>
-
-        <!-- Primary Content -->
-
-
-        <ScrollViewer Grid.Row="2" Padding="0" VerticalScrollBarVisibility="Visible"
-                      Style="{StaticResource CustomImageViewerScrollViewerStyle}">
-            <ContentControl Content="{Binding SelectedWorkspace, Mode=TwoWay}" Margin="0" />
-        </ScrollViewer>
-
-        <downloadpanel:DownloadToastPanel Grid.Row="2"
-                                          IsOpen="{Binding DataContext.IsDownloadPanelVisible, 
-                                          RelativeSource={RelativeSource AncestorType={x:Type local:BrowserShell}}, Mode=TwoWay}"
-                                          Visibility="Visible"
-                                          VerticalAlignment="Top"
-                                          HorizontalAlignment="Right"
-                                          DataContext="{Binding DownloadPanelViewModel}" />
-
-        <importpanel:ImportToastPanel Grid.Row="2"
-                                      Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
-                                      DataContext="{Binding ImportPanelViewModel}"
-                                      VerticalAlignment="Bottom" />
-    </Grid>
-
+    </Border>
 </UserControl>

@@ -27,18 +27,6 @@
         </ObjectAnimationUsingKeyFrames>
     </Storyboard>
 
-    <!-- Fade Out -->
-    <Storyboard x:Key="FadeOut">
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                         To="0" Duration="0:0:0.2" />
-    </Storyboard>
-
-    <!-- Fade In -->
-    <Storyboard x:Key="FadeIn">
-        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                         To="1" Duration="0:0:0.2" />
-    </Storyboard>
-
     <!-- NoCurrentDownloadsMessage -->
     <Style TargetType="Border" x:Key="NoCurrentDownloadsMessage">
         <Setter Property="Opacity" Value="1" />
@@ -64,12 +52,9 @@
                 <DataTrigger.EnterActions>
                     <BeginStoryboard Storyboard="{StaticResource FadeIn}" HandoffBehavior="SnapshotAndReplace" />
                 </DataTrigger.EnterActions>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding DataContext.ShowDownloadContent, ElementName=DownloadToastPanelRoot}"
-                         Value="False">
-                <DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
                     <BeginStoryboard Storyboard="{StaticResource FadeOut}" HandoffBehavior="SnapshotAndReplace" />
-                </DataTrigger.EnterActions>
+                </DataTrigger.ExitActions>
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -124,6 +109,7 @@
                         Text="{Binding FileName}"
                         FontSize="14"
                         LineHeight="20"
+                        MaxWidth="350"
                         FontWeight="Medium"
                         Margin="16 0 0 0"
                         Foreground="{StaticResource Gray800ColorBrush}"
@@ -154,7 +140,7 @@
                         VerticalAlignment="Center" />
 
                     <TextBlock
-                        Text="{Binding FileSize}"
+                        Text="{Binding FileSizeText, Mode=OneWay}"
                         Style="{StaticResource Text-Xs}"
                         DockPanel.Dock="Right"
                         VerticalAlignment="Center"
@@ -169,15 +155,17 @@
                                DockPanel.Dock="Top"
                                HorizontalAlignment="Stretch"
                                Margin="16 0 16 6">
-                        <Run Text="{Binding Progress}" />
-                        <Run Text="%" />
+                        <Run Text="{Binding ProgressPercent, StringFormat={}{0:0}, Mode=OneWay}" /><Run Text="%" />
                     </TextBlock>
-                    <ProgressBar IsIndeterminate="False" Value="{Binding Progress}"
+                    <ProgressBar IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                 Value="{Binding ProgressPercent, Mode=OneWay}"
                                  Foreground="{StaticResource Blue500ColorBrush}"
                                  Background="{StaticResource Gray200ColorBrush}"
                                  Margin="16 0 16 0"
                                  Height="8"
                                  Width="400"
+                                 Minimum="0"
+                                 Maximum="100"
                                  DockPanel.Dock="Bottom"
                                  HorizontalContentAlignment="Left" />
                 </DockPanel>
@@ -185,7 +173,6 @@
 
             <Border.Triggers>
                 <EventTrigger RoutedEvent="MouseEnter">
-                    <StopStoryboard BeginStoryboardName="ItemMouseLeave" />
                     <BeginStoryboard x:Name="ItemMouseEnter">
                         <Storyboard>
                             <ColorAnimation Storyboard.TargetName="ItemBgBrush"
@@ -261,13 +248,13 @@
                                 DockPanel.Dock="Top" />
 
                 <DockPanel Grid.Row="0" Grid.Column="1" DockPanel.Dock="Top" Margin="0 -4 0 0"
-                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                    <DockPanel HorizontalAlignment="Left" DockPanel.Dock="Left">
+                           VerticalAlignment="Stretch">
+                    <DockPanel HorizontalAlignment="Left" DockPanel.Dock="Left" MaxWidth="325">
                         <TextBlock
                             Text="{Binding FileName}"
                             Style="{StaticResource Text-Sm}"
                             FontWeight="Medium"
-                            Margin="16 0 16 8"
+                            Margin="10 0 8 4"
                             Foreground="{StaticResource Gray800ColorBrush}"
                             TextTrimming="CharacterEllipsis"
                             TextAlignment="Justify"
@@ -281,7 +268,7 @@
                             HorizontalAlignment="Left"
                             FontWeight="Normal"
                             DockPanel.Dock="Bottom"
-                            Margin="16 0 16 4"
+                            Margin="10 0 8 4"
                             TextTrimming="CharacterEllipsis"
                             TextAlignment="Justify"
                             Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyStringToVis}}"
@@ -312,13 +299,13 @@
                 </DockPanel>
                 <DockPanel Grid.Row="1" Grid.Column="1" DockPanel.Dock="Bottom">
                     <TextBlock Style="{StaticResource Text-Xs}"
-                               Margin="16 0 0 0"
+                               Margin="8 0 0 0"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center"
                                DockPanel.Dock="Left"
                                Foreground="{StaticResource Gray500ColorBrush}">
-                        <Run Text="{Binding TimeSinceDownload}" /><Run Text=" ago •" />
-                        <Run Text="{Binding FileSize}" />
+                        <Run Text="{Binding TimeSinceDownload}" />
+                        <Run Text="{Binding FileSizeWithBulletChar, Mode=OneWay}" />
                     </TextBlock>
 
                     <Button BorderBrush="Transparent"
@@ -391,7 +378,6 @@
 
             <Border.Triggers>
                 <EventTrigger RoutedEvent="MouseEnter">
-                    <StopStoryboard BeginStoryboardName="CompletedMouseLeave" />
                     <BeginStoryboard x:Name="CompletedMouseEnter">
                         <Storyboard>
                             <ColorAnimation Storyboard.TargetName="CompletedItemBgBrush"

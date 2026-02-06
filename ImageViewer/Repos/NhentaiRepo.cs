@@ -98,7 +98,7 @@ public class NhentaiRepo : INhentaiRepo
         try
         {
             _stopWatch.Start();
-            // var searchResults = await _client.GetSearchPageListAsync(keywords, pageNum);
+            var searchResults = await _client.GetSearchPageListAsync(keywords, pageNum);
             var res = await _httpClient.GetAsync(
                 "https://nhentai.net/api/galleries/search?query=english+-yaoi+netorare", _ct);
             _stopWatch.Stop();

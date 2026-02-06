@@ -1,6 +1,7 @@
 ﻿using ImageViewer.ViewModels;
 using System.Windows;
 using System.Windows.Input;
+using ImageViewer.ViewModels.Workspaces;
 
 namespace ImageViewer;
 
@@ -12,10 +13,10 @@ public partial class MainWindow : Window
     private readonly MainWindowViewModel? _viewModel;
     private bool _isMaximized = false;
 
-    public MainWindow()
+    public MainWindow(MainWindowViewModel vm)
     {
         InitializeComponent();
-        DataContext = _viewModel = new MainWindowViewModel();
+        DataContext = _viewModel = vm;
     }
 
 

@@ -157,7 +157,7 @@
             </Setter.Value>
         </Setter>
         <Style.Triggers>
-            <DataTrigger Binding="{Binding IsTextBoxFocused, ElementName=SearchBox}" Value="True">
+            <DataTrigger Binding="{Binding IsTextBoxFocused, ElementName=SearchBoxHome}" Value="True">
                 <Setter Property="BorderBrush" Value="{StaticResource Blue500ColorBrush}" />
                 <DataTrigger.EnterActions>
                     <BeginStoryboard>
@@ -462,5 +462,23 @@
             </Border.Triggers>
         </Border>
     </DataTemplate>
+
+    <!-- Badge Fade -->
+    <Style TargetType="Border" x:Key="DownloadsBadgeStyle">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding DataContext.IsDownloadBadgeVisible, ElementName=BrowserShellRoot}"
+                         Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard Storyboard="{StaticResource FadeIn}" HandoffBehavior="SnapshotAndReplace" />
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <BeginStoryboard Storyboard="{StaticResource FadeOut}" HandoffBehavior="SnapshotAndReplace" />
+                </DataTrigger.ExitActions>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 
 </ResourceDictionary>

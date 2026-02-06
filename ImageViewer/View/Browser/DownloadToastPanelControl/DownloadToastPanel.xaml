@@ -25,11 +25,10 @@
             Effect="{StaticResource MediumShadow}"
             CornerRadius="8"
             BorderBrush="{StaticResource Gray200ColorBrush}">
-
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- Downloads TITLE -->
@@ -72,7 +71,8 @@
 
             <!-- No Current Downloads Message -->
             <Border Grid.Row="1" Padding="16 48" Style="{StaticResource NoCurrentDownloadsMessage}"
-                    CornerRadius="0 0 8 8">
+                    CornerRadius="0 0 8 8"
+                    x:Name="NoContentMessageBorder">
                 <StackPanel Orientation="Vertical">
                     <wpf:SymbolIcon
                         Symbol="ArrowDownload"
@@ -92,12 +92,12 @@
             </Border>
 
             <!-- Main Content -->
-            <Grid Grid.Row="1" Style="{StaticResource DownloadPanelContent}" MaxHeight="2000">
+            <Grid Grid.Row="1" Style="{StaticResource DownloadPanelContent}" MaxHeight="1000">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" MaxHeight="900" />
+                    <RowDefinition Height="Auto" MaxHeight="900" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" MaxHeight="900" />
+                    <RowDefinition Height="Auto" MaxHeight="900" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <!-- Active Downloads Title Bar -->
@@ -129,7 +129,7 @@
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </ScrollViewer>
-                <!-- Completed Downloads Title Bar-->
+                <!-- Completed Downloads Title Bar -->
                 <Border Grid.Row="2" Padding="16 8" Background="{StaticResource Gray50ColorBrush}"
                         BorderThickness="0 0 0 1"
                         BorderBrush="{StaticResource Gray100ColorBrush}"
@@ -159,7 +159,8 @@
                         Background="{StaticResource Gray50ColorBrush}"
                         CornerRadius="0 0 8 8"
                         Visibility="{Binding ShowDownloadContent, 
-                              Converter={StaticResource BoolToVis}}">
+                              Converter={StaticResource BoolToVis}}"
+                        VerticalAlignment="Bottom">
                     <Button Style="{StaticResource ClearAllButton}" HorizontalAlignment="Left"
                             Command="{Binding ClearAll}" />
                 </Border>

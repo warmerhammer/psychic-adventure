@@ -2,31 +2,27 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 using ImageViewer.Commands;
 using ImageViewer.Interfaces;
 using ImageViewer.Services;
 using ImageViewer.ViewModels.Workspaces;
 using ImageViewer.ViewModels.Workspaces.Browser;
+using RelayCommand = ImageViewer.Commands.RelayCommand;
 
-namespace ImageViewer.ViewModels;
+namespace ImageViewer.ViewModels.Workspaces;
 
 public class MainWindowViewModel : WorkspaceViewModel
 {
     private ObservableCollection<WorkspaceViewModel>? _workspaces;
-    private bool _showFilters = false;
-
-    public IEnumerable<string> AvailableTags =>
-    [
-        "netorare",
-        "test"
-    ];
+    private readonly BrowserShellViewModel _browserShellViewModel;
 
     public ObservableCollection<WorkspaceViewModel> Workspaces
     {
         get
         {
             if (_workspaces != null) return _workspaces!;
-            _workspaces = (ObservableCollection<WorkspaceViewModel>) [];
+            _workspaces = (ObservableCollection<WorkspaceViewModel>)[];
             _workspaces.CollectionChanged += OnWorkspacesChanged;
 
             return _workspaces!;
@@ -37,8 +33,13 @@ public class MainWindowViewModel : WorkspaceViewModel
 
     public MainWindowViewModel()
     {
+    }
+
+    public MainWindowViewModel(BrowserShellViewModel browserShellViewModel)
+    {
+        _browserShellViewModel = browserShellViewModel;
         // Workspaces?.Add(new BoltImageGalleryViewModel());
-        Workspaces?.Add(new BrowserShellViewModel());
+        Workspaces?.Add(browserShellViewModel);
 
         if (Workspaces != null && Workspaces.Count > 0)
             SelectedWorkspace = Workspaces[0];

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Navigation;
 using ImageViewer.ViewModels;
+using ImageViewer.ViewModels.Workspaces;
 
 namespace ImageViewer.View;
 

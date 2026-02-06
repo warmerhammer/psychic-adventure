@@ -52,7 +52,7 @@ public partial class SearchBoxWithPlaceHolder : UserControl
 
     public bool IsTextBoxFocused
     {
-        get => true;
+        get => (bool)GetValue(IsTextBoxFocusedProperty);
         set => SetValue(IsTextBoxFocusedProperty, value);
     }
 

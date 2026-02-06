@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf">
 
-    <!-- “Card” button style similar to Tailwind gray buttons -->
+    <!-- Close Button -->
     <Style x:Key="GhostButton" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -11,7 +11,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -86,17 +87,16 @@
 
     <!-- Link-like cancel button -->
     <Style x:Key="LinkButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource Gray100ColorBrush}" />
+        <Setter Property="Background" Value="{DynamicResource TransparentColorBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="12,4" />
         <Setter Property="Foreground" Value="{DynamicResource Gray700ColorBrush}" /> <!-- gray-700 -->
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Width" Value="60" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bdCancel" Background="{TemplateBinding Background}" CornerRadius="8"
-                            Padding="{TemplateBinding Padding}" Width="{TemplateBinding Width}">
+                            Padding="{TemplateBinding Padding}">
                         <Grid>
                             <TextBlock x:Name="TextContent"
                                        Text="Cancel"
@@ -158,7 +158,7 @@
         <Setter Property="IsIndeterminate" Value="True" />
         <Setter Property="Height" Value="4" />
         <Setter Property="Foreground" Value="{StaticResource Blue500ColorBrush}" /> <!-- blue-500 -->
-        <Setter Property="Background" Value="{StaticResource Gray100ColorBrush}" /> <!-- gray-100 -->
+        <Setter Property="Background" Value="Transparent" /> <!-- gray-100 -->
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 

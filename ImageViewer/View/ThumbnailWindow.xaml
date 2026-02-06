@@ -6,8 +6,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:utilities="clr-namespace:ImageViewer.Utilities"
+             xmlns:workspaces="clr-namespace:ImageViewer.ViewModels.Workspaces"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance vm:ThumbnailWindowViewModel, IsDesignTimeCreatable=True}"
+             d:DataContext="{d:DesignInstance workspaces:ThumbnailWindowViewModel, IsDesignTimeCreatable=True}"
              Width="Auto"
              SizeChanged="OnHostSizeChanged">
 

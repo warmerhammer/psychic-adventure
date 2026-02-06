@@ -43,6 +43,9 @@
         #111827
     </Color>
     <!-- Blue Color -->
+    <Color x:Key="Blue50">
+        #eff6ff
+    </Color>
     <Color x:Key="Blue300">
         #93c5fd
     </Color>
@@ -68,6 +71,12 @@
     <Color x:Key="bolt-elements-bg-depth-3">
         #3c3c41
     </Color>
+
+    <!-- Progressbar Color Brushes -->
+    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#00FFFFFF" /> <!-- Transparent -->
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#00FFFFFF" /> <!-- Transparent -->
+    <SolidColorBrush x:Key="ProgressBarBorderBrush" Color="#FFCBD5E1" />
+    <SolidColorBrush x:Key="ProgressBarIndeterminateBackground" Color="#FFE5E7EB" />
 
     <SolidColorBrush x:Key="TransparentColorBrush" Color="#00FFFFFF" />
     <SolidColorBrush x:Key="PrimaryHighlightBrush" Color="{StaticResource PrimaryHighlight}" />
@@ -104,7 +113,8 @@
     <SolidColorBrush x:Key="Red100ColorBrush" Color="#fee2e2" />
     <SolidColorBrush x:Key="Red400ColorBrush" Color="#f15b5b" />
     <SolidColorBrush x:Key="Red500ColorBrush" Color="#ef4444" />
-    <SolidColorBrush x:Key="Red600ColorBrush" Color="#dc2626" />
+    <SolidColorBrush x:Key="Red600ColorBrush" Color="#E11D48" />
+    <SolidColorBrush x:Key="Red700ColorBrush" Color="#dc2626" />
     <!-- Black Color Brush -->
     <SolidColorBrush x:Key="BoltBgDepth1ColorBrush">
         #1e1e21

@@ -7,7 +7,7 @@ using ImageViewer.Interfaces;
 using ImageViewer.Repos;
 using ImageViewer.View;
 
-namespace ImageViewer.ViewModels;
+namespace ImageViewer.ViewModels.Workspaces;
 
 public class ThumbnailWindowViewModel : WorkspaceViewModel
 {

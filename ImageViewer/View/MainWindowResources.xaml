@@ -14,7 +14,7 @@
                     xmlns:diag="clr-namespace:System.Diagnostics;assembly=WindowsBase"
                     mc:Ignorable="d">
 
-    <DataTemplate DataType="{x:Type vm:ThumbnailWindowViewModel}">
+    <DataTemplate DataType="{x:Type workspaces:ThumbnailWindowViewModel}">
         <vw:ThumbnailWindow />
     </DataTemplate>
 
@@ -22,7 +22,7 @@
         <vw:BoltImageGallery />
     </DataTemplate>
 
-    <!-- Browser -->
+    <!-- Browser VMs -->
     <DataTemplate DataType="{x:Type browser:BrowserShellViewModel}">
         <browservw:BrowserShell />
     </DataTemplate>
@@ -49,7 +49,7 @@
 
     <!-- This template explains how to render the list of commands 
     on the left side in the main window (the 'Control Panel' area). -->
-    <DataTemplate x:Key="CommandsTemplate" DataType="{x:Type vm:MainWindowViewModel}">
+    <DataTemplate x:Key="CommandsTemplate" DataType="{x:Type workspaces:MainWindowViewModel}">
         <ItemsControl ItemsSource="{Binding Path=Commands}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -120,5 +120,17 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+
+    <!-- Fade Out -->
+    <Storyboard x:Key="FadeOut">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                         To="0" Duration="0:0:0.2" />
+    </Storyboard>
+
+    <!-- Fade In -->
+    <Storyboard x:Key="FadeIn">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                         To="1" Duration="0:0:0.2" />
+    </Storyboard>
 
 </ResourceDictionary>

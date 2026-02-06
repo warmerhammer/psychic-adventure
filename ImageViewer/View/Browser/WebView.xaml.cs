@@ -1,11 +1,119 @@
+using System.IO;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using ImageViewer.Data.Enums;
+using ImageViewer.DataModels.Browser;
+using ImageViewer.Interfaces;
+using ImageViewer.ViewModels.Workspaces.Browser;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 
 namespace ImageViewer.View.Browser;
 
-public partial class WebView : UserControl
+public partial class WebView : IWebBrowser
 {
+    private bool _wired;
+
     public WebView()
     {
         InitializeComponent();
+        Loaded += WebView_Loaded;
+        Unloaded += WebView_Unloaded;
+    }
+
+    private async void WebView_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_wired) return;
+        _wired = true;
+
+        try
+        {
+            await WebView2.EnsureCoreWebView2Async();
+
+            // Wire Core events once
+            WebView2.CoreWebView2.DownloadStarting += OnDownloadStarting;
+            WebView2.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
+            WebView2.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
+            WebView2.PreviewMouseUp +=
+                (_, __) => FocusWebContent(); // When user clicks inside the webview, push focus into Chromium
+
+
+            if (DataContext is WebViewViewModel vm)
+            {
+                vm.AttachBrowser(this);
+            }
+
+            // Initial focus attempt
+            FocusWebContent();
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteAsync("WebView_Loaded :: " + ex.Message);
+        }
+    }
+
+    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+        => FocusWebContent();
+
+    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+        => e.Handled = true; // prevents all pop-ups
+
+    private void OnDownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
+    {
+        e.Handled = true;
+
+        try
+        {
+            if (DataContext is WebViewViewModel vm)
+                vm.OnHandleDownload(sender, e);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("OnDownloadStarting failed: " + ex);
+        }
+    }
+
+    private void FocusWebContent()
+    {
+        // Host focus
+        WebView2.Focus();
+        Keyboard.Focus(WebView2);
+    }
+
+    public void Navigate(string url)
+    {
+        WebView2?.CoreWebView2?.Navigate(url);
+    }
+
+
+    public bool CanGoBack => WebView2?.CoreWebView2?.CanGoBack == true;
+    public bool CanGoForward => WebView2?.CoreWebView2?.CanGoForward == true;
+
+    public void GoBack()
+    {
+        if (WebView2?.CoreWebView2?.CanGoBack == true)
+            WebView2.CoreWebView2.GoBack();
+    }
+
+    public void GoForward()
+    {
+        if (WebView2?.CoreWebView2?.CanGoForward == true)
+            WebView2.CoreWebView2.GoForward();
+    }
+
+    public void Reload()
+    {
+        WebView2?.CoreWebView2?.Reload();
+    }
+
+    private void WebView_Unloaded(object sender, RoutedEventArgs e)
+    {
+        // Optional but recommended: detach to avoid leaks if you create/destroy tabs
+        if (WebView2.CoreWebView2 is null) return;
+
+        WebView2.CoreWebView2.DownloadStarting -= OnDownloadStarting;
+        WebView2.CoreWebView2.NewWindowRequested -= OnNewWindowRequested;
+        WebView2.CoreWebView2.NavigationCompleted -= OnNavigationCompleted;
     }
 }

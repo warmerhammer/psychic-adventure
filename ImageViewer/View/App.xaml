@@ -7,15 +7,19 @@
 
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- Fluent UI setup (https://github.com/lepoco/wpfui) -->
+                <!-- <ui:ThemesDictionary Theme="Light" /> -->
                 <ui:ControlsDictionary />
 
                 <!-- app dictionaries -->
                 <ResourceDictionary Source="Resources/Colors.xaml" />
                 <ResourceDictionary Source="Resources/Icons/Icons.xaml" />
                 <ResourceDictionary Source="Resources/Text.xaml" />
-                <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
                 <ResourceDictionary Source="Components/ScrollBarDictionary.xaml" />
                 <ResourceDictionary Source="Components/ProgressRing/ProgressRing.xaml" />
+                <ResourceDictionary Source="Components/ImageViewerIconButton/IconButton.xaml" />
+                <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
+
                 <ResourceDictionary Source="MainWindowResources.xaml" />
 
             </ResourceDictionary.MergedDictionaries>
@@ -29,6 +33,7 @@
             <converters:ViewModeToVisibilityConverter x:Key="ViewModeToVisibility" />
             <converters:AspectRatioConverter x:Key="AspectRatioConverter" />
             <converters:NotEmptyToVisibilityConverter x:Key="NotEmptyStringToVis" />
+            <converters:RectFromSizeConverter x:Key="RectFromSizeConverter" />
 
         </ResourceDictionary>
     </Application.Resources>

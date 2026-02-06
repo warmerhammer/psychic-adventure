@@ -6,7 +6,9 @@ using ImageViewer.Commands;
 using ImageViewer.Data.Enums;
 using ImageViewer.DataModels;
 using ImageViewer.DataModels.Browser;
+using ImageViewer.Interfaces;
 using ImageViewer.View.Browser;
+using Microsoft.Web.WebView2.Core;
 
 namespace ImageViewer.ViewModels.Workspaces.Browser;
 
@@ -18,11 +20,8 @@ public class BrowserShellViewModel : WorkspaceViewModel
     // Content within each tab
     private ObservableCollection<WorkspaceViewModel>? _tabs;
     private WorkspaceViewModel? _selectedWorkspace;
-    private ObservableCollection<ImportIntent> _importIntents;
-    private ObservableCollection<DownloadIntent> _downloadIntents;
     private bool _isDownloadPanelVisible;
     private string? _urlInput;
-    private Visibility _downloadsBadgeVisibility;
     private int _downloadBadgeCount;
 
     public ICommand BackCommand { get; }
@@ -34,16 +33,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
     public ICommand CloseTabCommand { get; }
     public ICommand OnBrowserShellSearchCommand { get; }
 
-    public Visibility DownloadsBadgeVisibility
-    {
-        get => _downloadsBadgeVisibility;
-        set
-        {
-            if (_downloadsBadgeVisibility == value) return;
-            _downloadsBadgeVisibility = value;
-            OnPropertyChanged(nameof(DownloadsBadgeVisibility));
-        }
-    }
+    public bool IsDownloadBadgeVisible => DownloadBadgeCount > 0;
 
     public string? UrlInput
     {
@@ -96,18 +86,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
 
     public ImportPanelViewModel ImportPanelViewModel { get; }
 
-    public DownloadPanelViewModel DownloadPanelViewModel { get; }
-
-    public ObservableCollection<DownloadIntent> DownloadIntents
-    {
-        get => _downloadIntents;
-        set
-        {
-            if (_downloadIntents == value) return;
-            _downloadIntents = value;
-            OnPropertyChanged(nameof(DownloadIntents));
-        }
-    }
+    public DownloadPanelViewModel DownloadPanelVm { get; }
 
     public int DownloadBadgeCount
     {
@@ -120,6 +99,8 @@ public class BrowserShellViewModel : WorkspaceViewModel
         }
     }
 
+    public bool HasActiveDownloads => DownloadPanelVm.HasDownloads;
+
     public bool IsDownloadPanelVisible
     {
         get => _isDownloadPanelVisible;
@@ -131,7 +112,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
         }
     }
 
-    public BrowserShellViewModel()
+    public BrowserShellViewModel(ImportPanelViewModel importViewModel)
     {
         DisplayName = "Browser";
         if (Tabs is { Count: > 0 })
@@ -142,21 +123,18 @@ public class BrowserShellViewModel : WorkspaceViewModel
                 0, new BrowserTab { BrowserWorkspaces = { Tabs[0] } }
             }
         };
-
-        DownloadBadgeCount = 1;
-        _importIntents = [];
-        _downloadIntents = [];
         _isDownloadPanelVisible = false;
-        DownloadIntents.CollectionChanged += OnDownloadsChanged;
-        DownloadPanelViewModel = new DownloadPanelViewModel();
-        ImportPanelViewModel = new ImportPanelViewModel();
+        ImportPanelViewModel = importViewModel;
+
+        DownloadPanelVm = new DownloadPanelViewModel();
+        DownloadPanelVm.OnDownloadCompleted += OnDownloadCompleted;
         BackCommand = new RelayCommand(_ => OnBack());
         ForwardCommand = new RelayCommand(_ => OnForward());
-        RefreshCommand = new RelayCommand(_ => OnRefresh());
+        RefreshCommand = new RelayCommand(async _ => await OnRefresh());
         HomeCommand = new RelayCommand(_ => OnHome());
         DownloadCommand = new RelayCommand(_ => OnDownload());
         NewTabCommand = new RelayCommand(_ => OnNewTab());
-        CloseTabCommand = new RelayCommand(id => OnCloseTab((int)id));
+        CloseTabCommand = new RelayCommand(id => OnCloseTab((int?)id));
         OnBrowserShellSearchCommand = new RelayCommand(_ => OnBrowserShellSearch());
     }
 
@@ -187,6 +165,9 @@ public class BrowserShellViewModel : WorkspaceViewModel
                 if (SelectedWorkspace!.SearchString == intent.NavigateUri) break;
                 UrlInput = intent?.NavigateUri ?? "";
                 var webView = new WebViewViewModel(intent?.NavigateUri ?? "");
+                webView.RegisterDownloadEvent += OnRegisterDownloadEvent;
+                webView.RegisterImportIntent += OnRegisterImportEvent;
+                webView.SourceChangeEvent += OnSourceChange;
                 currTab.BrowserWorkspaces.Add(webView);
                 currTab.BrowserWorkspaces[newIndex].SearchString = UrlInput;
                 ImportPanelViewModel.IsVisible = true;
@@ -211,8 +192,20 @@ public class BrowserShellViewModel : WorkspaceViewModel
         currTab.SelectedWorkspaceIndex = newIndex;
     }
 
+    private void OnRegisterDownloadEvent(DownloadIntent downloadIntent)
+    {
+        DownloadPanelVm.OnAddDownloadIntent(downloadIntent);
+    }
+
+    private void OnRegisterImportEvent(ImportIntent intent)
+    {
+        ImportPanelViewModel.AddImportIntent(intent);
+    }
+
     private void OnBack()
     {
+        if (SelectedWorkspace is WebViewViewModel webVm && webVm.GoBack()) return;
+
         var currTabIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
         var currTab = _browserTabs[currTabIndex];
         var backIndex = currTab.BrowserWorkspaces[currTab.SelectedWorkspaceIndex].BackWorkspaceIndex;
@@ -228,6 +221,8 @@ public class BrowserShellViewModel : WorkspaceViewModel
 
     private void OnForward()
     {
+        if (SelectedWorkspace is WebViewViewModel webVm && webVm.GoForward()) return;
+
         var currTabIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
         var currTab = _browserTabs[currTabIndex];
         var forwardIndex = currTab.BrowserWorkspaces[currTab.SelectedWorkspaceIndex].ForwardWorkspaceIndex;
@@ -241,23 +236,38 @@ public class BrowserShellViewModel : WorkspaceViewModel
         ReplaceCurrentWorkspace(currTab.BrowserWorkspaces[forwardIndex]);
     }
 
+    private void OnSourceChange(Uri navigationUri)
+    {
+        if (SelectedWorkspace == null) return;
+        UrlInput = navigationUri.ToString();
+
+        // finally replace displayed Workspace
+        ReplaceCurrentWorkspace(SelectedWorkspace);
+    }
+
     private async Task OnRefresh()
     {
-        if (SelectedWorkspace is null) return;
-        if (SelectedWorkspace.GetType() == typeof(SearchResultsViewModel))
+        switch (SelectedWorkspace)
         {
-            var searchView = new SearchResultsViewModel(UrlInput);
-            var currIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
-            var currTab = _browserTabs[currIndex];
+            case WebViewViewModel webVm:
+                webVm.Refresh();
+                return;
+            case SearchResultsViewModel:
+                var searchView = new SearchResultsViewModel(UrlInput);
+                var currIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
+                var currTab = _browserTabs[currIndex];
 
-            currTab.BrowserWorkspaces[currTab.SelectedWorkspaceIndex].BackWorkspaceIndex = currIndex;
+                currTab.BrowserWorkspaces[currTab.SelectedWorkspaceIndex].BackWorkspaceIndex = currIndex;
 
-            currTab.SelectedWorkspaceIndex++;
-            ReplaceCurrentWorkspace(searchView);
-            currTab.BrowserWorkspaces.Add(searchView);
+                currTab.SelectedWorkspaceIndex++;
+                ReplaceCurrentWorkspace(searchView);
+                currTab.BrowserWorkspaces.Add(searchView);
 
-            // await searchView.ExecuteDuckDuckGoSearch();
-            await searchView.ExecuteGoogleSearch();
+                // await searchView.ExecuteDuckDuckGoSearch();
+                await searchView.ExecuteGoogleSearch();
+                return;
+            case null:
+                return;
         }
     }
 
@@ -278,31 +288,34 @@ public class BrowserShellViewModel : WorkspaceViewModel
         ReplaceCurrentWorkspace(newHomePageView);
     }
 
-    private int currentEnum = 1;
-
-    private void OnDownloadsChanged(object? sender, EventArgs e)
+    private void OnDownloadCompleted(object? sender, EventArgs e)
     {
-        DownloadsBadgeVisibility = DownloadBadgeCount > 0 ? Visibility.Visible : Visibility.Hidden;
-
-        OnPropertyChanged(nameof(DownloadIntents));
+        DownloadBadgeCount++;
         OnPropertyChanged(nameof(DownloadBadgeCount));
-        OnPropertyChanged(nameof(DownloadsBadgeVisibility));
+        OnPropertyChanged(nameof(IsDownloadBadgeVisible));
+        try
+        {
+            if (sender is not DownloadIntent di) return;
+            if (di.DownloadStatus == DownloadStatus.DownloadCompleted)
+                _ = ImportPanelViewModel.EnqueueAsync(di.IntentId);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"BrowserShellViewModel > OnDownloadCompleted() Error :: {ex.Message}");
+        }
     }
 
     private void OnDownload()
     {
         IsDownloadPanelVisible = !_isDownloadPanelVisible;
-        DownloadsBadgeVisibility = Visibility.Hidden;
-        ImportPanelViewModel.UpdateImportStatusCommand.Execute(currentEnum);
+        if (IsDownloadPanelVisible)
+            DownloadPanelVm.CalculateTimeSinceDownload();
 
-        if (currentEnum == 5)
-        {
-            currentEnum = 0;
-        }
-        else
-        {
-            currentEnum++;
-        }
+        DownloadBadgeCount = 0;
+        OnPropertyChanged(nameof(DownloadBadgeCount));
+        OnPropertyChanged(nameof(IsDownloadBadgeVisible));
+
+        // ImportPanelViewModel.UpdateImportStatusCommand.Execute(currentEnum);
     }
 
     private void OnNewTab()
@@ -313,7 +326,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
         SelectedWorkspace = Tabs[newIndex];
     }
 
-    private void OnCloseTab(int tabId)
+    private void OnCloseTab(int? tabId)
     {
         /* logic */
     }

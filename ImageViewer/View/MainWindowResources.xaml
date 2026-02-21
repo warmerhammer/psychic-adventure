@@ -11,6 +11,8 @@
                     xmlns:browservw="clr-namespace:ImageViewer.View.Browser"
                     xmlns:importpanel="clr-namespace:ImageViewer.View.Browser.ImportToastPanelControl"
                     xmlns:downloadpanel="clr-namespace:ImageViewer.View.Browser.DownloadToastPanelControl"
+                    xmlns:downloadPage="clr-namespace:ImageViewer.ViewModels.Workspaces.DownloadManager"
+                    xmlns:downloadPageVw="clr-namespace:ImageViewer.View.DownloadManager"
                     xmlns:diag="clr-namespace:System.Diagnostics;assembly=WindowsBase"
                     mc:Ignorable="d">
 
@@ -45,6 +47,10 @@
 
     <DataTemplate DataType="{x:Type browser:DownloadPanelViewModel}">
         <downloadpanel:DownloadToastPanel />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type downloadPage:DownloadManagerViewModel}">
+        <downloadPageVw:DownloadManager_claude />
     </DataTemplate>
 
     <!-- This template explains how to render the list of commands 

@@ -10,13 +10,13 @@
             <Canvas Width="250" MinHeight="180">
                 <StackPanel Canvas.ZIndex="0" Width="250" MinHeight="180">
                     <Border CornerRadius="8"
-                            Background="{StaticResource HomePageSavedPagesBlueGradient}"
+                            Background="{StaticResource Blue50ColorBrush}"
                             Padding="24"
                             Margin="0 25 0 5"
                             Height="96" Canvas.ZIndex="0" Canvas.Top="40" Canvas.Left="1"
                             Width="215">
                         <wpf:SymbolIcon Symbol="Bookmark"
-                                        Foreground="{StaticResource Blue500ColorBrush}"
+                                        Foreground="{StaticResource Blue800ColorBrush}"
                                         FontSize="32"
                                         Margin="0 0 0 2" />
                     </Border>

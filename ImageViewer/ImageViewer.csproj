@@ -25,36 +25,41 @@
             <SubType>Designer</SubType>
         </Page>
         <Page Update="View\Components\CloseButton\ImageViewerCloseButton.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
         <Page Update="View\Browser\DownloadToastPanel\DownloadToastPanel.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
         <Page Update="View\Browser\ImportToastPanel\ImportToastPanel.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
         <Page Update="View\Browser\ImportToastPanel\ImportToastPanelResources.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
         <Page Update="View\Resources\Icons\Icons.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
         <Page Update="View\Resources\Text.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
         <Page Update="View\NavigationSidebar\NavigationSidebar.xaml">
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
+        </Page>
+        <Page Update="View\Components\SearchBoxWithPaceHolder\SearchBoxWithPlaceHolder.xaml">
           <Generator>MSBuild:Compile</Generator>
           <XamlRuntime>Wpf</XamlRuntime>
           <SubType>Designer</SubType>
@@ -71,22 +76,26 @@
 
     <ItemGroup>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0"/>
-        <PackageReference Include="FluentIcons.Wpf" Version="1.1.312"/>
+        <PackageReference Include="FluentIcons.Wpf" Version="2.0.319"/>
         <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0-rc.1.25451.107"/>
         <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0-rc.1.25451.107"/>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2" />
         <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650-prerelease"/>
         <PackageReference Include="NHentaiAPI" Version="1.8.0"/>
         <PackageReference Include="NodaTime.Serialization.JsonNet" Version="3.2.0"/>
-        <PackageReference Include="RestSharp" Version="112.1.1-alpha.0.4"/>
-        <PackageReference Include="RestSharp.Serializers.NewtonsoftJson" Version="112.1.1-alpha.0.4"/>
-        <PackageReference Include="System.Data.SQLite.Core" Version="1.0.119"/>
-        <PackageReference Include="WPF-UI" Version="4.1.0" />
+        <PackageReference Include="RestSharp" Version="112.1.0"/>
+        <PackageReference Include="RestSharp.Serializers.NewtonsoftJson" Version="112.1.0"/>
+        <PackageReference Include="WPF-UI" Version="2.1.0"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.2"/>
     </ItemGroup>
 
     <ItemGroup>
         <None Remove="View\Resources\Icons\hentai_girl_icon.png"/>
         <Resource Include="View\Resources\Icons\hentai_girl_icon.png"/>
+        <None Remove="View\Resources\Icons\mangadex_logo.png"/>
+        <Resource Include="View\Resources\Icons\mangadex_logo.png"/>
+        <None Remove="View\Resources\Icons\nhentai.png"/>
+        <Resource Include="View\Resources\Icons\nhentai.png"/>
     </ItemGroup>
 
     <ItemGroup>

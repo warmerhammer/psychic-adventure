@@ -11,8 +11,9 @@
         SizeToContent="Manual"
         WindowStyle="None"
         ResizeMode="CanResize"
-        AllowsTransparency="False"
-        Background="{StaticResource Gray50ColorBrush}"
+        AllowsTransparency="True"
+        Background="Transparent"
+        BorderBrush="Transparent"
         x:Name="RootWindow"
         xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
         Title="Image Viewer" MinHeight="150" MinWidth="150" Height="1000" Width="1500">
@@ -27,14 +28,15 @@
                 <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
                 <ResourceDictionary Source="Components/ImageViewerIconButton/IconButton.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <local:NavigationSidebar HorizontalAlignment="Left"
+            <local:NavigationSidebar HorizontalAlignment="Stretch"
+                                     DataContext="{Binding NavigationSidebarViewModel}"
                                      WindowChrome.IsHitTestVisibleInChrome="True" x:Key="NavSidebar" />
         </ResourceDictionary>
     </Window.Resources>
 
     <WindowChrome.WindowChrome>
         <WindowChrome
-            CaptionHeight="40"
+            CaptionHeight="0"
             ResizeBorderThickness="6"
             GlassFrameThickness="0"
             UseAeroCaptionButtons="False" />
@@ -56,13 +58,14 @@
     </Window.CommandBindings>
 
 
-    <Border BorderBrush="{DynamicResource Gray500ColorBrush}"
-            BorderThickness="1"
-            CornerRadius="5"
-            Padding="0"
-            Background="{StaticResource Gray100ColorBrush}">
+    <Border BorderBrush="{StaticResource Gray50ColorBrush}"
+            BorderThickness="0"
+            CornerRadius="6"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Background="Transparent">
 
-        <Grid SnapsToDevicePixels="True" x:Name="RootClipHost">
+        <Grid SnapsToDevicePixels="True" x:Name="RootClipHost" HorizontalAlignment="Stretch">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -82,43 +85,69 @@
                 </RectangleGeometry>
             </Grid.Clip>
 
-            <!-- ============ HEADER ============ -->
+            <!-- ============ MAIN TOOLBAR ============ -->
             <Border Grid.Row="0"
-                    Background="{StaticResource Gray50ColorBrush}"
-                    BorderBrush="Transparent" BorderThickness="0"
+                    Background="{StaticResource Gray100ColorBrush}"
                     CornerRadius="6 6 0 0"
-                    Height="35">
+                    BorderThickness="0"
+                    Margin="0 0 0 -1"
+                    Height="35"
+                    VerticalAlignment="Stretch"
+                    MouseLeftButtonDown="Toolbar_MouseLeftButtonDown">
 
-                <DockPanel HorizontalAlignment="Stretch" Margin="0" VerticalAlignment="Center">
+                <DockPanel HorizontalAlignment="Stretch" Margin="0" VerticalAlignment="Stretch"
+                           WindowChrome.IsHitTestVisibleInChrome="True">
 
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"
-                                WindowChrome.IsHitTestVisibleInChrome="True">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
 
                         <imageViewerIconButton:IconButton
+                            x:Name="PanelLeftExpandButton"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
                             ToolTip="Open Navigation Panel"
                             FluentSymbolIcon="PanelLeftExpand"
                             FluentIconVariant="Regular"
-                            ButtonSize="18"
+                            ButtonSize="20"
+                            Margin="4 0"
                             HoverCursor="Hand"
+                            CornerRadius="4"
                             Command="{Binding Source={StaticResource NavSidebar}, Path=DataContext.OpenCommand}"
-                            ButtonBackgroundHover="{StaticResource Gray100ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Gray50ColorBrush}"
                             ButtonForeground="{StaticResource Gray400ColorBrush}"
                             ButtonForegroundHover="{StaticResource Gray800ColorBrush}" />
 
-                        <fluent:SymbolIcon Symbol="Library" IconVariant="Regular" FontSize="15"
-                                           VerticalAlignment="Center" Margin="10 0 8 0"
-                                           Foreground="{StaticResource Gray400ColorBrush}" />
+                        <Border BorderThickness="0 0 1 0" Height="22"
+                                Margin="0 0 4 0"
+                                BorderBrush="{StaticResource Gray300ColorBrush}" />
 
-                        <!-- <Image Source="Resources/Icons/hentai_girl_icon.png" Height="25" Width="22" Margin=" 10 0 10 0" -->
-                        <!--        VerticalAlignment="Center" /> -->
+
+                        <TextBlock Text="{Binding SelectedWorkspace.DisplayName, FallbackValue='Your Library'}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Margin="4 0 4 0"
+                                   Foreground="{StaticResource Gray400ColorBrush}" />
 
                     </StackPanel>
 
                     <!-- Main Window Buttons -->
                     <DockPanel HorizontalAlignment="Right" DockPanel.Dock="Right" LastChildFill="True"
-                               VerticalAlignment="Top" Margin="0 0 0 0"
-                               Height="35"
+                               VerticalAlignment="Stretch" Margin="0 0 0 0"
                                WindowChrome.IsHitTestVisibleInChrome="True">
+
+
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Stretch">
+
+                            <fluent:SymbolIcon Symbol="Navigation" IconVariant="Filled" FontSize="15"
+                                               VerticalAlignment="Center" Margin="16 0 16 0"
+                                               Foreground="{StaticResource Gray400ColorBrush}" />
+
+                            <fluent:SymbolIcon Symbol="Library" IconVariant="Regular" FontSize="15"
+                                               VerticalAlignment="Stretch" Margin="24 0 24 0"
+                                               Foreground="{StaticResource Gray400ColorBrush}" />
+
+                            <Border BorderThickness="0 0 1.5 0" Height="22"
+                                    Margin="0 0 4 0"
+                                    BorderBrush="{StaticResource Gray300ColorBrush}" />
+                        </StackPanel>
 
                         <imageViewerButton:ImageViewerButton
                             DockPanel.Dock="Right"
@@ -150,6 +179,7 @@
                             DockPanel.Dock="Right"
                             Margin="0"
                             ButtonSize="10"
+                            StrokeThickness="2"
                             Width="50"
                             ButtonIconData="M0,0 L12,0"
                             ButtonForeground="{StaticResource Gray400ColorBrush}"
@@ -162,58 +192,8 @@
             </Border>
 
             <!-- ========= CONTENT ======== -->
-            <TabControl Grid.Row="1" ItemsSource="{Binding Workspaces}"
-                        BorderBrush="Transparent"
-                        BorderThickness="0"
-                        SelectedItem="{Binding SelectedWorkspace, Mode=TwoWay}" Background="Transparent"
-                        WindowChrome.IsHitTestVisibleInChrome="False">
+            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}" />
 
-                <TabControl.ItemContainerStyle>
-                    <Style TargetType="TabItem">
-                        <!-- base look -->
-                        <Setter Property="Padding" Value="10,0" />
-                        <Setter Property="Margin" Value="2,0" />
-                        <Setter Property="FontWeight" Value="Normal" />
-
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="TabItem">
-                                    <Border x:Name="Bd"
-                                            Visibility="Collapsed"
-                                            Background="Transparent"
-                                            BorderBrush="Transparent"
-                                            BorderThickness="0"
-                                            Padding="{TemplateBinding Padding}"
-                                            CornerRadius="6,6,0,0"
-                                            SnapsToDevicePixels="True">
-                                        <!-- render the header (your ItemTemplate still applies) -->
-                                        <ContentPresenter ContentSource="Header"
-                                                          HorizontalAlignment="Center"
-                                                          VerticalAlignment="Center" />
-                                    </Border>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </TabControl.ItemContainerStyle>
-
-                <!-- Tab headers -->
-                <TabControl.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding DisplayName}" />
-                    </DataTemplate>
-                </TabControl.ItemTemplate>
-                <TabControl.ContentTemplate>
-                    <DataTemplate>
-                        <Border CornerRadius="0 0 6 6" Background="{StaticResource Gray50ColorBrush}"
-                                SnapsToDevicePixels="True">
-                            <Grid ClipToBounds="True">
-                                <ContentPresenter Content="{Binding}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </TabControl.ContentTemplate>
-            </TabControl>
 
             <!-- =========== NAV BAR =========== -->
             <ContentPresenter Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"

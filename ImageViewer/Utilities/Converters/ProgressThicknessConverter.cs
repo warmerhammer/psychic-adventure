@@ -3,16 +3,24 @@ using System.Windows.Data;
 
 namespace ImageViewer.Utilities.Converters;
 
-internal class ProgressThicknessConverter : IValueConverter
+internal class ProgressThicknessConverter : IMultiValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is double height)
+        if (values[0] is double progress &&
+            values[1] is double maximum &&
+            values[2] is double totalWidth &&
+            maximum > 0)
         {
-            return height / 8;
+            return (progress / maximum) * totalWidth;
         }
 
-        return 12.0d;
+        return 0.0d;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

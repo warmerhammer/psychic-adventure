@@ -140,12 +140,30 @@ public class BrowserShellViewModel : WorkspaceViewModel
 
     private void ReplaceCurrentWorkspace(WorkspaceViewModel workspace)
     {
-        SelectedWorkspace!.SearchString = UrlInput ?? "";
+        // if (workspace is HomePageViewModel)
+        // {
+        //     workspace.SearchQuery = "";
+        //     workspace.SearchString = "";
+        // }
+
         var replaceWorkspaceIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
         Tabs[replaceWorkspaceIndex] = workspace;
         SelectedWorkspace = Tabs[replaceWorkspaceIndex];
-        UrlInput = SelectedWorkspace.SearchString;
-        if (workspace is HomePageViewModel) workspace.SearchQuery = "";
+
+        switch (SelectedWorkspace)
+        {
+            case HomePageViewModel:
+                SelectedWorkspace.SearchQuery = "";
+                SelectedWorkspace.SearchString = "";
+                UrlInput = SelectedWorkspace.SearchString;
+                break;
+            case SearchResultsViewModel:
+                UrlInput = SelectedWorkspace.SearchString;
+                break;
+            case WebViewViewModel:
+                UrlInput = SelectedWorkspace.SearchString;
+                break;
+        }
     }
 
     private async Task OnSearch(string? searchString)

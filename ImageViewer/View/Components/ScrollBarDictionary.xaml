@@ -68,7 +68,7 @@
                             <!-- Background "track" -->
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton x:Name="DecreaseRptButton" Command="ScrollBar.LineUpCommand"
-                                              
+
                                               Style="{StaticResource ScrollRepeatButtonStyle}" />
 
                             </Track.DecreaseRepeatButton>

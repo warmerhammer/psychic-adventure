@@ -7,13 +7,18 @@
              xmlns:local="clr-namespace:ImageViewer.View.Browser"
              xmlns:importpanel="clr-namespace:ImageViewer.View.Browser.ImportToastPanelControl"
              xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
-             xmlns:components="clr-namespace:ImageViewer.View.Components"
+             xmlns:searchBox="clr-namespace:ImageViewer.View.Components.SearchBoxWithPlaceHolderControl"
              xmlns:progressRing="clr-namespace:ImageViewer.View.Components.ProgressRing"
              xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              mc:Ignorable="d"
              WindowChrome.IsHitTestVisibleInChrome="False"
              Padding="0 0 0 0"
              x:Name="BrowserShellRoot"
+             FontFamily="Segoe UI"
+             TextOptions.TextFormattingMode="Display"
+             BorderBrush="Transparent"
+             BorderThickness="0"
+             TextOptions.TextRenderingMode="ClearType"
              Background="{StaticResource Gray50ColorBrush}">
     <d:UserControl.DataContext>
         <vm:BrowserShellViewModel />
@@ -117,14 +122,14 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center">
 
-                    <components:SearchBoxWithPlaceHolder PlaceholderText="Search or enter website URL..."
-                                                         x:Name="SearchBoxMain"
-                                                         FontSize="16"
-                                                         Foreground="{StaticResource Gray400ColorBrush}"
-                                                         Text="{Binding UrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         HorizontalAlignment="Stretch"
-                                                         Width="Auto" Height="28"
-                                                         EnterCommand="{Binding OnBrowserShellSearchCommand}" />
+                    <searchBox:SearchBoxWithPlaceHolder PlaceholderText="Search or enter website URL..."
+                                                        x:Name="SearchBoxMain"
+                                                        FontSize="16"
+                                                        Foreground="{StaticResource Gray400ColorBrush}"
+                                                        Text="{Binding UrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        HorizontalAlignment="Stretch"
+                                                        Width="Auto" Height="28"
+                                                        EnterCommand="{Binding OnBrowserShellSearchCommand}" />
 
                     <Border.Style>
                         <Style TargetType="Border">

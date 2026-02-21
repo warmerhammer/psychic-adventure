@@ -5,9 +5,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
              xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
-             xmlns:components="clr-namespace:ImageViewer.View.Components"
+             xmlns:searchBox="clr-namespace:ImageViewer.View.Components.SearchBoxWithPlaceHolderControl"
              mc:Ignorable="d"
-             Background="{StaticResource BrowserHomePageGradient}">
+             FontFamily="Segoe UI"
+             TextOptions.TextFormattingMode="Display"
+             TextOptions.TextRenderingMode="ClearType"
+             Background="{StaticResource Gray50ColorBrush}">
 
     <d:UserControl.DataContext>
         <vm:HomePageViewModel />
@@ -28,7 +31,8 @@
         <Grid MaxWidth="900" Width="Auto">
             <StackPanel Margin="20" HorizontalAlignment="Center">
                 <TextBlock Text="Personal Browser" FontSize="36" FontWeight="Bold"
-                           Foreground="{StaticResource Gray800ColorBrush}"
+                           Foreground="#1A1A1A"
+                           FontFamily="Segoe UI"
                            TextAlignment="Center" Margin="32 32 32 4" />
                 <TextBlock Text="ComicGallery Web Browser" FontSize="16"
                            Foreground="{StaticResource Gray600ColorBrush}"
@@ -39,19 +43,19 @@
                     Foreground="{StaticResource Gray600ColorBrush}"
                     TextAlignment="Center" Margin="32,0,32,32" />
 
-                <Border x:Name="SearchBarBorder" Background="White" BorderThickness="2"
+                <Border Background="White" BorderThickness="2"
                         Padding="12 0"
                         CornerRadius="16" Margin="0,0,0,48"
                         Height="56" Width="Auto"
                         Style="{StaticResource HomePageSearchBarStyle}">
                     <DockPanel>
-                        <components:SearchBoxWithPlaceHolder x:Name="SearchBoxHome"
-                                                             PlaceholderText="Search privately"
-                                                             FontSize="16"
-                                                             Foreground="{StaticResource Gray300ColorBrush}"
-                                                             Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             Width="Auto" Height="28"
-                                                             EnterCommand="{Binding BrowserSearchCommand}" />
+                        <searchBox:SearchBoxWithPlaceHolder x:Name="SearchBoxHome"
+                                                            PlaceholderText="Search privately"
+                                                            FontSize="16"
+                                                            Foreground="{StaticResource Gray300ColorBrush}"
+                                                            Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            Width="Auto" Height="28"
+                                                            EnterCommand="{Binding BrowserSearchCommand}" />
                         <Button VerticalAlignment="Center" HorizontalAlignment="Right"
                                 Style="{StaticResource SearchButtonStyle}"
                                 Command="{Binding BrowserSearchCommand}"

@@ -1,13 +1,15 @@
-# Default ignored files
+﻿# Default ignored files
 /shelf/
 /workspace.xml
 # Rider ignored files
-/contentModel.xml
-/.idea.ImageViewer.iml
-/projectSettingsUpdater.xml
 /modules.xml
-# Editor-based HTTP Client requests
-/httpRequests/
+/contentModel.xml
+/projectSettingsUpdater.xml
+/.idea.ImageViewer.iml
+# Ignored default folder with query files
+/queries/
 # Datasource local storage ignored files
 /dataSources/
 /dataSources.local.xml
+# Editor-based HTTP Client requests
+/httpRequests/

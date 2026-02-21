@@ -156,8 +156,6 @@ public class WebViewViewModel : WorkspaceViewModel
 
     private static string SanitizeFileName(string fileName)
     {
-        foreach (var c in Path.GetInvalidFileNameChars())
-            fileName = fileName.Replace(c, '_');
-        return fileName;
+        return Path.GetInvalidFileNameChars().Aggregate(fileName, (current, c) => current.Replace(c, '_'));
     }
 }

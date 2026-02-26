@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using ImageViewer.Commands;
 using ImageViewer.DataModels;
+using ImageViewer.Interfaces;
 using ImageViewer.Repos;
 using ImageViewer.View;
 
@@ -9,10 +10,7 @@ namespace ImageViewer.ViewModels.Workspaces;
 
 public class BoltImageGalleryViewModel : WorkspaceViewModel
 {
-    // private readonly IImagingService _imaging = imaging;
-    private readonly NhentaiRepo _nhentaiRepo = new();
     private string _viewMode;
-    private string SearchQuery { get; set; }
 
     public string ViewMode
     {
@@ -28,10 +26,11 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
     public ObservableCollection<CoverThumb> FilteredComics { get; } = [];
 
     // Commands
-    public ICommand SetViewModeCommand => new RelayCommand(OnSetViewMode);
+    public ICommand SetViewModeCommand => new RelayCommand(param => OnSetViewMode((object?)param));
 
-    private void OnSetViewMode(object parameter)
+    private void OnSetViewMode(object? parameter)
     {
+        if (parameter == null) return;
         var newViewMode = (string)parameter;
         ViewMode = newViewMode;
     }
@@ -59,18 +58,12 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
 
     public async Task OnLoaded()
     {
-        await _nhentaiRepo.SearchNhentai(SearchQuery);
-        GetCoverThumbnails();
+        await GetCoverThumbnails();
     }
 
-    private void GetCoverThumbnails()
+    private async Task GetCoverThumbnails()
     {
-        var thumbs = _nhentaiRepo.GetCoverThumbs();
-
-        foreach (var coverThumb in thumbs)
-        {
-            FilteredComics.Add(coverThumb);
-        }
+        
     }
 
     // var request = new EhentaiRequest

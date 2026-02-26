@@ -1,15 +1,12 @@
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Channels;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using FluentIcons.Common;
 using ImageViewer.Commands;
 using ImageViewer.Data.Enums;
 using ImageViewer.DataModels.Browser;
-using ImageViewer.Interfaces;
 using ImageViewer.Repos;
 
 namespace ImageViewer.ViewModels.Workspaces.Browser;
@@ -29,8 +26,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
     private readonly Task _consumerTask;
     private readonly ImportRepo _importRepo;
 
-    private readonly IDictionary<Guid, ImportIntent> _byIntentId =
-        new Dictionary<Guid, ImportIntent>();
+    private readonly IDictionary<Guid, ImportIntent> _byIntentId;
 
     public string LoaderAnimationType
     {
@@ -130,6 +126,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
     public ImportPanelViewModel(ImportRepo importRepo, int? boundedCapacity = null)
     {
         _importRepo = importRepo;
+        _byIntentId = _importRepo.ByIntentId;
         _isVisible = true;
         _headerText = "To add content to your library";
         _progress = 0;
@@ -162,7 +159,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
 
     public void AddImportIntent(ImportIntent intent)
     {
-        _byIntentId.Add(intent.IntentId, intent);
+        _importRepo.AddImportIntent(intent);
     }
 
     /// <summary>
@@ -260,14 +257,11 @@ public class ImportPanelViewModel : WorkspaceViewModel
     {
         try
         {
-            // Example: replace with your real download code.
-            // - use HttpClient
-            // - stream to file
-            // - validate checksum, etc.
             intent.Status = ImportStatus.Importing;
             UpdateImportPanel(intent.Status, intent.FileName ?? "");
             await InitImport(intent);
-            intent.Status = ImportStatus.Imported;
+            if (intent.Status != ImportStatus.IsTorrent)
+                intent.Status = ImportStatus.Imported;
             return intent;
         }
         catch (OperationCanceledException)
@@ -308,7 +302,12 @@ public class ImportPanelViewModel : WorkspaceViewModel
         try
         {
             // if stable
-            await _importRepo.TryImportFile(intent.DownloadedFilePath);
+            var isTorrent = _importRepo.TryImportFile(intent.DownloadedFilePath);
+            if (isTorrent)
+            {
+                intent.Status = ImportStatus.IsTorrent;
+                UpdateImportPanel(intent.Status, intent.DownloadedFilePath);
+            }
         }
         catch (Exception ex)
         {
@@ -352,7 +351,15 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
                 CurrentImportStatus = "AddContentMessage";
                 break;
-            case ImportStatus.PendingDownload:
+            case ImportStatus.IsTorrent:
+                SelectedSymbol = Symbol.BookInformation;
+                Header = "File Type is Torrent";
+                Detail =
+                    "Please navigate to the Download Manager page to manage this download.";
+                IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
+                CurrentImportStatus = "AddContentMessage";
+                break;
+            case ImportStatus.PendingImport:
                 if (!IfDocumentAlreadyExists())
                 {
                     SelectedSymbol = Symbol.DocumentArrowUp;
@@ -378,7 +385,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
             case ImportStatus.DownloadCompleted:
                 SelectedSymbol = Symbol.ArrowSync;
                 Header = "Download complete";
-                Detail = "Preparing import...";
+                Detail = "Navigate to Download Manager page to view your list of Downloads";
                 IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
                 CurrentImportStatus = "DownloadCompleted";
                 LoaderAnimationType = "Rotate";

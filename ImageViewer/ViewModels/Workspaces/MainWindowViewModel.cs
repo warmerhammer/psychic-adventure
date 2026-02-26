@@ -61,25 +61,33 @@ public class MainWindowViewModel : WorkspaceViewModel
             SelectedWorkspace = Workspaces[0];
     }
 
-    private void OnNavigate(object sender, string navigateName)
+    private async void OnNavigate(object? sender, string navigateName)
     {
-        switch (navigateName)
+        try
         {
-            case "Browser":
-                if (SelectedWorkspace is not null && SelectedWorkspace == _browserShellViewModel)
+            switch (navigateName)
+            {
+                case "Browser":
+                    if (SelectedWorkspace is not null && SelectedWorkspace == _browserShellViewModel)
+                        return;
+                    SelectedWorkspace = _browserShellViewModel;
+                    break;
+                case "Download Manager":
+                    if (SelectedWorkspace is not null && SelectedWorkspace == _downloadManagerViewModel)
+                        return;
+                    SelectedWorkspace = _downloadManagerViewModel;
+                    await _downloadManagerViewModel.ReadImports();
+                    break;
+                default:
                     return;
-                SelectedWorkspace = _browserShellViewModel;
-                break;
-            case "Download Manager":
-                if (SelectedWorkspace is not null && SelectedWorkspace == _downloadManagerViewModel)
-                    return;
-                SelectedWorkspace = _downloadManagerViewModel;
-                break;
-            default:
-                return;
-        }
+            }
 
-        OnPropertyChanged(nameof(SelectedWorkspace));
+            OnPropertyChanged(nameof(SelectedWorkspace));
+        }
+        catch (Exception e)
+        {
+            await Console.Error.WriteLineAsync("MainWindowViewModel.cs > OnNavigate() EXCEPTION :: " + e.Message);
+        }
     }
 
     private void OnWorkspacesChanged(object? sender, NotifyCollectionChangedEventArgs e)

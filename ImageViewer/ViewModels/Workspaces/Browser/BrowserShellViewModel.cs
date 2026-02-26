@@ -373,8 +373,16 @@ public class BrowserShellViewModel : WorkspaceViewModel
         Tabs.Remove(ws);
     }
 
-    private void OnBrowserShellSearch()
+    private async void OnBrowserShellSearch()
     {
-        OnSearch(UrlInput);
+        try
+        {
+            await OnSearch(UrlInput);
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync("BrowserShellViewModel.cs > OnBrowserShellSearch() EXCEPTION: " +
+                                               ex.Message);
+        }
     }
 }

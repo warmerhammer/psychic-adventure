@@ -9,15 +9,15 @@ public class ImageViewer_SearchResults
     ///     Gets or sets the list of books returned in the search results
     /// </summary>
     [JsonPropertyName("result")]
-    public List<ImageViewer_Book> Result { get; set; }
+    public List<ImageViewerBook>? Result { get; init; }
 
     /// <summary>
     ///     Gets or sets the total number of pages in the search results
     /// </summary>
     [JsonPropertyName("num_pages")]
-    public int NumPages { get; set; }
+    public int NumPages { get; init; }
 
     /// <summary>Gets or sets the number of items per page</summary>
     [JsonPropertyName("per_page")]
-    public int PerPage { get; set; }
+    public int PerPage { get; init; }
 }

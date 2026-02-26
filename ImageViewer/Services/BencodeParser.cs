@@ -19,7 +19,7 @@ public sealed record BList(List<BValue> Values) : BValue;
 
 public sealed record BDict(Dictionary<string, BValue> Values) : BValue
 {
-    public bool TryGetValue(string key, out BValue value) => Values.TryGetValue(key, out value);
+    public bool TryGetValue(string key, out BValue? value) => Values.TryGetValue(key, out value);
 
     public bool TryGetString(string key, out string? value)
     {

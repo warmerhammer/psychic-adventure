@@ -8,10 +8,10 @@ namespace ImageViewer.ViewModels.Workspaces;
 
 public class NavigationSidebarViewModel : WorkspaceViewModel
 {
-    private NavMenuItem _selectedMenuItem;
-    public ICommand CloseCommand { get; }
+    private NavMenuItem? _selectedMenuItem;
+    public new ICommand CloseCommand { get; }
     public ICommand OpenCommand { get; }
-    public event EventHandler<string> NavigateEvent;
+    public event EventHandler<string>? NavigateEvent;
 
     private bool _isOpen;
 
@@ -67,6 +67,7 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
 
     private void OnNavigate(object sender, NavMenuItem navMenuItem)
     {
+        if (_selectedMenuItem is null) return;
         _selectedMenuItem.IsSelected = false;
         navMenuItem.IsSelected = true;
         _selectedMenuItem = navMenuItem;
@@ -74,7 +75,7 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         OnClose();
     }
 
-    public void OnOpen()
+    private void OnOpen()
     {
         IsOpen = true;
         OnPropertyChanged(nameof(IsOpen));

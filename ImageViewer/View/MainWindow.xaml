@@ -58,12 +58,12 @@
     </Window.CommandBindings>
 
 
-    <Border BorderBrush="{StaticResource Gray50ColorBrush}"
-            BorderThickness="0"
+    <Border BorderBrush="{StaticResource Gray500ColorBrush}"
+            BorderThickness="1"
             CornerRadius="6"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
-            Background="Transparent">
+            Background="{StaticResource Gray50ColorBrush}">
 
         <Grid SnapsToDevicePixels="True" x:Name="RootClipHost" HorizontalAlignment="Stretch">
             <Grid.ColumnDefinitions>
@@ -87,11 +87,12 @@
 
             <!-- ============ MAIN TOOLBAR ============ -->
             <Border Grid.Row="0"
-                    Background="{StaticResource Gray100ColorBrush}"
+                    Background="{StaticResource Gray50ColorBrush}"
                     CornerRadius="6 6 0 0"
-                    BorderThickness="0"
+                    BorderThickness="0 0 0 1.5"
+                    BorderBrush="#666666"
                     Margin="0 0 0 -1"
-                    Height="35"
+                    Height="40"
                     VerticalAlignment="Stretch"
                     MouseLeftButtonDown="Toolbar_MouseLeftButtonDown">
 
@@ -112,7 +113,7 @@
                             CornerRadius="4"
                             Command="{Binding Source={StaticResource NavSidebar}, Path=DataContext.OpenCommand}"
                             ButtonBackgroundHover="{StaticResource Gray50ColorBrush}"
-                            ButtonForeground="{StaticResource Gray400ColorBrush}"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
                             ButtonForegroundHover="{StaticResource Gray800ColorBrush}" />
 
                         <Border BorderThickness="0 0 1 0" Height="22"
@@ -138,14 +139,14 @@
 
                             <fluent:SymbolIcon Symbol="Navigation" IconVariant="Filled" FontSize="15"
                                                VerticalAlignment="Center" Margin="16 0 16 0"
-                                               Foreground="{StaticResource Gray400ColorBrush}" />
+                                               Foreground="{StaticResource Gray600ColorBrush}" />
 
                             <fluent:SymbolIcon Symbol="Library" IconVariant="Regular" FontSize="15"
                                                VerticalAlignment="Stretch" Margin="24 0 24 0"
-                                               Foreground="{StaticResource Gray400ColorBrush}" />
+                                               Foreground="{StaticResource Gray600ColorBrush}" />
 
                             <Border BorderThickness="0 0 1.5 0" Height="22"
-                                    Margin="0 0 4 0"
+                                    Margin="0 0 0 0"
                                     BorderBrush="{StaticResource Gray300ColorBrush}" />
                         </StackPanel>
 
@@ -155,7 +156,7 @@
                             ButtonSize="10"
                             Width="50"
                             ButtonIconData="{StaticResource CloseIconRegularGeometry}"
-                            ButtonForeground="{StaticResource Gray400ColorBrush}"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
                             ButtonForegroundHover="{StaticResource Gray50ColorBrush}"
                             ButtonBackgroundHover="{StaticResource Red600ColorBrush}"
                             Command="{x:Static SystemCommands.CloseWindowCommand}"
@@ -167,7 +168,7 @@
                             Margin="0 0 0 0"
                             ButtonSize="10"
                             Width="50"
-                            ButtonForeground="{StaticResource Gray400ColorBrush}"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
                             ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
                             ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
                             Command="{x:Static SystemCommands.MaximizeWindowCommand}"
@@ -182,7 +183,7 @@
                             StrokeThickness="2"
                             Width="50"
                             ButtonIconData="M0,0 L12,0"
-                            ButtonForeground="{StaticResource Gray400ColorBrush}"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
                             ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
                             ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
                             Command="{x:Static SystemCommands.MinimizeWindowCommand}"

@@ -1,6 +1,8 @@
 ﻿using System.Windows;
 using ImageViewer.Data.Database;
 using ImageViewer.Repos;
+using ImageViewer.Repos.DataLayer;
+using ImageViewer.Services.ScrapingEngine;
 using ImageViewer.ViewModels.Workspaces;
 using ImageViewer.ViewModels.Workspaces.Browser;
 using ImageViewer.ViewModels.Workspaces.DownloadManager;
@@ -14,11 +16,17 @@ namespace ImageViewer.View;
 public partial class App : Application
 {
     private IServiceProvider? _serviceProvider;
+    private string? _connectionString;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        await DataAccess.InitializeAsync();
+
+        // 1. Init DB Schema
+        _connectionString = ConnectionStringFactory.Build();
+        await new SqliteConnectionFactory(_connectionString).CreateOpenConnectionAsync();
+
+        // 2. DI Registration
         var serviceCollection = new ServiceCollection();
         ConfigureServices(serviceCollection);
 
@@ -34,17 +42,22 @@ public partial class App : Application
     private void ConfigureServices(IServiceCollection services)
     {
         // Register Services / repos
+        services.AddSingleton<ScrapingEngine>();
+        services.AddSingleton<ComicsTableRepo>();
         services.AddSingleton<ImportRepo>();
+        if (_connectionString is not null)
+            services.AddSingleton<IDbConnectionFactory>(
+                new SqliteConnectionFactory(_connectionString));
 
         // Register ViewModels
-        services.AddSingleton<ImportPanelViewModel>();
-        services.AddSingleton<BrowserShellViewModel>();
-        services.AddSingleton<MainWindowViewModel>();
-        services.AddSingleton<DownloadManagerViewModel>();
-        services.AddSingleton<NavigationSidebarViewModel>();
+        services.AddTransient<ImportPanelViewModel>();
+        services.AddTransient<BrowserShellViewModel>();
+        services.AddTransient<MainWindowViewModel>();
+        services.AddTransient<DownloadManagerViewModel>();
+        services.AddTransient<NavigationSidebarViewModel>();
 
         // Register Views
-        services.AddSingleton<MainWindow>();
+        services.AddTransient<MainWindow>();
     }
 
     private void OnExit(object sender, ExitEventArgs e)

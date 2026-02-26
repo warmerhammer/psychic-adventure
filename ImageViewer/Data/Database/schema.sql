@@ -29,14 +29,16 @@ CREATE TABLE IF NOT EXISTS Comics
 (
     ComicId            TEXT PRIMARY KEY, -- Guid
     DisplayTitle       TEXT    NOT NULL, -- user-editable
+    OriginalTitle      TEXT    NOT NULL,
+    SourceUrl          TEXT    NOT NULL,
     LibraryRootPath    TEXT    NOT NULL, -- ...\Library\{ComicId}\
     OriginalPath       TEXT    NOT NULL, -- ...\Library\{ComicId}\Original\file.cbz OR folder path
-    OriginalKind       INTEGER NOT NULL, -- 1=Archive, 2=Folder, 3=Pdf
     CoverThumbnailPath TEXT    NULL,     -- ...\Derived\Thumbnails\cover.webp
     PageCount          INTEGER NOT NULL DEFAULT 0,
     FirstPageWidth     INTEGER NULL,
     FirstPageHeight    INTEGER NULL,
     AddedAtUtc         TEXT    NOT NULL, -- ISO-8601
+    UpdatedAtUtc       TEXT    NOT Null,
     LastOpenedAtUtc    TEXT    NULL,
     IsFavorite         INTEGER NOT NULL DEFAULT 0
 );
@@ -46,7 +48,6 @@ CREATE INDEX IF NOT EXISTS IX_Comics_AddedAtUtc
 
 CREATE INDEX IF NOT EXISTS IX_Comics_DisplayTitle
     ON Comics (DisplayTitle);
-
 
 -- ========== Pages ==========
 CREATE TABLE IF NOT EXISTS Pages
@@ -64,7 +65,6 @@ CREATE TABLE IF NOT EXISTS Pages
 
 CREATE INDEX IF NOT EXISTS IX_Pages_ComicId
     ON Pages (ComicId);
-
 
 -- ========== Source links (URL strings only) ==========
 CREATE TABLE IF NOT EXISTS SourceLinks
@@ -96,16 +96,17 @@ CREATE TABLE IF NOT EXISTS ImportIntents
 (
     IntentId             TEXT PRIMARY KEY, -- Guid
     ComicId              TEXT    NOT NULL, -- reserved at download start
+    FileName             TEXT    NOT NULL,
     SourceUrl            TEXT    NOT NULL,
+    FileType             INTEGER NOT NULL,
     Status               INTEGER NOT NULL, -- 1=PendingDownload,2=DownloadCompleted,3=Importing,4=Imported,5=Cancelled,6=Failed,7=Rejected
+    BytesReceived        INTEGER NOT NULL,
+    TotalBytesToReceive  INTEGER NOT NULL,
     CreatedAtUtc         TEXT    NOT NULL,
     UpdatedAtUtc         TEXT    NOT NULL,
-
     TargetOriginalFolder TEXT    NOT NULL, -- ...\Library\{ComicId}\Original\
     DownloadedFilePath   TEXT    NULL,     -- actual file path once known
-    FailureReason        TEXT    NULL,
-
-    FOREIGN KEY (ComicId) REFERENCES Comics (ComicId) ON DELETE CASCADE
+    FailureReason        TEXT    NULL
 );
 
 CREATE INDEX IF NOT EXISTS IX_ImportIntents_Status

@@ -79,9 +79,9 @@
     <!-- Slide In -->
     <Storyboard x:Key="SlideIn">
         <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.X)"
-                         To="0" Duration="0:0:0.2" />
+                         To="0" Duration="0:0:0.1" />
         <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                         To="1" Duration="0:0:0.2" />
+                         To="1" Duration="0:0:0.1" />
     </Storyboard>
 
     <!-- Slide Out -->

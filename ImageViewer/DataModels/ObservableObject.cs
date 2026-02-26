@@ -9,7 +9,7 @@ public abstract class ObservableObject : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     private const bool ThrowOnInvalidPropertyName = true;
 
-    protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+    protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
         if (Equals(field, value))
             return false;
@@ -38,6 +38,5 @@ public abstract class ObservableObject : INotifyPropertyChanged
         var msg = "Invalid property name: " + propertyName;
         if (ThrowOnInvalidPropertyName)
             throw new Exception(msg);
-        Debug.Fail(msg);
     }
 }

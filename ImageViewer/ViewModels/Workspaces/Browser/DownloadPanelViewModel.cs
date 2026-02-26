@@ -1,14 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
-using System.Windows;
 using System.Windows.Input;
 using ImageViewer.Commands;
 using ImageViewer.Data.Enums;
 using ImageViewer.DataModels.Browser;
-using ImageViewer.Utilities;
 using Microsoft.Web.WebView2.Core;
-using Wpf.Ui.Input;
 
 namespace ImageViewer.ViewModels.Workspaces.Browser;
 
@@ -19,7 +16,7 @@ public class DownloadPanelViewModel : WorkspaceViewModel
         ".cbz", ".zip", ".pdf", ".torrent"
     };
 
-    public event EventHandler OnDownloadCompleted;
+    public event EventHandler? OnDownloadCompleted;
 
     private ObservableCollection<DownloadIntent> _downloadIntents;
     private ObservableCollection<DownloadIntent> _completedDownloadIntents;
@@ -66,11 +63,10 @@ public class DownloadPanelViewModel : WorkspaceViewModel
         _downloadIntents = [];
         _completedDownloadIntents = [];
         DownloadIntents.CollectionChanged += OnDownloadIntentCollectionChanged;
-
         CompletedDownloadIntents.CollectionChanged += OnCompletedDownloadIntentCollectionChanged;
         CancelDownloadItem = new RelayCommand(di => CancelDownload((DownloadIntent?)di));
         RemoveItem = new RelayCommand(di => RemoveCompletedItem((DownloadIntent?)di));
-        ClearAll = new RelayCommand(di => ClearAllIntents());
+        ClearAll = new RelayCommand(_ => ClearAllIntents());
     }
 
     private void OnDownloadIntentCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -146,7 +142,7 @@ public class DownloadPanelViewModel : WorkspaceViewModel
         if (op is null) return;
 
         intent.State = op.State;
-        intent.BytesReceived = (long)op.BytesReceived;
+        intent.BytesReceived = op.BytesReceived;
 
         switch (intent.State)
         {

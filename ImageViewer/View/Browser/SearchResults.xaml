@@ -7,7 +7,11 @@
              xmlns:enums="clr-namespace:ImageViewer.Data.Enums"
              xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              mc:Ignorable="d"
-             d:DesignHeight="1000" d:DesignWidth="1000">
+             d:DesignHeight="1000" d:DesignWidth="1000"
+             FontFamily="Segoe UI"
+             TextOptions.TextFormattingMode="Display"
+             TextOptions.TextRenderingMode="ClearType"
+             Background="White">
 
     <d:UserControl.DataContext>
         <vm:SearchResultsViewModel />
@@ -17,7 +21,7 @@
         <ResourceDictionary Source="BrowserResources.xaml" />
     </UserControl.Resources>
 
-    <Border Background="{StaticResource BrowserHomePageGradient}" Padding="150 32">
+    <Border Padding="150 32">
         <Grid Background="Transparent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -29,17 +33,17 @@
             <!-- Header -->
             <StackPanel Grid.Row="0" Margin="0,0,0,32">
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
-                    <TextBlock Text="RESULTS FOR"
-                               FontSize="15"
+                    <TextBlock Text="search results for"
+                               FontSize="14"
                                FontWeight="SemiBold"
                                VerticalAlignment="Bottom"
-                               Foreground="#94a3b8" />
+                               Foreground="{StaticResource Gray400ColorBrush}" />
                     <TextBlock Text="{Binding Query}"
                                Margin="8,0,0,0"
                                FontSize="18"
                                FontWeight="Bold"
                                VerticalAlignment="Bottom"
-                               Foreground="Black" />
+                               Foreground="{StaticResource Blue200ColorBrush}" />
                 </StackPanel>
 
                 <!-- Tabs -->
@@ -97,29 +101,34 @@
             <!-- Loader End -->
 
             <!-- Search Items -->
-            <Grid Grid.Row="1">
+            <Grid Grid.Row="1" HorizontalAlignment="Stretch">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <!-- All results -->
-                <ItemsControl Grid.Column="0" ItemsSource="{Binding AllResults}"
-                              ItemTemplate="{StaticResource AllItemsDataTemplate}">
-                    <ItemsControl.Style>
-                        <Style TargetType="ItemsControl">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ActiveTab}" Value="{x:Static enums:SearchTab.All}">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ItemsControl.Style>
-                </ItemsControl>
-
+                <Border Grid.Column="0" Grid.ColumnSpan="2" Background="Transparent"
+                        BorderThickness="0"
+                        Effect="{StaticResource NoShadow}">
+                    <ItemsControl ItemsSource="{Binding AllResults}"
+                                  ItemTemplate="{StaticResource AllItemsDataTemplate}"
+                                  Background="Transparent">
+                        <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveTab}" Value="{x:Static enums:SearchTab.All}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
+                    </ItemsControl>
+                </Border>
                 <!-- Image results -->
                 <ItemsControl Grid.Column="0" Grid.ColumnSpan="2" ItemsSource="{Binding ImageResults}"
-                              ItemTemplate="{StaticResource ImagesItemsTemplate}">
+                              ItemTemplate="{StaticResource ImagesItemsTemplate}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl.Style>
                         <Style TargetType="ItemsControl">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -153,8 +162,9 @@
             </Grid>
 
             <Button Grid.Row="2" Background="Transparent"
-                    BorderBrush="{StaticResource Blue600ColorBrush}" Foreground="{StaticResource Blue600ColorBrush}"
-                    Command="{Binding MoreResultsCommand}" Height="30">
+                    BorderBrush="{StaticResource Blue800ColorBrush}" Foreground="{StaticResource Blue800ColorBrush}"
+                    Command="{Binding MoreResultsCommand}" Height="30"
+                    Margin="0 8 0 0">
                 <Border CornerRadius="20">
                     <TextBlock>More Results</TextBlock>
                 </Border>

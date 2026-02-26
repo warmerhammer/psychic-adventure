@@ -8,8 +8,11 @@ namespace ImageViewer.ViewModels.Workspaces;
 
 public class NavigationSidebarViewModel : WorkspaceViewModel
 {
+    private NavMenuItem _selectedMenuItem;
     public ICommand CloseCommand { get; }
     public ICommand OpenCommand { get; }
+    public event EventHandler<string> NavigateEvent;
+
     private bool _isOpen;
 
     public bool IsOpen
@@ -26,6 +29,7 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
 
     public NavigationSidebarViewModel()
     {
+        DisplayName = "Navigation Sidebar";
         MenuItems = [];
         CloseCommand = new RelayCommand(_ => OnClose());
         OpenCommand = new RelayCommand(_ => OnOpen());
@@ -35,30 +39,50 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
 
     private void ConstructMenu()
     {
+        // instantiate menu items
         var browserPage = new NavMenuItem
         {
             Title = "Browser",
-            Icon = Symbol.Globe,
+            Icon = Symbol.Globe
         };
 
-        var downloadPage = new NavMenuItem
+        var downloadManager = new NavMenuItem
         {
             Title = "Download Manager",
-            Icon = Symbol.ArrowDownload,
+            Icon = Symbol.ArrowDownload
         };
 
-        MenuItems.Add(browserPage);
-        MenuItems.Add(downloadPage);
+
+        // attach NavCommands
+        browserPage.NavigateCommand = new RelayCommand(_ => OnNavigate(this, browserPage));
         browserPage.IsSelected = true;
+        _selectedMenuItem = browserPage;
+
+        downloadManager.NavigateCommand = new RelayCommand(_ => OnNavigate(this, downloadManager));
+
+        // Add to menu
+        MenuItems.Add(browserPage);
+        MenuItems.Add(downloadManager);
+    }
+
+    private void OnNavigate(object sender, NavMenuItem navMenuItem)
+    {
+        _selectedMenuItem.IsSelected = false;
+        navMenuItem.IsSelected = true;
+        _selectedMenuItem = navMenuItem;
+        NavigateEvent?.Invoke(sender, navMenuItem.Title);
+        OnClose();
     }
 
     public void OnOpen()
     {
         IsOpen = true;
+        OnPropertyChanged(nameof(IsOpen));
     }
 
     private void OnClose()
     {
         IsOpen = false;
+        OnPropertyChanged(nameof(IsOpen));
     }
 }

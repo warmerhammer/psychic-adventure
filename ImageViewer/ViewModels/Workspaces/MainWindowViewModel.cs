@@ -2,12 +2,14 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Navigation;
 using CommunityToolkit.Mvvm.Input;
 using ImageViewer.Commands;
 using ImageViewer.Interfaces;
 using ImageViewer.Services;
 using ImageViewer.ViewModels.Workspaces;
 using ImageViewer.ViewModels.Workspaces.Browser;
+using ImageViewer.ViewModels.Workspaces.DownloadManager;
 using RelayCommand = ImageViewer.Commands.RelayCommand;
 
 namespace ImageViewer.ViewModels.Workspaces;
@@ -16,6 +18,13 @@ public class MainWindowViewModel : WorkspaceViewModel
 {
     private ObservableCollection<WorkspaceViewModel>? _workspaces;
     private readonly BrowserShellViewModel _browserShellViewModel;
+    private readonly NavigationSidebarViewModel _navigationSidebarViewModel;
+    private readonly DownloadManagerViewModel _downloadManagerViewModel;
+
+    public NavigationSidebarViewModel NavigationSidebarViewModel
+    {
+        get => _navigationSidebarViewModel;
+    }
 
     public ObservableCollection<WorkspaceViewModel> Workspaces
     {
@@ -35,14 +44,42 @@ public class MainWindowViewModel : WorkspaceViewModel
     {
     }
 
-    public MainWindowViewModel(BrowserShellViewModel browserShellViewModel)
+    public MainWindowViewModel(BrowserShellViewModel browserShellViewModel,
+        NavigationSidebarViewModel navigationSidebarViewModel,
+        DownloadManagerViewModel downloadManagerViewModel
+    )
     {
+        _navigationSidebarViewModel = navigationSidebarViewModel;
         _browserShellViewModel = browserShellViewModel;
+        _downloadManagerViewModel = downloadManagerViewModel;
+        _navigationSidebarViewModel.NavigateEvent += OnNavigate;
         // Workspaces?.Add(new BoltImageGalleryViewModel());
         Workspaces?.Add(browserShellViewModel);
+        Workspaces?.Add(downloadManagerViewModel);
 
         if (Workspaces != null && Workspaces.Count > 0)
             SelectedWorkspace = Workspaces[0];
+    }
+
+    private void OnNavigate(object sender, string navigateName)
+    {
+        switch (navigateName)
+        {
+            case "Browser":
+                if (SelectedWorkspace is not null && SelectedWorkspace == _browserShellViewModel)
+                    return;
+                SelectedWorkspace = _browserShellViewModel;
+                break;
+            case "Download Manager":
+                if (SelectedWorkspace is not null && SelectedWorkspace == _downloadManagerViewModel)
+                    return;
+                SelectedWorkspace = _downloadManagerViewModel;
+                break;
+            default:
+                return;
+        }
+
+        OnPropertyChanged(nameof(SelectedWorkspace));
     }
 
     private void OnWorkspacesChanged(object? sender, NotifyCollectionChangedEventArgs e)

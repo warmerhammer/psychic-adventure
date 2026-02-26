@@ -10,13 +10,11 @@ namespace ImageViewer;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private readonly MainWindowViewModel? _viewModel;
     private bool _isMaximized = false;
 
-    public MainWindow(MainWindowViewModel vm)
+    public MainWindow()
     {
         InitializeComponent();
-        DataContext = _viewModel = vm;
     }
 
 
@@ -50,5 +48,13 @@ public partial class MainWindow : Window
 
 
         _isMaximized = !_isMaximized;
+    }
+
+    private void Toolbar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+            SystemCommands.MaximizeWindow(this);
+        else
+            this.DragMove();
     }
 }

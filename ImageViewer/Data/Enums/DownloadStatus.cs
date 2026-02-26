@@ -2,6 +2,7 @@ namespace ImageViewer.Data.Enums;
 
 public enum DownloadStatus
 {
+    Pending = 0,
     DownloadActive = 1,
     DownloadCompleted = 2,
     Failed = 5,

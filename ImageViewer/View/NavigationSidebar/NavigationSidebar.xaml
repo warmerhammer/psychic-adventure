@@ -8,69 +8,77 @@
              xmlns:imageViewerButton="clr-namespace:ImageViewer.View.Components.ImageViewerButton"
              mc:Ignorable="d"
              TextOptions.TextFormattingMode="Display"
-             TextOptions.TextRenderingMode="ClearType">
+             TextOptions.TextRenderingMode="ClearType"
+             HorizontalAlignment="Stretch">
 
-    <UserControl.DataContext>
+    <d:UserControl.DataContext>
         <vm:NavigationSidebarViewModel />
-    </UserControl.DataContext>
+    </d:UserControl.DataContext>
 
     <UserControl.Resources>
         <ResourceDictionary Source="NavigationSidebarResources.xaml" />
     </UserControl.Resources>
 
-    <Border Background="White" BorderBrush="{StaticResource Gray200ColorBrush}" BorderThickness="0  0 4 0"
-            VerticalAlignment="Stretch" CornerRadius="5 0 5 0" HorizontalAlignment="Stretch">
-        <Border.Effect>
-            <DropShadowEffect
-                Color="Black"
-                BlurRadius="30"
-                ShadowDepth="30"
-                Direction="90"
-                Opacity="0.1" />
-        </Border.Effect>
-
-        <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Orientation="Vertical">
-            <Border BorderBrush="{StaticResource Gray200ColorBrush}" BorderThickness="0 0 0 1"
-                    Background="{StaticResource Gray50ColorBrush}"
-                    CornerRadius="5 0 0 0"
-                    Padding="12 12">
-                <DockPanel HorizontalAlignment="Stretch">
-                    <TextBlock Text="Navigation" FontWeight="SemiBold" Foreground="{StaticResource Gray800ColorBrush}"
-                               Style="{StaticResource Text-Xl}"
-                               VerticalAlignment="Center"
-                               DockPanel.Dock="Left" />
-
-                    <imageViewerButton:ImageViewerButton
-                        DockPanel.Dock="Right"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Right"
-                        ToolTip="Close Navbar"
-                        ButtonSize="11"
-                        Height="25"
-                        Width="25"
+    <Border Background="Transparent"
+            BorderBrush="{StaticResource Gray200ColorBrush}" BorderThickness="0  0 0 0"
+            VerticalAlignment="Stretch" CornerRadius="5 0 0 5" HorizontalAlignment="Stretch">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Stretch" Orientation="Vertical"
+                        Background="{StaticResource Gray50ColorBrush}" Opacity="1">
+                <Border BorderBrush="{StaticResource Gray200ColorBrush}" BorderThickness="0 0 0 1"
                         Background="{StaticResource Gray50ColorBrush}"
-                        ButtonIconData="{StaticResource CloseIconRegularGeometry}"
-                        ButtonForeground="{StaticResource Gray600ColorBrush}"
-                        ButtonForegroundHover="{StaticResource Gray600ColorBrush}"
-                        ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
-                        HoverCursor="Hand"
-                        Command="{Binding CloseCommand}"
-                        StrokeThickness="2" />
-                </DockPanel>
-            </Border>
+                        CornerRadius="5 0 0 0"
+                        Padding="12 12">
+                    <DockPanel HorizontalAlignment="Stretch">
+                        <TextBlock Text="Navigation" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Gray800ColorBrush}"
+                                   Style="{StaticResource Text-Xl}"
+                                   VerticalAlignment="Center"
+                                   DockPanel.Dock="Left" />
 
-            <ItemsControl ItemsSource="{Binding MenuItems}"
-                          HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Center"
-                          ItemTemplate="{StaticResource NavMenuItem}"
-                          Padding="12 8">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Vertical" HorizontalAlignment="Stretch" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-        </StackPanel>
+                        <imageViewerButton:ImageViewerButton
+                            DockPanel.Dock="Right"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Right"
+                            ToolTip="Close Navbar"
+                            ButtonSize="11"
+                            Height="25"
+                            Width="25"
+                            Background="{StaticResource Gray50ColorBrush}"
+                            ButtonIconData="{StaticResource CloseIconRegularGeometry}"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Gray600ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                            HoverCursor="Hand"
+                            Command="{Binding CloseCommand}"
+                            StrokeThickness="2" />
+                    </DockPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding MenuItems}"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Center"
+                              ItemTemplate="{StaticResource NavMenuItem}"
+                              Padding="8 8">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Vertical" HorizontalAlignment="Stretch" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+            <Border Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Background="{StaticResource Gray900ColorBrush}" Opacity=".1">
+                <Border.InputBindings>
+                    <MouseBinding Gesture="LeftClick" Command="{Binding CloseCommand}" />
+                </Border.InputBindings>
+            </Border>
+        </Grid>
+
     </Border>
     <UserControl.Style>
         <Style TargetType="{x:Type local:NavigationSidebar}">

@@ -21,7 +21,7 @@ public class ViewModelBase : INotifyPropertyChanged, IDisposable
     }
 
     public void Dispose()
-    {
+    { 
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

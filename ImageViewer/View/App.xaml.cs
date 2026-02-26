@@ -1,10 +1,9 @@
 ﻿using System.Windows;
 using ImageViewer.Data.Database;
-using ImageViewer.Interfaces;
 using ImageViewer.Repos;
-using ImageViewer.ViewModels;
 using ImageViewer.ViewModels.Workspaces;
 using ImageViewer.ViewModels.Workspaces.Browser;
+using ImageViewer.ViewModels.Workspaces.DownloadManager;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ImageViewer.View;
@@ -14,7 +13,7 @@ namespace ImageViewer.View;
 /// </summary>
 public partial class App : Application
 {
-    private IServiceProvider _serviceProvider;
+    private IServiceProvider? _serviceProvider;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -25,7 +24,10 @@ public partial class App : Application
 
         _serviceProvider = serviceCollection.BuildServiceProvider();
 
-        var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+        var mainWindow = new MainWindow
+        {
+            DataContext = _serviceProvider.GetRequiredService<MainWindowViewModel>()
+        };
         mainWindow.Show();
     }
 
@@ -38,6 +40,8 @@ public partial class App : Application
         services.AddSingleton<ImportPanelViewModel>();
         services.AddSingleton<BrowserShellViewModel>();
         services.AddSingleton<MainWindowViewModel>();
+        services.AddSingleton<DownloadManagerViewModel>();
+        services.AddSingleton<NavigationSidebarViewModel>();
 
         // Register Views
         services.AddSingleton<MainWindow>();

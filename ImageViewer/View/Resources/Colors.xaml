@@ -46,6 +46,7 @@
     <Color x:Key="Blue50">
         #eff6ff
     </Color>
+    <Color x:Key="Blue100">#dbeafe</Color>
     <Color x:Key="Blue300">
         #93c5fd
     </Color>
@@ -60,6 +61,9 @@
     </Color>
     <Color x:Key="Blue700">
         #1d4ed8
+    </Color>
+    <Color x:Key="Blue800">
+        #1e40af
     </Color>
     <!-- Bolt Background-Colors -->
     <Color x:Key="BoltElementsBgDepth1">
@@ -90,6 +94,9 @@
     <SolidColorBrush x:Key="TextThird" Color="#E2E8F0" />
     <SolidColorBrush x:Key="BlueAccent" Color="#6EA2FF" />
     <SolidColorBrush x:Key="TextBoxPlaceholderTextThemeBrush" Color="Red" />
+    <!-- Neutral -->
+    <SolidColorBrush x:Key="Neutral200ColorBrush" Color="#e5e5e5" />
+    <SolidColorBrush x:Key="Neutral700ColorBrush" Color="#404040" />
     <!-- Gray Color Brush -->
     <SolidColorBrush x:Key="Gray50ColorBrush" Color="#f9fafb" />
     <SolidColorBrush x:Key="Gray100ColorBrush" Color="#f3f4f6" />
@@ -104,11 +111,13 @@
     <!-- Blue Color Brush -->
     <SolidColorBrush x:Key="Blue50ColorBrush" Color="#eff6ff" />
     <SolidColorBrush x:Key="Blue100ColorBrush" Color="#dbeafe" />
+    <SolidColorBrush x:Key="Blue200ColorBrush" Color="#bfdbfe" />
     <SolidColorBrush x:Key="Blue300ColorBrush" Color="#93c5fd" />
     <SolidColorBrush x:Key="Blue400ColorBrush" Color="#60a5fa" />
     <SolidColorBrush x:Key="Blue500ColorBrush" Color="#3b82f6" />
     <SolidColorBrush x:Key="Blue600ColorBrush" Color="#2563eb" />
     <SolidColorBrush x:Key="Blue700ColorBrush" Color="#1d4ed8" />
+    <SolidColorBrush x:Key="Blue800ColorBrush" Color="#1e40af" />
     <!-- Red Color Brush -->
     <SolidColorBrush x:Key="Red100ColorBrush" Color="#fee2e2" />
     <SolidColorBrush x:Key="Red400ColorBrush" Color="#f15b5b" />
@@ -121,7 +130,9 @@
     </SolidColorBrush>
 
     <!-- Green Color Brush -->
+    <SolidColorBrush x:Key="Green50ColorBrush" Color="#dcfce7" />
     <SolidColorBrush x:Key="Green500ColorBrush" Color="#22c55e" />
+    <SolidColorBrush x:Key="Green800ColorBrush" Color="#166534" />
     <!-- Gradient Brushes -->
     <LinearGradientBrush x:Key="LinearGradientBrush1" StartPoint="0.5,0" EndPoint="0.5,1"
                          Panel.ZIndex="0">

@@ -1,4 +1,4 @@
-using System.Data.SQLite;
+using Microsoft.Data.Sqlite;
 using ImageViewer.DataModels;
 using NHentaiAPI.Models.Books;
 
@@ -15,10 +15,10 @@ public class LocalLibraryRepo
 
     public IEnumerable<ImageViewer_Book> GetAll()
     {
-        using var connection = new SQLiteConnection(_connectionString);
+        using var connection = new SqliteConnection(_connectionString);
         connection.Open();
 
-        using var cmd = new SQLiteCommand("SELECT * FROM Comics", connection);
+        using var cmd = new SqliteCommand("SELECT * FROM Comics", connection);
         using var reader = cmd.ExecuteReader();
 
         while (reader.Read())

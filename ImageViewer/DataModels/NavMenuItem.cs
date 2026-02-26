@@ -25,7 +25,7 @@ public class NavMenuItem : ObservableObject
             switch (_isSelected)
             {
                 case true:
-                    var bgColor = (Color)Application.Current.TryFindResource("Blue50");
+                    var bgColor = (Color)Application.Current.TryFindResource("Blue100");
                     var fgColorBrush = (SolidColorBrush)Application.Current.TryFindResource("Blue700ColorBrush");
 
                     BackgroundColor = bgColor;
@@ -40,6 +40,7 @@ public class NavMenuItem : ObservableObject
                     break;
             }
 
+            OnPropertyChanged(nameof(IsSelected));
             OnPropertyChanged(nameof(BackgroundColor));
             OnPropertyChanged(nameof(ForegroundColor));
         }

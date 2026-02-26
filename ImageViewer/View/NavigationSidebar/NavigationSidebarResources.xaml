@@ -1,14 +1,19 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:dataModels="clr-namespace:ImageViewer.DataModels"
-                    xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf">
+                    xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+                    xmlns:local="clr-namespace:ImageViewer.View">
 
     <!-- Menu Item -->
     <DataTemplate x:Key="NavMenuItem" DataType="{x:Type dataModels:NavMenuItem}">
         <Border Padding="16 12" Margin="0 0"
-                CornerRadius="8"
+                CornerRadius="6"
                 HorizontalAlignment="Stretch"
                 x:Name="NavigationSidebarBorder">
+
+            <Border.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding NavigateCommand}" />
+            </Border.InputBindings>
 
             <Border.Background>
                 <SolidColorBrush Color="{Binding BackgroundColor}" />
@@ -50,7 +55,7 @@
 
                             <!-- Action: When both conditions are met, start the highlight animation -->
                             <MultiDataTrigger.EnterActions>
-                                <BeginStoryboard>
+                                <BeginStoryboard x:Name="HoverStoryboard">
                                     <Storyboard>
                                         <ColorAnimation
                                             Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
@@ -62,14 +67,7 @@
 
                             <!-- Action: When one or more conditions become false, start the revert animation -->
                             <MultiDataTrigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation
-                                            Storyboard.TargetProperty="Background.Color"
-                                            To="Transparent"
-                                            Duration="0:0:0.2" />
-                                    </Storyboard>
-                                </BeginStoryboard>
+                                <StopStoryboard BeginStoryboardName="HoverStoryboard" />
                             </MultiDataTrigger.ExitActions>
                         </MultiDataTrigger>
                     </Style.Triggers>

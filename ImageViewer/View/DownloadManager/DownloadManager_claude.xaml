@@ -1,0 +1,267 @@
+﻿<UserControl x:Class="ImageViewer.View.DownloadManager.DownloadManager_claude"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:ImageViewer.DataModels.DownloadManager"
+             xmlns:downloadManager="clr-namespace:ImageViewer.Utilities.Converters.DownloadManager"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.DownloadManager"
+             xmlns:searchBoxWithPlaceHolderControl="clr-namespace:ImageViewer.View.Components.SearchBoxWithPlaceHolderControl"
+             mc:Ignorable="d"
+             Background="{StaticResource Gray50ColorBrush}"
+             FontFamily="Segoe UI"
+             TextOptions.TextFormattingMode="Display"
+             TextOptions.TextRenderingMode="ClearType">
+
+    <d:UserControl.DataContext>
+        <vm:DownloadManagerViewModel />
+    </d:UserControl.DataContext>
+
+    <UserControl.Resources>
+
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="DownloadManager_claudeResources.xaml" />
+
+
+            </ResourceDictionary.MergedDictionaries>
+
+            <downloadManager:GsStatusToBarBrushConverter x:Key="BarBrush" />
+            <downloadManager:GsStatusToBadgeBgConverter x:Key="BadgeBg" />
+            <downloadManager:GsStatusToBadgeFgConverter x:Key="BadgeFg" />
+            <downloadManager:StatusToVisibilityConverter x:Key="IsCompleted" TargetStatus="DownloadCompleted" />
+            <downloadManager:StatusToVisibilityConverter x:Key="IsFailed" TargetStatus="Failed" />
+            <downloadManager:ProgressToWidthConverter x:Key="ProgressToWidthConverter" />
+        </ResourceDictionary>
+
+
+    </UserControl.Resources>
+
+    <Grid Margin="32">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="MANGA LOADER" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{StaticResource Blue500ColorBrush}" Margin="0,0,0,4" />
+                <TextBlock Text="Download Manager" FontSize="22" FontWeight="SemiBold"
+                           Foreground="#111111" Margin="0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <StackPanel Orientation="Horizontal" Margin="0 0 12 0">
+                    <TextBlock Text="{Binding ActiveCount}" FontSize="12" FontWeight="Bold" Foreground="#111111" />
+                    <TextBlock Text=" Active" FontSize="12" Foreground="#666666" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin=" 0 0 12 0">
+                    <TextBlock Text="{Binding CompletedCount}" FontSize="12" FontWeight="Bold" Foreground="#111111" />
+                    <TextBlock Text=" Completed " FontSize="12" Foreground="#666666" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0 0 4 0">
+                    <TextBlock Text="{Binding FailedCount}" FontSize="12" FontWeight="Bold" Foreground="#111111" />
+                    <TextBlock Text=" Failed" FontSize="12" Foreground="#666666" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Background="White" BorderThickness="2"
+                Padding="12 0"
+                CornerRadius="16" Margin="0,0,0,48"
+                Height="56" Width="Auto"
+                Style="{StaticResource DownloadManagerSearchBarStyle}">
+            <DockPanel>
+                <searchBoxWithPlaceHolderControl:SearchBoxWithPlaceHolder x:Name="SearchBoxHome"
+                                                                          PlaceholderText="Search privately"
+                                                                          FontSize="16"
+                                                                          Foreground="{StaticResource Gray300ColorBrush}"
+                                                                          Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                          Width="Auto" Height="28"
+                                                                          EnterCommand="{Binding BrowserSearchCommand}" />
+                <Button VerticalAlignment="Center" HorizontalAlignment="Right"
+                        Style="{StaticResource SearchButtonStyle}"
+                        Command="{Binding BrowserSearchCommand}"
+                        CommandParameter="{Binding SearchQuery}"
+                        DockPanel.Dock="Right">
+                    <StaticResource ResourceKey="SearchIconRegular" />
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <!-- Table -->
+        <Border Grid.Row="2" Background="White" CornerRadius="8"
+                BorderBrush="#E0E0E0" BorderThickness="1"
+                ClipToBounds="True">
+            <DockPanel>
+                <!-- Column headers -->
+                <Border DockPanel.Dock="Top" Background="#FAFAFA"
+                        BorderBrush="#E0E0E0" BorderThickness="0,0,0,1"
+                        Padding="20,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="70" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="80" />
+                            <ColumnDefinition Width="70" />
+                            <ColumnDefinition Width="72" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="1" Padding="16 0" Text="TITLE" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="2" Text="CHAPTERS" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="3" Text="PAGES" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="4" Padding="8,0" Text="STATUS" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="5" Text="PROGRESS" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="6" Padding="8 0" Text="SIZE" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="7" Padding="8 0" Text="TYPE" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="8" Style="{StaticResource ColHeader}" />
+                    </Grid>
+                </Border>
+
+                <!-- Rows -->
+                <ListView ItemsSource="{Binding Downloads}" BorderThickness="0"
+                          ItemContainerStyle="{StaticResource RowStyle}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView.ItemTemplate>
+                        <DataTemplate DataType="{x:Type models:DownloadManagerItem}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="72" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Source Icon -->
+                                <Image Grid.Column="0" Source="{Binding SourceIcon}"
+                                       Stretch="Uniform"
+                                       MaxHeight="30"
+                                       MaxWidth="30" />
+
+                                <!-- Title -->
+                                <TextBlock Grid.Column="1" Text="{Binding Filename}"
+                                           FontSize="13" FontWeight="Medium"
+                                           Padding="16 2"
+                                           Foreground="{StaticResource Gray900ColorBrush}" VerticalAlignment="Center" />
+
+                                <!-- Chapters -->
+                                <TextBlock Grid.Column="2" Text="{Binding Chapters}"
+                                           FontSize="12" Foreground="{StaticResource Gray600ColorBrush}"
+                                           VerticalAlignment="Center" />
+
+                                <!-- Pages -->
+                                <TextBlock Grid.Column="3" Text="{Binding Pages}"
+                                           FontSize="12" Foreground="{StaticResource Gray600ColorBrush}"
+                                           VerticalAlignment="Center" />
+
+                                <!-- Status badge -->
+                                <Border Grid.Column="4" CornerRadius="4"
+                                        Background="{Binding Status, Converter={StaticResource BadgeBg}}"
+                                        Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding StatusLabel}" FontSize="11" FontWeight="Medium"
+                                               Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
+                                </Border>
+
+                                <!-- Progress -->
+                                <Grid Grid.Column="5" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="40" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Height="3" Background="{StaticResource Gray100ColorBrush}"
+                                            CornerRadius="2" Margin="0,0,8,0"
+                                            x:Name="ProgressTrack">
+                                        <Grid HorizontalAlignment="Left">
+                                            <Rectangle Height="3" RadiusX="2" RadiusY="2"
+                                                       Fill="{Binding Status, Converter={StaticResource BarBrush}}">
+                                                <Rectangle.Width>
+                                                    <MultiBinding
+                                                        Converter="{StaticResource ProgressToWidthConverter}">
+                                                        <Binding Path="Progress" />
+                                                        <Binding ElementName="ProgressTrack" Path="ActualWidth" />
+                                                    </MultiBinding>
+                                                </Rectangle.Width>
+                                            </Rectangle>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Column="1"
+                                               Padding="8 0 4 0"
+                                               Text="{Binding Progress, StringFormat='{}{0}%'}"
+                                               FontSize="11" Foreground="{StaticResource Gray700ColorBrush}"
+                                               VerticalAlignment="Center" TextAlignment="Right" />
+                                </Grid>
+
+                                <!-- File size -->
+                                <TextBlock Grid.Column="6" Text="{Binding FileSize}"
+                                           FontSize="12" Foreground="{StaticResource Gray600ColorBrush}"
+                                           Padding="8 0"
+                                           VerticalAlignment="Center" />
+
+                                <!-- File type badge -->
+                                <Border Grid.Column="7"
+                                        Background="{Binding Status, Converter={StaticResource BadgeBg}}"
+                                        CornerRadius="3"
+                                        Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding FileType}" FontSize="10" FontWeight="SemiBold"
+                                               Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
+                                </Border>
+
+                                <!-- Actions -->
+                                <StackPanel Grid.Column="8" Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <Button Style="{StaticResource IconBtn}"
+                                            Content="↗" ToolTip="Open file"
+                                            Visibility="{Binding Status, Converter={StaticResource IsCompleted}}"
+                                            CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.OpenCommand,
+                                                      RelativeSource={RelativeSource AncestorType=ListView}}" />
+                                    <Button Style="{StaticResource IconBtn}"
+                                            Content="↻" ToolTip="Retry"
+                                            Visibility="{Binding Status, Converter={StaticResource IsFailed}}"
+                                            CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.RetryCommand,
+                                                      RelativeSource={RelativeSource AncestorType=ListView}}" />
+                                    <Button Style="{StaticResource IconBtn}"
+                                            Content="✕" ToolTip="Remove"
+                                            Foreground="#AAAAAA"
+                                            CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.RemoveCommand,
+                                                      RelativeSource={RelativeSource AncestorType=ListView}}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </DockPanel>
+        </Border>
+
+        <!-- Footer -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Right">
+            <TextBlock Text="Showing " FontSize="11" Foreground="#BBBBBB" HorizontalAlignment="Right" />
+            <TextBlock
+                FontSize="11" Foreground="#BBBBBB" HorizontalAlignment="Right"
+                Text="{Binding TotalCount}" />
+            <TextBlock Text=" Downloads" FontSize="11" Foreground="#BBBBBB" HorizontalAlignment="Right" />
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>

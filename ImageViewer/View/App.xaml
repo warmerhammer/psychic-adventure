@@ -8,7 +8,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <!-- Fluent UI setup (https://github.com/lepoco/wpfui) -->
-                <!-- <ui:ThemesDictionary Theme="Light" /> -->
+                <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
 
                 <!-- app dictionaries -->
@@ -34,7 +34,7 @@
             <converters:AspectRatioConverter x:Key="AspectRatioConverter" />
             <converters:NotEmptyToVisibilityConverter x:Key="NotEmptyStringToVis" />
             <converters:RectFromSizeConverter x:Key="RectFromSizeConverter" />
-
+            <converters:ProgressRingConverter x:Key="ProgressRingConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

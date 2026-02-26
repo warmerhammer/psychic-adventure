@@ -1,5 +1,4 @@
 using ImageViewer.DataModels;
-using ImageViewer.DataModels.Browser;
 using ImageViewer.Security;
 using RestSharp;
 using RestSharp.Serializers.NewtonsoftJson;

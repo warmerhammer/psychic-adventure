@@ -14,14 +14,15 @@ namespace ImageViewer.Utilities.Converters.DownloadManager
     {
         public object Convert(object value, Type t, object p, CultureInfo c)
         {
-            return (DownloadStatus)value switch
+            return (ImportStatus)value switch
             {
-                DownloadStatus.DownloadCompleted => (SolidColorBrush)Application.Current.TryFindResource(
+                ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
                     "Green800ColorBrush"),
-                DownloadStatus.DownloadActive => (SolidColorBrush)Application.Current.TryFindResource(
+                ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
                     "Blue800ColorBrush"),
-                DownloadStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray300ColorBrush"),
-                DownloadStatus.Pending => (SolidColorBrush)Application.Current.TryFindResource("Gray100ColorBrush"),
+                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray300ColorBrush"),
+                ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
+                    "Gray100ColorBrush"),
                 _ => (SolidColorBrush)Application.Current.TryFindResource("TransparentColorBrush")
             };
         }
@@ -33,14 +34,15 @@ namespace ImageViewer.Utilities.Converters.DownloadManager
     {
         public object Convert(object value, Type t, object p, CultureInfo c)
         {
-            return (DownloadStatus)value switch
+            return (ImportStatus)value switch
             {
-                DownloadStatus.DownloadCompleted => (SolidColorBrush)Application.Current.TryFindResource(
+                ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
                     "Green50ColorBrush"),
-                DownloadStatus.DownloadActive => (SolidColorBrush)Application.Current.TryFindResource(
+                ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
                     "Blue50ColorBrush"),
-                DownloadStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray300ColorBrush"),
-                DownloadStatus.Pending => (SolidColorBrush)Application.Current.TryFindResource("Gray100ColorBrush"),
+                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray300ColorBrush"),
+                ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
+                    "Red50ColorBrush"),
                 _ => (SolidColorBrush)Application.Current.TryFindResource("TransparentColorBrush")
             };
         }
@@ -52,14 +54,15 @@ namespace ImageViewer.Utilities.Converters.DownloadManager
     {
         public object Convert(object value, Type t, object p, CultureInfo c)
         {
-            return (DownloadStatus)value switch
+            return (ImportStatus)value switch
             {
-                DownloadStatus.DownloadCompleted => (SolidColorBrush)Application.Current.TryFindResource(
+                ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
                     "Green800ColorBrush"),
-                DownloadStatus.DownloadActive => (SolidColorBrush)Application.Current.TryFindResource(
+                ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
                     "Blue800ColorBrush"),
-                DownloadStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray800ColorBrush"),
-                DownloadStatus.Pending => (SolidColorBrush)Application.Current.TryFindResource("Gray400ColorBrush"),
+                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray800ColorBrush"),
+                ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
+                    "Red800ColorBrush"),
                 _ => (SolidColorBrush)Application.Current.TryFindResource("Gray900ColorBrush")
             };
         }
@@ -71,10 +74,10 @@ namespace ImageViewer.Utilities.Converters.DownloadManager
 
     public class StatusToVisibilityConverter : IValueConverter
     {
-        public DownloadStatus TargetStatus { get; set; }
+        public ImportStatus TargetStatus { get; set; }
 
         public object Convert(object value, Type t, object p, CultureInfo c)
-            => (DownloadStatus)value == TargetStatus ? Visibility.Visible : Visibility.Collapsed;
+            => (ImportStatus)value == TargetStatus ? Visibility.Visible : Visibility.Collapsed;
 
         public object ConvertBack(object v, Type t, object p, CultureInfo c) => Binding.DoNothing;
     }

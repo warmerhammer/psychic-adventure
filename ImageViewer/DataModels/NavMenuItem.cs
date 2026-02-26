@@ -9,8 +9,8 @@ namespace ImageViewer.DataModels;
 
 public class NavMenuItem : ObservableObject
 {
-    public string Title { get; set; } = string.Empty;
-    public ICommand NavigateCommand { get; set; }
+    public string Title { get; init; } = string.Empty;
+    public ICommand? NavigateCommand { get; set; }
     public Symbol Icon { get; set; }
 
     private bool _isSelected;

@@ -57,7 +57,7 @@ public class ProgressStrip : System.Windows.Controls.Border
         set => SetValue(BorderThicknessProperty, value);
     }
 
-    public static readonly DependencyProperty IsVisibleProperty = DependencyProperty.Register(
+    public new static readonly DependencyProperty IsVisibleProperty = DependencyProperty.Register(
         nameof(IsVisible),
         typeof(bool),
         typeof(ProgressStrip),

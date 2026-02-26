@@ -16,10 +16,6 @@
                     xmlns:diag="clr-namespace:System.Diagnostics;assembly=WindowsBase"
                     mc:Ignorable="d">
 
-    <DataTemplate DataType="{x:Type workspaces:ThumbnailWindowViewModel}">
-        <vw:ThumbnailWindow />
-    </DataTemplate>
-
     <DataTemplate DataType="{x:Type workspaces:BoltImageGalleryViewModel}">
         <vw:BoltImageGallery />
     </DataTemplate>

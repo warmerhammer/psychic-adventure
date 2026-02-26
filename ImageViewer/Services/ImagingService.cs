@@ -24,7 +24,7 @@ public sealed class ImagingService : IImagingService
     public override BitmapImage ConvertByteArrayToBitmapImage(byte[]? imageData)
     {
         if (imageData == null || imageData.Length == 0)
-            return null;
+            return new BitmapImage();
 
         var image = new BitmapImage();
         using (var mem = new MemoryStream(imageData))

@@ -1,28 +1,117 @@
 using System.IO;
+using ImageViewer.Data.Database;
+using ImageViewer.Data.Enums;
 using ImageViewer.DataModels;
 using ImageViewer.DataModels.Browser;
-using ImageViewer.Interfaces;
 using ImageViewer.Services;
+using Microsoft.Data.Sqlite;
 
 namespace ImageViewer.Repos;
 
-public class ImportRepo
+public class ImportRepo(IDbConnectionFactory factory)
 {
-    private HashSet<string> _allowedExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".cbz", ".zip", ".pdf", ".torrent"
-    };
+    public readonly IDictionary<Guid, ImportIntent> ByIntentId =
+        new Dictionary<Guid, ImportIntent>();
 
     public static bool LooksLikeTorrent(string path)
         => string.Equals(Path.GetExtension(path), ".torrent", StringComparison.OrdinalIgnoreCase);
 
-    public async Task TryImportFile(string path)
+    public async void AddImportIntent(ImportIntent intent)
+    {
+        try
+        {
+            var ext = Path.GetExtension(intent.FileName) ?? string.Empty;
+            intent.FileType = ext switch
+            {
+                ".torrent" => FileTypes.Torrent,
+                ".pdf" => FileTypes.PDF,
+                ".zip" => FileTypes.ZIP,
+                ".cbz" => FileTypes.CBZ,
+                _ => FileTypes.UnsupportedFileType
+            };
+
+            ByIntentId.Add(intent.IntentId, intent);
+            await SaveImportIntent(intent);
+        }
+        catch (Exception e)
+        {
+            await Console.Error.WriteLineAsync("ImportRepo.cs > AddImportIntent.cs :: " + e.Message);
+        }
+    }
+
+    public async Task<List<ImportIntent>> GetAllImports()
+    {
+        await using var db = await factory.CreateOpenConnectionAsync();
+        await using var cmd = db.CreateCommand();
+
+        cmd.CommandText = "SELECT * FROM ImportIntents";
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+
+        var importIntents = new List<ImportIntent>();
+        while (await reader.ReadAsync())
+        {
+            importIntents.Add(MapRow(reader));
+        }
+
+        foreach (var importIntent in importIntents)
+            ByIntentId.Add(importIntent.IntentId, importIntent);
+
+        return importIntents;
+    }
+
+    private async Task SaveImportIntent(ImportIntent intent)
+    {
+        await using var db = await factory.CreateOpenConnectionAsync();
+        await using var cmd = db.CreateCommand();
+
+        cmd.CommandText = """
+                          INSERT INTO ImportIntents (
+                              IntentId, ComicId, FileName, SourceUrl, FileType, Status,
+                              BytesReceived, TotalBytesToReceive, CreatedAtUtc, UpdatedAtUtc,
+                              TargetOriginalFolder, DownloadedFilePath, FailureReason
+                          ) VALUES (
+                              @IntentId, @ComicId, @FileName, @SourceUrl, @FileType, @Status,
+                                @BytesReceived, @TotalBytesToReceive, @CreatedAtUtc, @UpdatedAtUtc,
+                                @TargetOriginalFolder, @DownloadedFilePath, @FailureReason
+                          )
+                          """;
+
+        var now = DateTime.UtcNow.ToString("o");
+        cmd.Parameters.AddWithValue("@IntentId", intent.IntentId);
+        cmd.Parameters.AddWithValue("@ComicId", intent.ComicId);
+        cmd.Parameters.AddWithValue("@FileName", intent.FileName);
+        cmd.Parameters.AddWithValue("@SourceUrl", intent.SourceUrl);
+        cmd.Parameters.AddWithValue("@FileType", (int)intent.FileType);
+        cmd.Parameters.AddWithValue("@Status", (int)intent.Status);
+        cmd.Parameters.AddWithValue("@BytesReceived", intent.BytesReceived);
+        cmd.Parameters.AddWithValue("@TotalBytesToReceive", intent.TotalBytesToReceive);
+        cmd.Parameters.AddWithValue("@CreatedAtUtc", now);
+        cmd.Parameters.AddWithValue("@UpdatedAtUtc", now);
+        cmd.Parameters.AddWithValue("@TargetOriginalFolder", intent.TargetOriginalFolder);
+        cmd.Parameters.AddWithValue("@DownloadedFilePath", (object?)intent.DownloadedFilePath ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@FailureReason", (object?)intent.FailureReason ?? DBNull.Value);
+
+        try
+        {
+            await cmd.ExecuteNonQueryAsync();
+        }
+        catch (Exception e)
+        {
+            await Console.Error.WriteLineAsync("ImportRepo.cs > SaveImportIntent() :: " + e.Message);
+        }
+    }
+
+    public bool TryImportFile(string path)
     {
         if (LooksLikeTorrent(path))
         {
-            var metaData = ReadMetadata(path);
-            Console.WriteLine(metaData);
+            return true;
+            // var metaData = ReadMetadata(path);
+            // Console.WriteLine(metaData);
         }
+
+        return false;
     }
 
     private TorrentMetadata ReadMetadata(string torrentPath)
@@ -126,4 +215,26 @@ public class ImportRepo
             CreationDateUtc: creationDate
         );
     }
+
+
+    private static ImportIntent MapRow(SqliteDataReader r) => new()
+    {
+        IntentId = Guid.Parse(r.GetString(r.GetOrdinal("IntentId"))),
+        ComicId = Guid.Parse(r.GetString(r.GetOrdinal("ComicId"))),
+        FileName = r.GetString(r.GetOrdinal("FileName")),
+        SourceUrl = r.GetString(r.GetOrdinal("SourceUrl")),
+        FileType = (FileTypes)r.GetInt32(r.GetOrdinal("FileType")),
+        Status = (ImportStatus)r.GetInt32(r.GetOrdinal("Status")),
+        BytesReceived = r.GetInt64(r.GetOrdinal("BytesReceived")),
+        TotalBytesToReceive = r.GetInt64(r.GetOrdinal("TotalBytesToReceive")),
+        CreatedAtUtc = DateTime.Parse(r.GetString(r.GetOrdinal("CreatedAtUtc"))),
+        UpdatedAtUtc = DateTime.Parse(r.GetString(r.GetOrdinal("UpdatedAtUtc"))),
+        TargetOriginalFolder = r.GetString(r.GetOrdinal("TargetOriginalFolder")),
+        DownloadedFilePath = r.IsDBNull(r.GetOrdinal("DownloadedFilePath"))
+            ? null
+            : r.GetString(r.GetOrdinal("DownloadedFilePath")),
+        FailureReason = r.IsDBNull(r.GetOrdinal("FailureReason"))
+            ? null
+            : r.GetString(r.GetOrdinal("FailureReason")),
+    };
 }

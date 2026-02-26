@@ -5,13 +5,13 @@ namespace ImageViewer.ViewModels;
 
 public class ViewModelBase : INotifyPropertyChanged, IDisposable
 {
-    private readonly bool _throwOnInvalidPropertyName = true;
+    private const bool ThrowOnInvalidPropertyName = true;
 
-    private string _displayName;
+    private readonly string? _displayName;
 
     public string DisplayName
     {
-        get { return _displayName; }
+        get => _displayName ?? "";
         init
         {
             if (value == _displayName) return;
@@ -21,7 +21,7 @@ public class ViewModelBase : INotifyPropertyChanged, IDisposable
     }
 
     public void Dispose()
-    { 
+    {
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -47,8 +47,7 @@ public class ViewModelBase : INotifyPropertyChanged, IDisposable
         // public, instance property on this object. 
         if (TypeDescriptor.GetProperties(this)[propertyName] != null) return;
         var msg = "Invalid property name: " + propertyName;
-        if (_throwOnInvalidPropertyName)
+        if (ThrowOnInvalidPropertyName)
             throw new Exception(msg);
-        Debug.Fail(msg);
     }
 }

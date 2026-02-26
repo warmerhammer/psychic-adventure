@@ -119,19 +119,23 @@
     <SolidColorBrush x:Key="Blue700ColorBrush" Color="#1d4ed8" />
     <SolidColorBrush x:Key="Blue800ColorBrush" Color="#1e40af" />
     <!-- Red Color Brush -->
+    <SolidColorBrush x:Key="Red50ColorBrush" Color="#fef2f2" />
     <SolidColorBrush x:Key="Red100ColorBrush" Color="#fee2e2" />
+    <SolidColorBrush x:Key="Red200ColorBrush" Color="#fecaca" />
     <SolidColorBrush x:Key="Red400ColorBrush" Color="#f15b5b" />
     <SolidColorBrush x:Key="Red500ColorBrush" Color="#ef4444" />
     <SolidColorBrush x:Key="Red600ColorBrush" Color="#E11D48" />
     <SolidColorBrush x:Key="Red700ColorBrush" Color="#dc2626" />
+    <SolidColorBrush x:Key="Red800ColorBrush" Color="#991b1b" />
     <!-- Black Color Brush -->
     <SolidColorBrush x:Key="BoltBgDepth1ColorBrush">
         #1e1e21
     </SolidColorBrush>
-
     <!-- Green Color Brush -->
     <SolidColorBrush x:Key="Green50ColorBrush" Color="#dcfce7" />
     <SolidColorBrush x:Key="Green500ColorBrush" Color="#22c55e" />
+    <SolidColorBrush x:Key="Green600ColorBrush" Color="#16a34a" />
+    <SolidColorBrush x:Key="Green700ColorBrush" Color="#15803d" />
     <SolidColorBrush x:Key="Green800ColorBrush" Color="#166534" />
     <!-- Gradient Brushes -->
     <LinearGradientBrush x:Key="LinearGradientBrush1" StartPoint="0.5,0" EndPoint="0.5,1"

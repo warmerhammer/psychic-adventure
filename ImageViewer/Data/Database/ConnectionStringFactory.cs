@@ -1,11 +1,10 @@
-using System.IO;
+﻿using System.IO;
 using Microsoft.Data.Sqlite;
 
 namespace ImageViewer.Data.Database;
 
-public static class DataAccess
+public static class ConnectionStringFactory
 {
-    // Change these to your org/app
     private const string AppName = "ImageViewer";
     private const string DbFileName = "ImageViewer.db";
 
@@ -19,26 +18,16 @@ public static class DataAccess
 
     private static string GetDbPath() => Path.Combine(GetLocalAppFolder(), DbFileName);
 
-    public static async Task InitializeAsync()
+    public static string Build()
     {
         var dbPath = GetDbPath();
 
-        // SQLite creates the file on first connect if it doesn't exist.
-        var connectionString = new SqliteConnectionStringBuilder
+        return new SqliteConnectionStringBuilder
         {
             DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate, // create if missing
-            Cache = SqliteCacheMode.Shared,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Cache = SqliteCacheMode.Private, // ← changed from Shared
             ForeignKeys = true,
         }.ToString();
-
-        await using var db = new SqliteConnection(connectionString);
-        await db.OpenAsync();
-
-        await using var cmd = db.CreateCommand();
-        cmd.CommandText =
-            await File.ReadAllTextAsync(
-                "Data/Database/schema.sql");
-        cmd.ExecuteNonQuery();
     }
 }

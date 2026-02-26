@@ -7,7 +7,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:browser="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
     xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
-    xmlns:progressStrip="clr-namespace:ImageViewer.View.Components.IndeterminateProgressStrip"
     x:Name="ImportToastPanelRoot"
     mc:Ignorable="d">
 
@@ -83,7 +82,8 @@
                         <Button
                             Grid.Column="1"
                             Style="{StaticResource GhostButton}"
-                            Command="{Binding ClosePanelCommand}"
+                            Command="{Binding DataContext.ClosePanelCommand, 
+                            RelativeSource={RelativeSource AncestorType=UserControl}}"
                             ToolTip="Close"
                             Margin="8,0,0,0">
                             <TextBlock Text="✕" FontSize="12" Foreground="{StaticResource Gray600ColorBrush}" />

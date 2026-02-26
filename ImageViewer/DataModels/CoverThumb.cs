@@ -8,17 +8,17 @@ public class CoverThumb : ObservableObject
 {
     private bool? _isFavorite;
 
-    public int BookId { get; set; }
+    public int BookId { get; init; }
 
-    public string Title { get; set; }
+    public string? Title { get; init; }
 
     public int Pages { get; set; }
 
-    public ImageSource? Thumbnail { get; set; }
+    public ImageSource? Thumbnail { get; init; }
 
-    public string? Description { get; set; }
+    public string? Description { get; init; }
 
-    public List<string>? Tags { get; set; }
+    public List<string>? Tags { get; init; }
 
     public DateTime? UploadDate { get; set; }
 

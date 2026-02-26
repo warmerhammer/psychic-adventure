@@ -144,10 +144,11 @@ public class WebViewViewModel : WorkspaceViewModel
             ComicId = comicId,
             SourceUrl = sourceUrl,
             TargetOriginalFolder = targetOriginalFolder,
-            Status = ImportStatus.PendingDownload,
+            Status = ImportStatus.PendingImport,
             CreatedAtUtc = DateTime.UtcNow,
             UpdatedAtUtc = DateTime.UtcNow,
             Operation = op,
+            BytesReceived = 0,
             TotalBytesToReceive = totalBytesReceived,
             FileName = fileName,
             DownloadedFilePath = targetPath

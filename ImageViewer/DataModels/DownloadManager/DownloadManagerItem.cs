@@ -11,9 +11,9 @@ public class DownloadManagerItem : ObservableObject
 
     public Guid Id { get; set; }
     public string? Filename { get; set; } = string.Empty;
-    public DownloadStatus Status { get; set; }
+    public ImportStatus Status { get; set; }
     public string? FileSize { get; set; } = string.Empty;
-    public string? FileType { get; set; } = string.Empty;
+    public FileTypes FileType { get; set; }
     public Symbol? StatusIcon { get; set; }
     public int? Chapters { get; set; } = 0;
     public int? Pages { get; set; } = 0;
@@ -33,10 +33,10 @@ public class DownloadManagerItem : ObservableObject
 
     public string StatusLabel => Status switch
     {
-        DownloadStatus.DownloadCompleted => "Completed",
-        DownloadStatus.DownloadActive => "• Downloading",
-        DownloadStatus.Pending => "Queued",
-        DownloadStatus.Failed => "Failed",
+        ImportStatus.Imported => "Completed",
+        ImportStatus.Importing => "• Downloading",
+        ImportStatus.PendingImport => "Queued",
+        ImportStatus.Failed => "Failed",
         _ => ""
     };
 }

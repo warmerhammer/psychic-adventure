@@ -3,29 +3,19 @@ using System.Windows.Input;
 
 namespace ImageViewer.Commands;
 
-public class RelayCommand : ICommand
+public class RelayCommand(Action<object?> execute, Predicate<object>? canExecute = null)
+    : ICommand
 {
     #region Fields
 
-    private readonly Action<object> _execute;
-    private readonly Predicate<object>? _canExecute;
+    private readonly Action<object> _execute = execute ?? throw new ArgumentNullException(nameof(execute));
 
     #endregion // Fields 
-
-    #region Constructors
-
-    public RelayCommand(Action<object?> execute, Predicate<object>? canExecute = null)
-    {
-        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
-        _canExecute = canExecute;
-    }
-
-    #endregion // Constructors 
 
     #region ICommand Members
 
     [DebuggerStepThrough]
-    public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter ?? new object()) ?? true;
+    public bool CanExecute(object? parameter) => canExecute?.Invoke(parameter ?? new object()) ?? true;
 
     public event EventHandler? CanExecuteChanged
     {

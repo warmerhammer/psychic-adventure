@@ -4,18 +4,17 @@ using System.Windows.Input;
 using System.Windows.Media;
 using ImageViewer.ViewModels;
 using ImageViewer.ViewModels.Workspaces;
+using ImageViewer.ViewModels.Workspaces.Library;
 
-namespace ImageViewer.View;
+namespace ImageViewer.View.LocalLibrary;
 
 public partial class BoltImageGallery : UserControl
 {
-    private readonly BoltImageGalleryViewModel? _viewModel;
+    private BoltImageGalleryViewModel? _viewModel;
 
     public BoltImageGallery()
     {
         InitializeComponent();
-        _viewModel = new BoltImageGalleryViewModel();
-        DataContext = _viewModel;
         Loaded += OnLoaded;
     }
 
@@ -23,6 +22,7 @@ public partial class BoltImageGallery : UserControl
     {
         try
         {
+            _viewModel = DataContext as BoltImageGalleryViewModel;
             await _viewModel?.OnLoaded()!;
 
             LoaderHeader.Visibility = Visibility.Collapsed;

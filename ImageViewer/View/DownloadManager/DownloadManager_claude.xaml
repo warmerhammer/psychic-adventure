@@ -5,9 +5,12 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.DownloadManager"
              xmlns:searchBoxWithPlaceHolderControl="clr-namespace:ImageViewer.View.Components.SearchBoxWithPlaceHolderControl"
+             xmlns:imageViewerButton="clr-namespace:ImageViewer.View.Components.ImageViewerButton"
+             xmlns:imageViewerIconButton="clr-namespace:ImageViewer.View.Components.ImageViewerIconButton"
+             xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              mc:Ignorable="d"
-             Background="{StaticResource Gray50ColorBrush}"
-             FontFamily="Segoe UI"
+             Background="{StaticResource BrowserHomePageGradient}"
+             FontFamily="Segue UI"
              TextOptions.TextFormattingMode="Display"
              TextOptions.TextRenderingMode="ClearType">
 
@@ -22,10 +25,9 @@
     <Grid Margin="32">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="130" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="60" />
         </Grid.RowDefinitions>
 
         <!-- Header -->
@@ -43,112 +45,182 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Background="White" BorderThickness="2"
-                Padding="12 0"
-                CornerRadius="16" Margin="24"
-                VerticalAlignment="Center"
-                Height="56" Width="Auto"
-                Style="{StaticResource DownloadManagerSearchBarStyle}">
-            <DockPanel>
-                <searchBoxWithPlaceHolderControl:SearchBoxWithPlaceHolder x:Name="SearchBoxHome"
-                                                                          PlaceholderText="Content URL"
-                                                                          FontSize="16"
-                                                                          Foreground="{StaticResource Gray300ColorBrush}"
-                                                                          Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                          Width="Auto" Height="28"
-                                                                          EnterCommand="{Binding BrowserSearchCommand}" />
-                <Button VerticalAlignment="Center" HorizontalAlignment="Right"
-                        Style="{StaticResource SearchButtonStyle}"
-                        Command="{Binding BrowserSearchCommand}"
-                        CommandParameter="{Binding SearchQuery}"
-                        DockPanel.Dock="Right">
-                    <StaticResource ResourceKey="SearchIconRegular" />
-                </Button>
-            </DockPanel>
-        </Border>
+        <Border Grid.Row="1" Margin="0 16">
+            <DockPanel HorizontalAlignment="Left">
 
-        <!-- QUEUED Table -->
-        <Border Grid.Row="2" Background="{StaticResource Gray50ColorBrush}" CornerRadius="8"
-                BorderBrush="#E0E0E0" BorderThickness="1"
-                ClipToBounds="True"
-                Margin="0 0 0 24">
-            <DockPanel>
-                <!-- Queue Count -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Bottom"
-                            HorizontalAlignment="Right" Margin="4 8">
-                    <StackPanel Orientation="Horizontal" Margin="0 0 4 0" HorizontalAlignment="Right">
-                        <TextBlock Text="{Binding QueuedCount}" FontSize="12" FontWeight="Bold" Foreground="#111111" />
-                        <TextBlock Text=" Queued" FontSize="12" Foreground="#666666" />
-                    </StackPanel>
-                </StackPanel>
-                <!-- Column headers -->
-                <Border DockPanel.Dock="Top" Background="#FAFAFA"
-                        BorderBrush="#E0E0E0" BorderThickness="0,0,0,1"
-                        Padding="20,10">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="36" />
-                            <ColumnDefinition Width="*" MaxWidth="400" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="70" />
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="70" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="1" Padding="16 0" Text="TITLE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="2" Text="CHAPTERS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="3" Text="PAGES" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="4" Padding="8,0" Text="STATUS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="5" Text="PROGRESS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="6" Padding="8 0" Text="SIZE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="7" Padding="8 0" Text="TYPE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="8" Text="ACTIONS" Style="{StaticResource ColHeader}"
-                                   HorizontalAlignment="Right" />
-                    </Grid>
+                <TextBlock DockPanel.Dock="Left"
+                           Text="Select Download Destination:"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource Gray700ColorBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0 0 12 0" />
+
+                <!-- Browse Button -->
+                <Button DockPanel.Dock="Right"
+                        Content="Browse"
+                        VerticalAlignment="Center"
+                        Margin="8 0 0 0"
+                        Padding="14 0"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Cursor="Hand"
+                        Command="{Binding SelectDefaultDirectoryCommand}"
+                        Style="{StaticResource BrowseButtonStyle}" />
+
+                <!-- Path display box -->
+                <Border Background="White"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Height="32"
+                        VerticalAlignment="Center"
+                        Width="400"
+                        Style="{StaticResource DownloadManagerSearchBarStyle}">
+                    <DockPanel Margin="10 0">
+
+                        <!-- Folder icon -->
+                        <wpf:SymbolIcon IconVariant="Regular" Symbol="Folder" Margin="0 0 16 0" />
+
+                        <!-- Path text -->
+                        <TextBlock
+                            Text="{Binding DefaultDownloadDirectory, FallbackValue='No directory selected'}"
+                            FontSize="12"
+                            Foreground="{StaticResource Gray600ColorBrush}"
+                            VerticalAlignment="Center"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="{Binding DefaultDownloadDirectory}" />
+                    </DockPanel>
                 </Border>
 
-                <!-- QUEUED ROWS -->
-                <ListView ItemsSource="{Binding Queued}" BorderThickness="0"
-                          ItemContainerStyle="{StaticResource RowStyle}"
-                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                          ScrollViewer.VerticalScrollBarVisibility="Auto"
-                          ItemTemplate="{StaticResource DownloadManagerItemTemplate}" />
             </DockPanel>
+
         </Border>
 
         <!-- Downloads Table -->
-        <Border Grid.Row="3" Background="{StaticResource Gray50ColorBrush}" CornerRadius="8"
+        <Border Grid.Row="2" Background="{StaticResource Gray50ColorBrush}" CornerRadius="8"
                 BorderBrush="#E0E0E0" BorderThickness="1"
                 ClipToBounds="True">
-            <DockPanel>
-                <!-- COUNTS -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Bottom"
-                            HorizontalAlignment="Right" Margin="4 8">
-                    <StackPanel Orientation="Horizontal" Margin="0 0 12 0">
-                        <TextBlock Text="{Binding ActiveCount}" FontSize="12" FontWeight="Bold" Foreground="#111111" />
-                        <TextBlock Text=" Active" FontSize="12" Foreground="#666666" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin=" 0 0 12 0">
-                        <TextBlock Text="{Binding CompletedCount}" FontSize="12" FontWeight="Bold" Foreground="#111111" />
-                        <TextBlock Text=" Completed " FontSize="12" Foreground="#666666" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0 0 4 0">
-                        <TextBlock Text="{Binding FailedCount}" FontSize="12" FontWeight="Bold" Foreground="#111111" />
-                        <TextBlock Text=" Failed" FontSize="12" Foreground="#666666" />
-                    </StackPanel>
+
+            <Grid>
+
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal">
+                    <!-- TABS -->
+                    <TabControl SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                                ItemsSource="{Binding Tabs}"
+                                ItemContainerStyle="{StaticResource TabItemStyleTemplate}"
+                                Padding="8">
+
+                        <TabControl.Template>
+                            <ControlTemplate TargetType="TabControl">
+                                <Grid>
+                                    <TabPanel x:Name="HeaderPanel"
+                                              Panel.ZIndex="1"
+                                              IsItemsHost="True"
+                                              Background="Transparent" />
+                                </Grid>
+                            </ControlTemplate>
+                        </TabControl.Template>
+
+                        <TabControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+                                    <TextBlock Text="{Binding Title}"
+                                               Foreground="{StaticResource Gray900ColorBrush}"
+                                               FontSize="14"
+                                               Margin="0 0 4 0"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontWeight="Normal"
+                                               FontFamily="Segue UI"
+                                               MaxWidth="150" />
+
+                                    <imageViewerButton:ImageViewerButton
+                                        Visibility="{Binding CloseTabVisible, Converter={StaticResource BoolToVis}}"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Right"
+                                        Margin="8 0 -8 -1"
+                                        ToolTip="Close Tab"
+                                        ButtonSize="6"
+                                        Height="20"
+                                        Width="20"
+                                        CornerRadius="6"
+                                        Background="{StaticResource TransparentColorBrush}"
+                                        ButtonIconData="{StaticResource CloseIconRegularGeometry}"
+                                        ButtonForeground="{StaticResource Gray700ColorBrush}"
+                                        ButtonForegroundHover="{StaticResource Gray900ColorBrush}"
+                                        ButtonBackgroundHover="{StaticResource TransparentColorBrush}"
+                                        HoverCursor="Hand"
+                                        Command="{Binding DataContext.TabCloseCommand, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                        StrokeThickness="2" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </TabControl.ItemTemplate>
+                    </TabControl>
+                    <imageViewerIconButton:IconButton
+                        x:Name="NewTabButton"
+                        ToolTip="New Tab"
+                        FluentSymbolIcon="Add"
+                        FluentIconVariant="Filled"
+                        ButtonSize="12"
+                        HoverCursor="Hand"
+                        CornerRadius="6"
+                        Margin="4 0"
+                        Width="40"
+                        Height="30"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Command="{Binding DataContext.NewTabCommand, RelativeSource={RelativeSource AncestorType=StackPanel}}"
+                        ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                        ButtonForeground="{StaticResource Gray800ColorBrush}"
+                        ButtonForegroundHover="{StaticResource Gray900ColorBrush}"
+                        CommandParameter="{Binding}" />
                 </StackPanel>
+
+                <!-- SEARCH BAR -->
+                <DockPanel Grid.Row="1" HorizontalAlignment="Stretch">
+                    <Button VerticalAlignment="Center" HorizontalAlignment="Right"
+                            ToolTip="Add to Download Manager"
+                            Style="{StaticResource AddButtonStyle}"
+                            Command="{Binding AddToManagerCommand}"
+                            DockPanel.Dock="Right">
+                        <TextBlock Text="Add" />
+                    </Button>
+
+                    <Border Background="White" BorderThickness="1"
+                            Padding="12 0"
+                            CornerRadius="8" Margin="24 28 8 28"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Stretch"
+                            Height="32"
+                            Style="{StaticResource DownloadManagerSearchBarStyle}">
+                        <DockPanel>
+                            <searchBoxWithPlaceHolderControl:SearchBoxWithPlaceHolder x:Name="AddUrlBar"
+                                    DockPanel.Dock="Top"
+                                    PlaceholderText="Enter URL to Download"
+                                    FontSize="14"
+                                    Foreground="{StaticResource Gray300ColorBrush}"
+                                    Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Stretch" Height="24"
+                                    EnterCommand="{Binding AddToManagerCommand}" />
+
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+
                 <!-- Column headers -->
-                <Border DockPanel.Dock="Top" Background="#FAFAFA"
+                <Border Grid.Row="2" DockPanel.Dock="Top" Background="#FAFAFA"
                         BorderBrush="#E0E0E0" BorderThickness="0,0,0,1"
-                        Padding="20,10">
+                        Padding="4 0 12 4">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="36" />
-                            <ColumnDefinition Width="*" MaxWidth="400" />
-                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="400" MaxWidth="400" />
                             <ColumnDefinition Width="70" />
                             <ColumnDefinition Width="120" />
                             <ColumnDefinition Width="*" />
@@ -158,28 +230,28 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Style="{StaticResource ColHeader}" />
                         <TextBlock Grid.Column="1" Padding="16 0" Text="TITLE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="2" Text="CHAPTERS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="3" Text="PAGES" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="4" Padding="8,0" Text="STATUS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="5" Text="PROGRESS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="6" Padding="8 0" Text="SIZE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="7" Padding="8 0" Text="TYPE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="8" Text="ACTIONS" Style="{StaticResource ColHeader}"
-                                   HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="2" Text="PAGES" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="3" Padding="8,0" Text="STATUS" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="4" Text="PROGRESS" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="5" Padding="8 0" Text="SIZE" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="6" Padding="8 0" Text="TYPE" Style="{StaticResource ColHeader}" />
+                        <TextBlock Grid.Column="7" Text="" Style="{StaticResource ColHeader}"
+                                   HorizontalAlignment="Right" Margin="0 0 16 0" />
                     </Grid>
                 </Border>
 
                 <!-- ACTIVE ROWS -->
-                <ListView ItemsSource="{Binding Downloads}" BorderThickness="0"
+                <ListView Grid.Row="3" ItemsSource="{Binding FilteredDownloads}" BorderThickness="0"
+                          x:Name="ImportRowsListView"
                           ItemContainerStyle="{StaticResource RowStyle}"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                           ItemTemplate="{StaticResource DownloadManagerItemTemplate}" />
-            </DockPanel>
+            </Grid>
         </Border>
 
         <!-- Footer -->
-        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,12,4,0" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,4,0" HorizontalAlignment="Right">
             <TextBlock Text="Showing " FontSize="11" Foreground="#BBBBBB" HorizontalAlignment="Right" />
             <TextBlock
                 FontSize="11" Foreground="#BBBBBB" HorizontalAlignment="Right"

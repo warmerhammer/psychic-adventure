@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using FluentIcons.Common;
 using ImageViewer.Commands;
 using ImageViewer.DataModels;
@@ -25,12 +26,18 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         }
     }
 
-    public ObservableCollection<NavMenuItem> MenuItems { get; }
+    public ObservableCollection<NavMenuItem> MenuItems { get; } = [];
 
-    public NavigationSidebarViewModel()
+    public NavigationSidebarViewModel(IMessenger messenger)
     {
+        messenger.Register<NavigateTo>(this,
+            (n, msg) =>
+            {
+                var menuItem = MenuItems.FirstOrDefault(x => x.Title == msg.NavigateName);
+                OnNavigate(this, menuItem ?? _selectedMenuItem);
+            }
+        );
         DisplayName = "Navigation Sidebar";
-        MenuItems = [];
         CloseCommand = new RelayCommand(_ => OnClose());
         OpenCommand = new RelayCommand(_ => OnOpen());
 
@@ -46,28 +53,34 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
             Icon = Symbol.Globe
         };
 
+        var localLibrary = new NavMenuItem()
+        {
+            Title = "Library",
+            Icon = Symbol.Library
+        };
+
         var downloadManager = new NavMenuItem
         {
             Title = "Download Manager",
             Icon = Symbol.ArrowDownload
         };
 
-
         // attach NavCommands
         browserPage.NavigateCommand = new RelayCommand(_ => OnNavigate(this, browserPage));
-        browserPage.IsSelected = true;
-        _selectedMenuItem = browserPage;
-
         downloadManager.NavigateCommand = new RelayCommand(_ => OnNavigate(this, downloadManager));
+        localLibrary.NavigateCommand = new RelayCommand(_ => OnNavigate(this, localLibrary));
+        localLibrary.IsSelected = true;
+        _selectedMenuItem = localLibrary;
 
         // Add to menu
+        MenuItems.Add(localLibrary);
         MenuItems.Add(browserPage);
         MenuItems.Add(downloadManager);
     }
 
-    private void OnNavigate(object sender, NavMenuItem navMenuItem)
+    private void OnNavigate(object sender, NavMenuItem? navMenuItem)
     {
-        if (_selectedMenuItem is null) return;
+        if (navMenuItem is null || _selectedMenuItem == null) return;
         _selectedMenuItem.IsSelected = false;
         navMenuItem.IsSelected = true;
         _selectedMenuItem = navMenuItem;

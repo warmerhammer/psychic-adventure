@@ -20,33 +20,32 @@ public class ImageViewerBook
     public string CoverThumb { get; set; } = "";
 
     /// <summary>Gets or sets the unique identifier for the book</summary>
-    [JsonPropertyName("id")]
-    public int Id { get; set; }
+    public Guid Id { get; } = Guid.NewGuid();
 
     /// <summary>Gets or sets the media identifier for the book</summary>
     [JsonPropertyName("media_id")]
-    public string? MediaId { get; set; }
+    public string? MediaId { get; init; }
 
     /// <summary>
     ///     Gets or sets the titles of the book in different languages
     /// </summary>
     [JsonPropertyName("title")]
-    public Title? Title { get; set; }
+    public Title? Title { get; init; }
 
     /// <summary>
     ///     Gets or sets the collection of images associated with the book
     /// </summary>
     [JsonPropertyName("images")]
-    public Images? Images { get; set; }
+    public Images? Images { get; init; }
 
     /// <summary>Gets or sets the scanlator/translator of the book</summary>
     [JsonPropertyName("scanlator")]
-    public string? Scanlator { get; set; }
+    public string? Scanlator { get; init; }
 
     /// <summary>Gets or sets the date when the book was uploaded</summary>
     [JsonPropertyName("upload_date")]
     [JsonConverter(typeof(UnixTimestampConverter))]
-    public DateTime UploadDate { get; set; }
+    public DateTime UploadDate { get; init; }
 
     /// <summary>
     ///     Gets or sets the list of tags associated with the book

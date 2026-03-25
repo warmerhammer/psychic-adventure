@@ -24,12 +24,16 @@ public partial class WebView : IWebBrowser
 
     private async void WebView_Loaded(object sender, RoutedEventArgs e)
     {
-        if (_wired) return;
-        _wired = true;
-
         try
         {
+            if (_wired) return;
+            _wired = true;
+
             await WebView2.EnsureCoreWebView2Async();
+
+            WebView2.NavigationStarting += (s, e) => (DataContext as WebViewViewModel)?.OnNavigationStarting();
+            WebView2.NavigationCompleted +=
+                (s, e) => (DataContext as WebViewViewModel)?.OnNavigationCompleted(e.IsSuccess);
 
             // Wire Core events once
             WebView2.CoreWebView2.DownloadStarting += OnDownloadStarting;

@@ -57,7 +57,7 @@ public class NhentaiScraperModule(
         var galleryUrls = pageDom.SelectValues(
             "//div[contains(@class,'container')][last()]//div[contains(@class,'gallery')]/a/@href");
 
-        foreach (var galleryUrl in galleryUrls ?? new List<string>())
+        foreach (var galleryUrl in galleryUrls)
             Enqueue(galleryUrl);
     }
 
@@ -91,7 +91,7 @@ public class NhentaiScraperModule(
         }
     }
 
-    private static IEnumerable<string> ParsePageUrls(JsonElement gallery)
+    private static List<string> ParsePageUrls(JsonElement gallery)
     {
         var mediaId = gallery.GetProperty("media_id").GetString();
         var pages = gallery.GetProperty("images").GetProperty("pages");
@@ -228,12 +228,7 @@ public class NhentaiScraperModule(
 
     // ─── Utility ──────────────────────────────────────────────────────────────
 
-    private static string ToTitleCase(string input)
-    {
-        if (string.IsNullOrEmpty(input)) return input;
-        return System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(input.ToLower());
-    }
-
+ 
     // Stub — replace with your host's actual enqueue mechanism
     private void Enqueue(string galleryUrl) => throw new NotImplementedException();
     private void Fail(object error) => throw new NotImplementedException();

@@ -35,7 +35,8 @@
 
         <wpf:SymbolIcon
             Symbol="{Binding SymbolIcon, ElementName=RotatingLoaderWithIconRoot}"
-            IconVariant="Regular" FontSize="25"
+            IconVariant="{Binding SymbolIconVariant, ElementName=RotatingLoaderWithIconRoot}"
+            FontSize="{Binding IconSize, ElementName=RotatingLoaderWithIconRoot}"
             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
             Foreground="{Binding SymbolIconColor, ElementName=RotatingLoaderWithIconRoot}" />
 

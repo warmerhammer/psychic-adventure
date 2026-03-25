@@ -1,13 +1,17 @@
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Channels;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using CommunityToolkit.Mvvm.Messaging;
 using FluentIcons.Common;
 using ImageViewer.Commands;
 using ImageViewer.Data.Enums;
+using ImageViewer.DataModels;
 using ImageViewer.DataModels.Browser;
 using ImageViewer.Repos;
+using Microsoft.Extensions.Logging;
 
 namespace ImageViewer.ViewModels.Workspaces.Browser;
 
@@ -17,7 +21,6 @@ public class ImportPanelViewModel : WorkspaceViewModel
     private string _headerText;
     private string _detailText;
     private bool _showActions;
-    private double _progress;
     private Symbol _selectedSymbol;
     private SolidColorBrush? _iconColor;
     private string _loaderAnimationType = "None";
@@ -25,6 +28,9 @@ public class ImportPanelViewModel : WorkspaceViewModel
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _consumerTask;
     private readonly ImportRepo _importRepo;
+    private readonly ILogger<ImportPanelViewModel> _logger;
+    private readonly IMessenger _messenger;
+    private ImportIntent? _mostRecentlyProcessedIntent;
 
     private readonly IDictionary<Guid, ImportIntent> _byIntentId;
 
@@ -123,13 +129,15 @@ public class ImportPanelViewModel : WorkspaceViewModel
     public ICommand CancelCommand { get; }
     public ICommand ClosePanelCommand { get; }
 
-    public ImportPanelViewModel(ImportRepo importRepo, int? boundedCapacity = null)
+    public ImportPanelViewModel(IMessenger messenger, ImportRepo importRepo, ILogger<ImportPanelViewModel> logger,
+        int? boundedCapacity = null)
     {
+        _messenger = messenger;
+        _logger = logger;
         _importRepo = importRepo;
-        _byIntentId = _importRepo.ByIntentId;
+        _byIntentId = new Dictionary<Guid, ImportIntent>();
         _isVisible = true;
         _headerText = "To add content to your library";
-        _progress = 0;
         _detailText =
             "Navigate to a website and download your favorite manga > ComicGallery will then add it to the Download Manager tool.";
         _selectedSymbol = Symbol.DocumentAdd;
@@ -152,14 +160,14 @@ public class ImportPanelViewModel : WorkspaceViewModel
         _consumerTask = Task.Run(ConsumeLoopAsync);
 
         OpenDownloadFolderCommand = new RelayCommand(_ => OnOpenDownloadFolder());
-        SelectFileCommand = new RelayCommand(_ => OnSelectFileCommand());
+        SelectFileCommand = new RelayCommand(_ => OnNavigateToDownloadManager());
         CancelCommand = new RelayCommand(_ => OnCancelCommand());
         ClosePanelCommand = new RelayCommand(_ => OnClosePanel());
     }
 
     public void AddImportIntent(ImportIntent intent)
     {
-        _importRepo.AddImportIntent(intent);
+        _byIntentId.TryAdd(intent.IntentId, intent);
     }
 
     /// <summary>
@@ -210,6 +218,8 @@ public class ImportPanelViewModel : WorkspaceViewModel
 
                 item.Completion.TrySetResult(result);
             }
+
+            await StopAsync();
         }
         catch (OperationCanceledException)
         {
@@ -222,12 +232,9 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 await Console.Error.WriteLineAsync(
                     $"ImportPanelViewModel.cs > ConsumeLoopAsync() :: Canceled before processing: ${intent.SourceUrl}");
                 intent.Status = ImportStatus.Cancelled;
-                //     remaining.Completion.TrySetResult(new ImportIntent(
-                //         remaining.Intent.IntentId,
-                //         Success: false,
-                //         Message: "Canceled before processing.",
-                //         Exception: null));
             }
+
+            await _cts.CancelAsync();
         }
         catch (Exception ex)
         {
@@ -240,14 +247,9 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 await Console.Error.WriteLineAsync(
                     $"ImportPanelViewModel.cs > ConsumeLoopAsync() :: " +
                     $"Exception was thrown while processing intent ${intent.SourceUrl}. Error message{ex.Message}");
-
-                // remaining.Completion.TrySetResult(new ImportIntent(
-                //     remaining.Intent.Id,
-                //     Success: false,
-                //     Message: "Queue consumer failed.",
-                //     Exception: ex));
             }
 
+            await _cts.CancelAsync();
             throw;
         }
     }
@@ -257,9 +259,14 @@ public class ImportPanelViewModel : WorkspaceViewModel
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
+
             intent.Status = ImportStatus.Importing;
             UpdateImportPanel(intent.Status, intent.FileName ?? "");
-            await InitImport(intent);
+            await AwaitImport(intent, ct);
+
+            ct.ThrowIfCancellationRequested();
+
             if (intent.Status != ImportStatus.IsTorrent)
                 intent.Status = ImportStatus.Imported;
             return intent;
@@ -283,46 +290,55 @@ public class ImportPanelViewModel : WorkspaceViewModel
         return intent;
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        await StopAsync(drain: true).ConfigureAwait(false);
-        _cts.Dispose();
-    }
-
-    private async Task InitImport(ImportIntent intent)
+    private async Task AwaitImport(ImportIntent intent, CancellationToken ct)
     {
         // Wait until the file is stable (size stable + not locked)
         if (string.IsNullOrEmpty(intent.DownloadedFilePath)) return;
         var stable = await WaitForFileReadyAsync(intent.DownloadedFilePath, minStableMs: 700, timeoutMs: 20_000);
         if (!stable)
         {
-            throw new Exception($"Unable to import file ${intent.DownloadedFilePath}");
+            throw new Exception($" Unable to import file ${intent.DownloadedFilePath}");
         }
 
         try
         {
             // if stable
-            var isTorrent = _importRepo.TryImportFile(intent.DownloadedFilePath);
-            if (isTorrent)
-            {
-                intent.Status = ImportStatus.IsTorrent;
-                UpdateImportPanel(intent.Status, intent.DownloadedFilePath);
-            }
+            ct.ThrowIfCancellationRequested();
+            intent.Status = _importRepo.IsTorrent(intent.DownloadedFilePath)
+                ? ImportStatus.IsTorrent
+                : ImportStatus.PendingImport;
+            _mostRecentlyProcessedIntent = intent;
+            await Task.Run(() => { _importRepo.AddImportIntent(intent); }, ct);
+            ct.ThrowIfCancellationRequested();
+            UpdateImportPanel(intent.Status, intent.DownloadedFilePath);
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogError(ex,
+                "ImportPanelViewModel.cs > AwaitImport() :: Operation Cancelled EXCEPTION");
+            intent.Status = ImportStatus.Cancelled;
+            UpdateImportPanel(intent.Status, intent.SourceUrl ?? "");
         }
         catch (Exception ex)
         {
-            await Console.Error.WriteLineAsync("ImportPanelViewModel.cs > InitImport() :: Exception: " + ex.Message);
+            _logger.LogError(ex, "ImportPanelViewModel.cs > AwaitImport() :: Exception: {exceptionMessage}",
+                ex.Message);
         }
     }
 
     private void OnOpenDownloadFolder()
     {
-        //todo
+        if (_mostRecentlyProcessedIntent is null) return;
+        var filePath = _mostRecentlyProcessedIntent.DownloadedFilePath;
+        if (string.IsNullOrEmpty(filePath)) return;
+        var directoryPath = Path.GetDirectoryName(filePath);
+        if (string.IsNullOrEmpty(directoryPath)) return;
+        Process.Start("explorer.exe", directoryPath);
     }
 
-    private void OnSelectFileCommand()
+    private void OnNavigateToDownloadManager()
     {
-        //todo
+        _messenger.Send(new NavigateTo("Download Manager"));
     }
 
     private void OnCancelCommand()
@@ -357,7 +373,8 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 Detail =
                     "Please navigate to the Download Manager page to manage this download.";
                 IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
-                CurrentImportStatus = "AddContentMessage";
+                CurrentImportStatus = "PendingImport";
+                ShowActions = true;
                 break;
             case ImportStatus.PendingImport:
                 if (!IfDocumentAlreadyExists())
@@ -365,11 +382,11 @@ public class ImportPanelViewModel : WorkspaceViewModel
                     SelectedSymbol = Symbol.DocumentArrowUp;
                     Header = "Import pending";
                     Detail =
-                        "Downloading to default folder. The content will be automatically added to your library.";
+                        "Please navigate to the Download Manager page to manage this download.";
+                    ;
                     IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
-                    CurrentImportStatus = "PendingDownload";
+                    CurrentImportStatus = "PendingImport";
                     ShowActions = true;
-                    // LoaderAnimationType = "Fade";
                 }
                 else
                 {
@@ -381,29 +398,6 @@ public class ImportPanelViewModel : WorkspaceViewModel
                     ShowActions = true;
                 }
 
-                break;
-            case ImportStatus.DownloadCompleted:
-                SelectedSymbol = Symbol.ArrowSync;
-                Header = "Download complete";
-                Detail = "Navigate to Download Manager page to view your list of Downloads";
-                IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
-                CurrentImportStatus = "DownloadCompleted";
-                LoaderAnimationType = "Rotate";
-                break;
-            case ImportStatus.Importing:
-                SelectedSymbol = Symbol.ArrowSync;
-                Header = $"Importing file {docTitle}";
-                Detail = "Building manifest and cover thumbnail.";
-                IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
-                CurrentImportStatus = "Importing";
-                LoaderAnimationType = "Rotate";
-                break;
-            case ImportStatus.Imported:
-                SelectedSymbol = Symbol.CheckmarkCircle;
-                Header = $"{docTitle} Ready";
-                Detail = "Click to view in Reader";
-                IconColor = (SolidColorBrush)Application.Current?.Resources["Green500ColorBrush"]!;
-                CurrentImportStatus = "Imported";
                 break;
             case ImportStatus.Failed:
                 SelectedSymbol = Symbol.ErrorCircle;
@@ -421,7 +415,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
         return false;
     }
 
-    private static async Task<bool> WaitForFileReadyAsync(string path, int minStableMs, int timeoutMs)
+    private async Task<bool> WaitForFileReadyAsync(string path, int minStableMs, int timeoutMs)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
@@ -448,17 +442,16 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 lastSize = size;
 
                 // Try open exclusively to ensure download writer released the handle
-                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+                await using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
                 {
-                    //todo
+                    if (stableFor >= minStableMs)
+                        return true;
                 }
-
-                if (stableFor >= minStableMs)
-                    return true;
             }
-            catch
+            catch (Exception e)
             {
-                // still being written/locked
+                _logger.LogError(e,
+                    "ImportPanelViewMode.cs > WaitForFileReadyAsync Exception :: {exceptionMessage}", e.Message);
             }
 
             await Task.Delay(150);

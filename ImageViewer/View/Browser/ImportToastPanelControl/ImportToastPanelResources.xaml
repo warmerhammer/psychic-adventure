@@ -6,8 +6,9 @@
     <Style x:Key="GhostButton" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="2" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Gray500ColorBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -17,7 +18,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Gray100ColorBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource Gray800ColorBrush}" />
                             <!-- gray-100 -->
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -87,24 +88,29 @@
 
     <!-- Link-like cancel button -->
     <Style x:Key="LinkButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource TransparentColorBrush}" />
+        <Setter Property="Background" Value="{StaticResource Gray100ColorBrush}" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="12,4" />
-        <Setter Property="Foreground" Value="{DynamicResource Gray700ColorBrush}" /> <!-- gray-700 -->
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Foreground" Value="{StaticResource Gray700ColorBrush}" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Width" Value="45" />
+        <Setter Property="Height" Value="30" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bdCancel" Background="{TemplateBinding Background}" CornerRadius="8"
                             Padding="{TemplateBinding Padding}">
                         <Grid>
-                            <TextBlock x:Name="TextContent"
-                                       Text="Cancel"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Center" />
-
                             <!-- Fluent icon -->
                             <wpf:SymbolIcon x:Name="IconContent"
+                                            Symbol="DismissCircle"
+                                            FontSize="18"
+                                            Visibility="Visible"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center" />
+
+                            <!-- Fluent icon -->
+                            <wpf:SymbolIcon x:Name="HighlightContent"
                                             Symbol="DismissCircle"
                                             FontSize="18"
                                             Visibility="Collapsed"
@@ -114,11 +120,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource Red400ColorBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource Red700ColorBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource Gray50ColorBrush}" />
-                            <Setter Property="Content" Value="{StaticResource DismissCircleRegular}" />
-                            <Setter TargetName="TextContent" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="IconContent" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="IconContent" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="HighlightContent" Property="Visibility" Value="Visible" />
 
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">

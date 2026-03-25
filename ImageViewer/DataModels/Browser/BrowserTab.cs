@@ -1,11 +1,9 @@
-using ImageViewer.ViewModels;
-using static System.String;
+using ImageViewer.ViewModels.Workspaces;
 
-namespace ImageViewer.DataModels;
+namespace ImageViewer.DataModels.Browser;
 
 public class BrowserTab
 {
-    public int SelectedWorkspaceIndex { get; set; } = 0;
-    public List<WorkspaceViewModel> BrowserWorkspaces { get; } = new List<WorkspaceViewModel>();
-    public bool ShowCloseButton => true; // or logic for >1 tab
+    public int SelectedWorkspaceIndex { get; set; }
+    public List<WorkspaceViewModel> BrowserWorkspaces { get; } = [];
 }

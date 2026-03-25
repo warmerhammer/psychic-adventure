@@ -1,34 +1,41 @@
 ﻿using System.IO;
 using ImageViewer.Data.Enums;
+using ImageViewer.DataModels.Browser;
+using ImageViewer.Repos;
 using ImageViewer.Repos.DataLayer;
 using ImageViewer.Repos.ScrapingEngine;
 
 namespace ImageViewer.Services.ScrapingEngine;
 
-public class ScrapingEngine(ComicsTableRepo comicsTableRepo)
+public class ScrapingEngine(ComicsTableRepo comicsTableRepo, ImportRepo importRepo, GlobalContext global)
 {
-    private readonly GlobalContext _global = new();
     private readonly Queue<string> _queue = new();
+    public event EventHandler<EventArgs>? ImportStatusUpdated;
 
-    public async Task Run(string startUrl, string? username = null, string? password = null)
+    public async Task Run(Guid importIntentGuid, string? username = null, string? password = null)
     {
         try
         {
+            if (!importRepo.ByIntentId.TryGetValue(importIntentGuid, out var intent)) return;
+            if (intent.SourceUrl is null) return;
+
             // 1. Build context objects
             var http = new ScrapingHttpClient();
             var module = new ModuleContext();
+            var startUrl = intent.SourceUrl;
+
 
             // Determine the active domain from the URL
             var host = new Uri(startUrl).Host;
             module.SetActiveDomain(host);
+            var site = SiteModulesResolver.Resolve(startUrl);
 
-            var site = SiteModulesResolver.Resolve(host);
             var scraperModule =
                 site switch
                 {
                     SiteModules.NHentai => new NhentaiScraperModule(
                         module, http,
-                        _global, username ?? "", password ?? "", startUrl
+                        global, username ?? "", password ?? "", startUrl
                     ),
                     SiteModules.Unknown => throw new NotSupportedException("Scraper Module Not Found."),
                     _ => throw new NotSupportedException("Scraper Module Not Found.")
@@ -52,16 +59,21 @@ public class ScrapingEngine(ComicsTableRepo comicsTableRepo)
                 var currentUrl = _queue.Dequeue();
                 Console.WriteLine($"\nProcessing: {currentUrl}");
 
-                await ProcessUrl(currentUrl, scraperModule, http);
+                await ProcessUrl(intent, currentUrl, scraperModule, http);
             }
         }
         catch (Exception e)
         {
             await Console.Error.WriteLineAsync("ScrapingEngine.cs > Run() EXCEPTION: " + e.Message);
+            if (!importRepo.ByIntentId.TryGetValue(importIntentGuid, out var intent)) return;
+            intent.FailureReason = e.Message;
+            intent.Status = ImportStatus.Failed;
+            await importRepo.UpdateImportIntent(intent);
         }
     }
 
-    private async Task ProcessUrl(string currentUrl, ScraperModuleBase module, ScrapingHttpClient http)
+    private async Task ProcessUrl(ImportIntent intent, string currentUrl, ScraperModuleBase module,
+        ScrapingHttpClient http)
     {
         var html = http.Get(currentUrl);
         var dom = Dom.New(html);
@@ -83,24 +95,31 @@ public class ScrapingEngine(ComicsTableRepo comicsTableRepo)
         Console.WriteLine($"  Tags:   {string.Join(", ", book.Tags)}");
 
         // GetPages populates the page list
-
         var pageUrls = module.GetPages().ToList();
         Console.WriteLine($"  Pages:  {pageUrls.Count}");
+        intent.TotalPages = pageUrls.Count;
+        await importRepo.UpdateImportIntent(intent);
+        ImportStatusUpdated?.Invoke(this, EventArgs.Empty);
 
         // Download everything
-        var downloadsPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads"
-        );
         var safeTitle = SanitizeFileName(book.Title?.Pretty ?? "");
-        var outDir = Path.Combine(downloadsPath, safeTitle);
+        var outDir = Path.Combine(global.GetSetting("DefaultDownloadDirectory"), safeTitle);
 
         var downloader = new PageDownloader(http, outDir);
-        downloader.DownloadAll(pageUrls); // throws exception if fails
+        downloader.UpdateImportProgress += (_, args) =>
+        {
+            var fileSize = args.FileSize;
+            intent.PagesReceived++;
+            intent.TotalBytesReceived += fileSize;
+        };
+        await downloader.DownloadAll(pageUrls, intent.PagesReceived); // throws exception if fails
         book.FilePath = outDir;
         await comicsTableRepo.SaveNewComic(book);
 
         Console.WriteLine($"  Saved to: {outDir}");
+        intent.Status = ImportStatus.Imported;
+        await importRepo.UpdateImportIntent(intent);
+        ImportStatusUpdated?.Invoke(this, EventArgs.Empty);
     }
 
     private static string SanitizeFileName(string name)

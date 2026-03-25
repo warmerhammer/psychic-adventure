@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
-namespace ImageViewer.Data;
+namespace ImageViewer.DataModels;
 
 public abstract class ObservableObject : INotifyPropertyChanged
 {
@@ -19,7 +19,7 @@ public abstract class ObservableObject : INotifyPropertyChanged
         return true;
     }
 
-    protected virtual void OnPropertyChanged(string propertyName)
+    protected void OnPropertyChanged(string propertyName)
     {
         VerifyPropertyName(propertyName);
         var handler = PropertyChanged;

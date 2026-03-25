@@ -15,13 +15,15 @@ CREATE TABLE IF NOT EXISTS User
     UserEmail      TEXT
 );
 
--- ========== User Preferences ==========
-CREATE TABLE IF NOT EXISTS UserPreferences
+-- ========== User Settings ==========
+CREATE TABLE IF NOT EXISTS UserSettings
 (
-    UserPreferencesId     TEXT PRIMARY KEY,
-    UserId                TEXT    NOT NULL,
-    ShowImportToastOnLoad INTEGER NOT NULL DEFAULT 1,
-    FOREIGN KEY (UserId) REFERENCES User (UserId) ON DELETE CASCADE
+    UserSettingsId           TEXT PRIMARY KEY,
+    UserId                   TEXT    NOT NULL,
+    ShowImportToastOnLoad    INTEGER NOT NULL DEFAULT 1,
+    DefaultDownloadDirectory TEXT    NOT NULL,
+    FOREIGN KEY (UserId
+        ) REFERENCES User (UserId) ON DELETE CASCADE
 );
 
 -- ========== Comics ==========
@@ -53,7 +55,7 @@ CREATE INDEX IF NOT EXISTS IX_Comics_DisplayTitle
 CREATE TABLE IF NOT EXISTS Pages
 (
     ComicId    TEXT    NOT NULL,
-    PageIndex  INTEGER NOT NULL, -- 0-based
+    PageIndex  INTEGER NOT NULL, 
     SourceKind INTEGER NOT NULL, -- 1=ArchiveEntry, 2=FilePath, 3=PdfPage
     SourceRef  TEXT    NOT NULL, -- ArchiveEntryName OR AbsoluteFilePath OR "pdf:pageIndex"
     Width      INTEGER NULL,
@@ -95,13 +97,14 @@ CREATE TABLE IF NOT EXISTS ReadingState
 CREATE TABLE IF NOT EXISTS ImportIntents
 (
     IntentId             TEXT PRIMARY KEY, -- Guid
-    ComicId              TEXT    NOT NULL, -- reserved at download start
+    ComicId              TEXT    NOT NULL,
     FileName             TEXT    NOT NULL,
     SourceUrl            TEXT    NOT NULL,
     FileType             INTEGER NOT NULL,
-    Status               INTEGER NOT NULL, -- 1=PendingDownload,2=DownloadCompleted,3=Importing,4=Imported,5=Cancelled,6=Failed,7=Rejected
-    BytesReceived        INTEGER NOT NULL,
-    TotalBytesToReceive  INTEGER NOT NULL,
+    Status               INTEGER NOT NULL,
+    PagesReceived        INTEGER NOT NULL DEFAULT 0,
+    TotalPages           INTEGER NOT NULL DEFAULT 0,
+    TotalBytesReceived   INTEGER NOT NULL,
     CreatedAtUtc         TEXT    NOT NULL,
     UpdatedAtUtc         TEXT    NOT NULL,
     TargetOriginalFolder TEXT    NOT NULL, -- ...\Library\{ComicId}\Original\

@@ -1,19 +1,17 @@
 using System.IO;
 using ImageViewer.Data.Database;
 using ImageViewer.Data.Enums;
-using ImageViewer.DataModels;
 using ImageViewer.DataModels.Browser;
-using ImageViewer.Services;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
 
 namespace ImageViewer.Repos;
 
-public class ImportRepo(IDbConnectionFactory factory)
+public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger)
 {
-    public readonly IDictionary<Guid, ImportIntent> ByIntentId =
-        new Dictionary<Guid, ImportIntent>();
+    public readonly Dictionary<Guid, ImportIntent> ByIntentId = new();
 
-    public static bool LooksLikeTorrent(string path)
+    private static bool LooksLikeTorrent(string path)
         => string.Equals(Path.GetExtension(path), ".torrent", StringComparison.OrdinalIgnoreCase);
 
     public async void AddImportIntent(ImportIntent intent)
@@ -24,13 +22,12 @@ public class ImportRepo(IDbConnectionFactory factory)
             intent.FileType = ext switch
             {
                 ".torrent" => FileTypes.Torrent,
-                ".pdf" => FileTypes.PDF,
-                ".zip" => FileTypes.ZIP,
-                ".cbz" => FileTypes.CBZ,
-                _ => FileTypes.UnsupportedFileType
+                ".pdf" => FileTypes.Pdf,
+                ".zip" => FileTypes.Zip,
+                ".cbz" => FileTypes.Cbz,
+                _ => FileTypes.Unknown
             };
 
-            ByIntentId.Add(intent.IntentId, intent);
             await SaveImportIntent(intent);
         }
         catch (Exception e)
@@ -39,25 +36,78 @@ public class ImportRepo(IDbConnectionFactory factory)
         }
     }
 
-    public async Task<List<ImportIntent>> GetAllImports()
+    public async Task<List<ImportIntent>> GetAllImportsByCreatedDate()
+    {
+        var newImports = new List<ImportIntent>();
+        await using var db = await factory.CreateOpenConnectionAsync();
+        await using var cmd = db.CreateCommand();
+
+        cmd.CommandText = "SELECT * FROM ImportIntents ORDER BY CreatedAtUtc DESC";
+
+        try
+        {
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var newIntent = MapRow(reader);
+                if (ByIntentId.ContainsKey(newIntent.IntentId)) continue;
+                ByIntentId.TryAdd(newIntent.IntentId, newIntent);
+                newImports.Add(newIntent);
+            }
+
+            return newImports;
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e,
+                "DownloadManager_claude.xaml.cs > OnWindowClosing() Exception :: {exceptionMessage}",
+                e.Message);
+        }
+
+        return newImports;
+    }
+
+    public async Task UpdateImportIntent(ImportIntent intent)
     {
         await using var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
-        cmd.CommandText = "SELECT * FROM ImportIntents";
+        cmd.CommandText = """
+                          UPDATE ImportIntents 
+                          SET Status =  @Status,
+                              UpdatedAtUtc = @UpdatedAtUtc,
+                              TotalPages = @TotalPages,
+                              PagesReceived = @PagesReceived,
+                              FailureReason = @FailureReason
+                          WHERE IntentId = @IntentId; 
+                          """;
 
-        await using var reader = await cmd.ExecuteReaderAsync();
+        var now = DateTime.UtcNow.ToString("o");
+        cmd.Parameters.AddWithValue("@IntentId", intent.IntentId);
+        cmd.Parameters.AddWithValue("@Status", (int)intent.Status);
+        cmd.Parameters.AddWithValue("@UpdatedAtUtc", now);
+        cmd.Parameters.AddWithValue("@TotalPages", intent.TotalPages);
+        cmd.Parameters.AddWithValue("@PagesReceived", intent.PagesReceived);
+        cmd.Parameters.AddWithValue("@FailureReason", (object?)intent.FailureReason ?? DBNull.Value);
 
-        var importIntents = new List<ImportIntent>();
-        while (await reader.ReadAsync())
+        try
         {
-            importIntents.Add(MapRow(reader));
+            await cmd.ExecuteNonQueryAsync();
         }
+        catch (Exception e)
+        {
+            await Console.Error.WriteLineAsync("ImportRepo.cs > UpdateImportIntent() :: " + e.Message);
+        }
+    }
 
-        foreach (var importIntent in importIntents)
-            ByIntentId.Add(importIntent.IntentId, importIntent);
-
-        return importIntents;
+    public async Task UpdateImportIntentsOnExit()
+    {
+        var activeImports = ByIntentId.Values.Where(ii => ii.Status == ImportStatus.Importing).ToList();
+        foreach (var import in activeImports)
+        {
+            import.Status = ImportStatus.PendingImport;
+            await UpdateImportIntent(import);
+        }
     }
 
     private async Task SaveImportIntent(ImportIntent intent)
@@ -68,11 +118,11 @@ public class ImportRepo(IDbConnectionFactory factory)
         cmd.CommandText = """
                           INSERT INTO ImportIntents (
                               IntentId, ComicId, FileName, SourceUrl, FileType, Status,
-                              BytesReceived, TotalBytesToReceive, CreatedAtUtc, UpdatedAtUtc,
+                              TotalPages, TotalBytesReceived, CreatedAtUtc, UpdatedAtUtc,
                               TargetOriginalFolder, DownloadedFilePath, FailureReason
                           ) VALUES (
                               @IntentId, @ComicId, @FileName, @SourceUrl, @FileType, @Status,
-                                @BytesReceived, @TotalBytesToReceive, @CreatedAtUtc, @UpdatedAtUtc,
+                                @TotalPages, @TotalBytesReceived, @CreatedAtUtc, @UpdatedAtUtc,
                                 @TargetOriginalFolder, @DownloadedFilePath, @FailureReason
                           )
                           """;
@@ -84,8 +134,8 @@ public class ImportRepo(IDbConnectionFactory factory)
         cmd.Parameters.AddWithValue("@SourceUrl", intent.SourceUrl);
         cmd.Parameters.AddWithValue("@FileType", (int)intent.FileType);
         cmd.Parameters.AddWithValue("@Status", (int)intent.Status);
-        cmd.Parameters.AddWithValue("@BytesReceived", intent.BytesReceived);
-        cmd.Parameters.AddWithValue("@TotalBytesToReceive", intent.TotalBytesToReceive);
+        cmd.Parameters.AddWithValue("@TotalPages", intent.TotalPages);
+        cmd.Parameters.AddWithValue("@TotalBytesReceived", intent.TotalBytesReceived);
         cmd.Parameters.AddWithValue("@CreatedAtUtc", now);
         cmd.Parameters.AddWithValue("@UpdatedAtUtc", now);
         cmd.Parameters.AddWithValue("@TargetOriginalFolder", intent.TargetOriginalFolder);
@@ -102,120 +152,29 @@ public class ImportRepo(IDbConnectionFactory factory)
         }
     }
 
-    public bool TryImportFile(string path)
+    public bool IsTorrent(string path)
     {
-        if (LooksLikeTorrent(path))
-        {
-            return true;
-            // var metaData = ReadMetadata(path);
-            // Console.WriteLine(metaData);
-        }
-
-        return false;
+        return (LooksLikeTorrent(path));
     }
 
-    private TorrentMetadata ReadMetadata(string torrentPath)
+    public async Task DeleteImportIntent(ImportIntent intent)
     {
-        if (!LooksLikeTorrent(torrentPath))
-            throw new ArgumentException("Not a .torrent file.", nameof(torrentPath));
+        await using var db = await factory.CreateOpenConnectionAsync();
+        await using var cmd = db.CreateCommand();
 
-        var bytes = File.ReadAllBytes(torrentPath);
+        cmd.CommandText = "DELETE FROM ImportIntents WHERE IntentId = @IntentId;";
+        cmd.Parameters.AddWithValue("@IntentId", intent.IntentId);
 
-        var decoder = new BencodeDecoder(bytes);
-        var root = decoder.ReadValue();
-
-        if (root is not BDict dict)
-            throw new InvalidDataException("Invalid torrent: root is not a dictionary.");
-
-        // Trackers: "announce" (string) and/or "announce-list" (list of list of strings)
-        var trackers = new List<string>();
-
-        if (dict.TryGetString("announce", out var announce) && !string.IsNullOrWhiteSpace(announce))
-            trackers.Add(announce);
-
-        if (dict.TryGetValue("announce-list", out var al) && al is BList tiers)
+        try
         {
-            foreach (var tier in tiers.Values.OfType<BList>())
-            {
-                foreach (var tr in tier.Values.OfType<BString>())
-                {
-                    var s = tr.AsUtf8String();
-                    if (!string.IsNullOrWhiteSpace(s))
-                        trackers.Add(s);
-                }
-            }
+            cmd.ExecuteNonQuery();
+            ByIntentId.Remove(intent.IntentId);
         }
-
-        trackers = trackers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-
-        // created by, creation date
-        dict.TryGetString("created by", out var createdBy);
-
-        DateTimeOffset? creationDate = null;
-        if (dict.TryGetInt64("creation date", out var unixSeconds))
-            creationDate = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).ToUniversalTime();
-
-        // info dictionary is mandatory
-        if (!dict.TryGetValue("info", out var infoVal) || infoVal is not BDict info)
-            throw new InvalidDataException("Invalid torrent: missing 'info' dictionary.");
-
-        info.TryGetString("name", out var name);
-        name ??= Path.GetFileNameWithoutExtension(torrentPath);
-
-        int? pieceLength = null;
-        if (info.TryGetInt64("piece length", out var pl) && pl <= int.MaxValue && pl > 0)
-            pieceLength = (int)pl;
-
-        int? pieceCount = null;
-        if (info.TryGetValue("pieces", out var piecesVal) && piecesVal is BString piecesBytes)
+        catch (Exception ex)
         {
-            // 'pieces' is a concatenation of 20-byte SHA1 hashes; count = len / 20
-            var len = piecesBytes.Bytes.Length;
-            if (len % 20 == 0) pieceCount = len / 20;
+            await Console.Error.WriteLineAsync("ImportRepo.cs > DeleteImportIntent() :: " + ex.Message);
         }
-
-        // Single-file vs multi-file
-        var files = new List<TorrentFileEntry>();
-        long totalBytes = 0;
-
-        if (info.TryGetInt64("length", out var singleLen))
-        {
-            // single-file torrent
-            totalBytes = singleLen;
-            files.Add(new TorrentFileEntry(name!, singleLen));
-        }
-        else if (info.TryGetValue("files", out var filesVal) && filesVal is BList fileList)
-        {
-            foreach (var f in fileList.Values.OfType<BDict>())
-            {
-                if (!f.TryGetInt64("length", out var len)) continue;
-                if (!f.TryGetValue("path", out var pathVal) || pathVal is not BList pathParts) continue;
-
-                var parts = pathParts.Values.OfType<BString>()
-                    .Select(p => p.AsUtf8String())
-                    .Where(s => !string.IsNullOrWhiteSpace(s))
-                    .ToArray();
-
-                var relPath = parts.Length == 0 ? "(unknown)" : string.Join("/", parts);
-
-                totalBytes += len;
-                files.Add(new TorrentFileEntry(relPath, len));
-            }
-        }
-
-        return new TorrentMetadata(
-            DisplayName: name!,
-            IsMetadataOnly: true, // <- the flag your UI can use
-            TotalBytes: totalBytes,
-            Files: files,
-            Trackers: trackers,
-            PieceLength: pieceLength,
-            PieceCount: pieceCount,
-            CreatedBy: string.IsNullOrWhiteSpace(createdBy) ? null : createdBy,
-            CreationDateUtc: creationDate
-        );
     }
-
 
     private static ImportIntent MapRow(SqliteDataReader r) => new()
     {
@@ -225,8 +184,9 @@ public class ImportRepo(IDbConnectionFactory factory)
         SourceUrl = r.GetString(r.GetOrdinal("SourceUrl")),
         FileType = (FileTypes)r.GetInt32(r.GetOrdinal("FileType")),
         Status = (ImportStatus)r.GetInt32(r.GetOrdinal("Status")),
-        BytesReceived = r.GetInt64(r.GetOrdinal("BytesReceived")),
-        TotalBytesToReceive = r.GetInt64(r.GetOrdinal("TotalBytesToReceive")),
+        TotalPages = r.GetInt32(r.GetOrdinal("TotalPages")),
+        PagesReceived = r.GetInt32(r.GetOrdinal("PagesReceived")),
+        TotalBytesReceived = r.GetInt64(r.GetOrdinal("TotalBytesReceived")),
         CreatedAtUtc = DateTime.Parse(r.GetString(r.GetOrdinal("CreatedAtUtc"))),
         UpdatedAtUtc = DateTime.Parse(r.GetString(r.GetOrdinal("UpdatedAtUtc"))),
         TargetOriginalFolder = r.GetString(r.GetOrdinal("TargetOriginalFolder")),

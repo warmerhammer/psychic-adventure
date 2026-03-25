@@ -80,13 +80,13 @@
                             TextTrimming="CharacterEllipsis" />
 
                         <Button
-                            Grid.Column="1"
+                            Grid.Column="1" Grid.Row="0"
                             Style="{StaticResource GhostButton}"
                             Command="{Binding DataContext.ClosePanelCommand, 
                             RelativeSource={RelativeSource AncestorType=UserControl}}"
                             ToolTip="Close"
-                            Margin="8,0,0,0">
-                            <TextBlock Text="✕" FontSize="12" Foreground="{StaticResource Gray600ColorBrush}" />
+                            Margin="8,-20,-4,0">
+                            <TextBlock Text="✕" FontSize="12" />
                         </Button>
                     </Grid>
 
@@ -105,7 +105,8 @@
                 <!-- Actions (ShowActions) -->
 
                 <StackPanel
-                    Grid.Column="2"
+                    Grid.Column="1"
+                    Grid.ColumnSpan="2"
                     Grid.Row="1"
                     Orientation="Horizontal"
                     Margin="0,16,0,0"
@@ -118,7 +119,7 @@
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding CurrentImportStatus}"
-                                                 Value="PendingDownload">
+                                                 Value="PendingImport">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -135,16 +136,18 @@
 
                         <Button Style="{StaticResource BlueActionButton}"
                                 Command="{Binding SelectFileCommand}"
+                                CommandParameter="{Binding}"
                                 Margin="8,0,8,0">
                             <StackPanel Orientation="Horizontal">
-                                <fluent:SymbolIcon Symbol="Library" IconVariant="Regular" FontSize="12"
+                                <fluent:SymbolIcon Symbol="Play" IconVariant="Regular" FontSize="12"
                                                    Margin="0 0 8 0" VerticalAlignment="Center" />
-                                <TextBlock Text="View in library" VerticalAlignment="Center" />
+                                <TextBlock Text="View Download Manager" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
 
                         <Button Style="{StaticResource LinkButton}"
                                 Command="{Binding CancelCommand}"
+                                ToolTip="Delete Import"
                                 Margin="0,0,0,0" />
                     </StackPanel>
 

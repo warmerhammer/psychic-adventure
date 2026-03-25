@@ -7,7 +7,7 @@
              xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              xmlns:searchBox="clr-namespace:ImageViewer.View.Components.SearchBoxWithPlaceHolderControl"
              mc:Ignorable="d"
-             FontFamily="Segoe UI"
+             FontFamily="Segue UI"
              TextOptions.TextFormattingMode="Display"
              TextOptions.TextRenderingMode="ClearType"
              Background="{StaticResource Gray50ColorBrush}">
@@ -32,15 +32,15 @@
             <StackPanel Margin="20" HorizontalAlignment="Center">
                 <TextBlock Text="Personal Browser" FontSize="36" FontWeight="Bold"
                            Foreground="#1A1A1A"
-                           FontFamily="Segoe UI"
+                           FontFamily="Segue UI"
                            TextAlignment="Center" Margin="32 32 32 4" />
                 <TextBlock Text="ComicGallery Web Browser" FontSize="16"
-                           Foreground="{StaticResource Gray600ColorBrush}"
+                           Foreground="{StaticResource Blue500ColorBrush}"
                            TextAlignment="Center" Margin="32 0" />
                 <TextBlock
                     Text="Search sites, bookmark favorites, download content directly to your library."
                     FontSize="16"
-                    Foreground="{StaticResource Gray600ColorBrush}"
+                    Foreground="{StaticResource Blue500ColorBrush}"
                     TextAlignment="Center" Margin="32,0,32,32" />
 
                 <Border Background="White" BorderThickness="2"

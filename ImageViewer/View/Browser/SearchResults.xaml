@@ -8,7 +8,7 @@
              xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              mc:Ignorable="d"
              d:DesignHeight="1000" d:DesignWidth="1000"
-             FontFamily="Segoe UI"
+             FontFamily="Segue UI"
              TextOptions.TextFormattingMode="Display"
              TextOptions.TextRenderingMode="ClearType"
              Background="White">

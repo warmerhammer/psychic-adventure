@@ -72,7 +72,7 @@
                 </ItemsControl>
             </StackPanel>
             <Border Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                    Background="{StaticResource Gray900ColorBrush}" Opacity=".1">
+                    Background="{StaticResource Gray500ColorBrush}" Opacity=".1">
                 <Border.InputBindings>
                     <MouseBinding Gesture="LeftClick" Command="{Binding CloseCommand}" />
                 </Border.InputBindings>

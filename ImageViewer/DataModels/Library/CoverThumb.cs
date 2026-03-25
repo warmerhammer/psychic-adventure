@@ -1,18 +1,16 @@
 using System.Windows.Media;
-using ImageViewer.Data;
-using NHentaiAPI.Models.Books;
 
-namespace ImageViewer.DataModels;
+namespace ImageViewer.DataModels.Library;
 
 public class CoverThumb : ObservableObject
 {
     private bool? _isFavorite;
 
-    public int BookId { get; init; }
+    public Guid BookId { get; init; }
 
     public string? Title { get; init; }
 
-    public int Pages { get; set; }
+    public int? Pages { get; set; }
 
     public ImageSource? Thumbnail { get; init; }
 
@@ -31,4 +29,6 @@ public class CoverThumb : ObservableObject
     public int? NumFavorites { get; set; }
 
     public int? Rating { get; set; }
+
+    public string? DirectoryPath { get; set; }
 }

@@ -44,9 +44,9 @@ public class GoogleSearchRepo
             var res = await _restClient.ExecuteAsync(_request, _ct);
             var deserializer = new JsonNetSerializer();
             var resDeserializer = deserializer.Deserialize<GoogleSearchResponse>(res);
-            if (resDeserializer?.MetaData.Status != "Success")
-                throw new Exception("Google Search API MetaData.Status did not return 'Success'");
-            return resDeserializer;
+            return resDeserializer?.MetaData.Status != "Success"
+                ? throw new Exception("Google Search API MetaData.Status did not return 'Success'")
+                : resDeserializer;
         }
         catch (Exception e)
         {

@@ -64,6 +64,11 @@
           <XamlRuntime>Wpf</XamlRuntime>
           <SubType>Designer</SubType>
         </Page>
+        <Page Update="View\LocalLibrary\BoltImageGallery.xaml">
+          <Generator>MSBuild:Compile</Generator>
+          <XamlRuntime>Wpf</XamlRuntime>
+          <SubType>Designer</SubType>
+        </Page>
     </ItemGroup>
 
     <ItemGroup>
@@ -80,6 +85,8 @@
         <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
         <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0-rc.1.25451.107"/>
         <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0-rc.1.25451.107"/>
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.2" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.2" />
         <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650-prerelease"/>
         <PackageReference Include="NHentaiAPI" Version="1.8.0"/>
         <PackageReference Include="NodaTime.Serialization.JsonNet" Version="3.2.0"/>

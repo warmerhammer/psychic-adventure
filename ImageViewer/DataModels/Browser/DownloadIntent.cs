@@ -70,10 +70,7 @@ public class DownloadIntent : ObservableObject
 
     public string? FileSizeWithBulletChar => string.IsNullOrEmpty(FileSize) ? "" : "• " + FileSize;
 
-    public string? FileSizeText
-    {
-        get => FileSize;
-    }
+    public string? FileSizeText => FileSize;
 
 
     // Optional: store a reference for cancel/retry UI

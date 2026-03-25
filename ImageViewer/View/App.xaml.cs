@@ -1,12 +1,17 @@
 ﻿using System.Windows;
+using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer.Data.Database;
 using ImageViewer.Repos;
 using ImageViewer.Repos.DataLayer;
+using ImageViewer.Services;
 using ImageViewer.Services.ScrapingEngine;
 using ImageViewer.ViewModels.Workspaces;
+using ImageViewer.ViewModels.Workspaces.AiEnhanceViewModel;
 using ImageViewer.ViewModels.Workspaces.Browser;
 using ImageViewer.ViewModels.Workspaces.DownloadManager;
+using ImageViewer.ViewModels.Workspaces.Library;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace ImageViewer.View;
 
@@ -15,7 +20,7 @@ namespace ImageViewer.View;
 /// </summary>
 public partial class App : Application
 {
-    private IServiceProvider? _serviceProvider;
+    public static IServiceProvider? ServiceProvider { get; private set; }
     private string? _connectionString;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -30,24 +35,32 @@ public partial class App : Application
         var serviceCollection = new ServiceCollection();
         ConfigureServices(serviceCollection);
 
-        _serviceProvider = serviceCollection.BuildServiceProvider();
+        ServiceProvider = serviceCollection.BuildServiceProvider();
 
         var mainWindow = new MainWindow
         {
-            DataContext = _serviceProvider.GetRequiredService<MainWindowViewModel>()
+            DataContext = ServiceProvider.GetRequiredService<MainWindowViewModel>()
         };
         mainWindow.Show();
     }
 
     private void ConfigureServices(IServiceCollection services)
     {
+        // logging
+        services.AddLogging(builder => { builder.AddDebug(); });
+
         // Register Services / repos
-        services.AddSingleton<ScrapingEngine>();
-        services.AddSingleton<ComicsTableRepo>();
-        services.AddSingleton<ImportRepo>();
         if (_connectionString is not null)
             services.AddSingleton<IDbConnectionFactory>(
                 new SqliteConnectionFactory(_connectionString));
+        services.AddSingleton<GlobalContext>();
+        services.AddSingleton<UserSettingsRepo>();
+        services.AddSingleton<UserTableRepo>();
+        services.AddSingleton<ComicsTableRepo>();
+        services.AddSingleton<ImportRepo>();
+        services.AddSingleton<GalleryRepo>();
+        services.AddSingleton<ScrapingEngine>();
+        services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
 
         // Register ViewModels
         services.AddTransient<ImportPanelViewModel>();
@@ -55,15 +68,18 @@ public partial class App : Application
         services.AddTransient<MainWindowViewModel>();
         services.AddTransient<DownloadManagerViewModel>();
         services.AddTransient<NavigationSidebarViewModel>();
+        services.AddTransient<BoltImageGalleryViewModel>();
+        services.AddTransient<GalleryViewModel>();
+        services.AddTransient<PageViewViewModel>();
 
         // Register Views
-        services.AddTransient<MainWindow>();
+        services.AddSingleton<MainWindow>();
     }
 
     private void OnExit(object sender, ExitEventArgs e)
     {
         // Dispose of services if needed
-        if (_serviceProvider is IDisposable disposable)
+        if (ServiceProvider is IDisposable disposable)
         {
             disposable.Dispose();
         }

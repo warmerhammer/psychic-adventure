@@ -1,12 +1,14 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:dataModels="clr-namespace:ImageViewer.DataModels"
-                    xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
-                    xmlns:local="clr-namespace:ImageViewer.View">
+                    xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf">
+
+    <CubicEase x:Key="CubicEaseOut" EasingMode="EaseOut" />
+    <CubicEase x:Key="CubicEaseIn" EasingMode="EaseIn" />
 
     <!-- Menu Item -->
     <DataTemplate x:Key="NavMenuItem" DataType="{x:Type dataModels:NavMenuItem}">
-        <Border Padding="16 12" Margin="0 0"
+        <Border Padding="16 12" Margin="0 4"
                 CornerRadius="6"
                 HorizontalAlignment="Stretch"
                 x:Name="NavigationSidebarBorder">
@@ -59,7 +61,7 @@
                                     <Storyboard>
                                         <ColorAnimation
                                             Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                            To="{StaticResource Gray100}"
+                                            To="{StaticResource Gray200}"
                                             Duration="0:0:0.2" />
                                     </Storyboard>
                                 </BeginStoryboard>
@@ -79,15 +81,18 @@
     <!-- Slide In -->
     <Storyboard x:Key="SlideIn">
         <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.X)"
-                         To="0" Duration="0:0:0.1" />
+                         To="0" Duration="0:0:0.1"
+                         EasingFunction="{StaticResource CubicEaseIn}" />
         <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                         To="1" Duration="0:0:0.1" />
+                         To="1" Duration="0:0:0.1"
+                         EasingFunction="{StaticResource CubicEaseIn}" />
     </Storyboard>
 
     <!-- Slide Out -->
     <Storyboard x:Key="SlideOut">
         <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.X)"
-                         To="-20" Duration="0:0:0.2" />
+                         To="-20" Duration="0:0:0.2"
+                         EasingFunction="{StaticResource CubicEaseOut}" />
 
         <!-- Collapse AFTER animation -->
         <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="Visibility">

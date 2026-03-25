@@ -113,12 +113,10 @@ public class DownloadPanelViewModel : WorkspaceViewModel
         var ext = Path.GetExtension(downloadIntent.FileName) ?? string.Empty;
         DownloadIntents.Add(downloadIntent);
 
-        if (!AllowedExtensions.Contains(ext))
-        {
-            downloadIntent.State = CoreWebView2DownloadState.Interrupted;
-            downloadIntent.ErrorMessage = $"Download blocked: {ext} is a potentially unsafe file type.";
-            OnPropertyChanged(nameof(DownloadIntents));
-        }
+        if (AllowedExtensions.Contains(ext)) return;
+        downloadIntent.State = CoreWebView2DownloadState.Interrupted;
+        downloadIntent.ErrorMessage = $"Download blocked: {ext} is a potentially unsafe file type.";
+        OnPropertyChanged(nameof(DownloadIntents));
     }
 
     private void OnBytesReceivedChanged(Guid intentId)

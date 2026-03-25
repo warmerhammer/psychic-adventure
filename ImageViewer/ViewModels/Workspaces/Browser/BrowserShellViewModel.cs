@@ -2,35 +2,37 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Input;
-using ImageViewer.Commands;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer.Data.Enums;
-using ImageViewer.DataModels;
 using ImageViewer.DataModels.Browser;
-using ImageViewer.Interfaces;
-using ImageViewer.View.Browser;
-using Microsoft.Web.WebView2.Core;
+using ImageViewer.View;
+using Microsoft.Extensions.Logging;
+using RelayCommand = ImageViewer.Commands.RelayCommand;
 
 namespace ImageViewer.ViewModels.Workspaces.Browser;
 
 public class BrowserShellViewModel : WorkspaceViewModel
 {
-    // Browser Tabs
-    private readonly Dictionary<int, BrowserTab> _browserTabs;
+    private readonly Dictionary<int, BrowserTab> _browserTabs; // Browser Tabs
+    private readonly IMessenger _messenger;
 
-    // Content within each tab
-    private ObservableCollection<WorkspaceViewModel>? _tabs;
+    private ObservableCollection<WorkspaceViewModel>? _tabs; // _tabs = workspaces (content within each tab)
     private WorkspaceViewModel? _selectedWorkspace;
     private bool _isDownloadPanelVisible;
     private string? _urlInput;
     private int _downloadBadgeCount;
 
+    private DispatcherTimer? _indeterminateTimer;
+
     public ICommand BackCommand { get; }
     public ICommand ForwardCommand { get; }
     public ICommand RefreshCommand { get; }
+
     public ICommand HomeCommand { get; }
     public ICommand DownloadCommand { get; }
     public ICommand NewTabCommand { get; }
-    public ICommand CloseTabCommand { get; }
     public ICommand OnBrowserShellSearchCommand { get; }
 
     public bool IsDownloadBadgeVisible => DownloadBadgeCount > 0;
@@ -76,11 +78,10 @@ public class BrowserShellViewModel : WorkspaceViewModel
         get => _selectedWorkspace;
         set
         {
-            if (_selectedWorkspace != value)
-            {
-                _selectedWorkspace = value;
-                OnPropertyChanged(nameof(SelectedWorkspace));
-            }
+            if (_selectedWorkspace == value) return;
+            _selectedWorkspace = value;
+            UrlInput = _selectedWorkspace?.SearchString;
+            OnPropertyChanged(nameof(SelectedWorkspace));
         }
     }
 
@@ -112,9 +113,53 @@ public class BrowserShellViewModel : WorkspaceViewModel
         }
     }
 
-    public BrowserShellViewModel(ImportPanelViewModel importViewModel)
+    // Bound to ProgressBar
+    private double _loaderProgress;
+
+    public double LoaderProgress
+    {
+        get => _loaderProgress;
+        set
+        {
+            _loaderProgress = value;
+            OnPropertyChanged(nameof(LoaderProgress));
+        }
+    }
+
+    private bool _isLoading;
+
+    public bool IsLoading
+    {
+        get => _isLoading;
+        set
+        {
+            if (_isLoading == value) return;
+            _isLoading = value;
+            OnPropertyChanged(nameof(IsLoading));
+        }
+    }
+
+    // True when WebView2 is loading (no real %)
+    private bool _isIndeterminate;
+
+    public bool IsIndeterminate
+    {
+        get => _isIndeterminate;
+        set
+        {
+            if (_isIndeterminate == value) return;
+            _isIndeterminate = value;
+            OnPropertyChanged(nameof(IsIndeterminate));
+        }
+    }
+
+    public BrowserShellViewModel(ImportPanelViewModel importViewModel, IMessenger messenger)
     {
         DisplayName = "Browser";
+
+        _messenger = messenger;
+        _messenger.Register<BrowserLoadingState>(this,
+            (r, msg) => { Application.Current.Dispatcher.Invoke(() => ApplyLoadingState(msg)); });
         if (Tabs is { Count: > 0 })
             _selectedWorkspace = Tabs[0];
         _browserTabs = new Dictionary<int, BrowserTab>
@@ -130,46 +175,26 @@ public class BrowserShellViewModel : WorkspaceViewModel
         DownloadPanelVm.OnDownloadCompleted += OnDownloadCompleted;
         BackCommand = new RelayCommand(_ => OnBack());
         ForwardCommand = new RelayCommand(_ => OnForward());
-        RefreshCommand = new RelayCommand(async _ => await OnRefresh());
+        RefreshCommand = new AsyncRelayCommand(async _ => await OnRefresh());
         HomeCommand = new RelayCommand(_ => OnHome());
         DownloadCommand = new RelayCommand(_ => OnDownload());
         NewTabCommand = new RelayCommand(_ => OnNewTab());
-        CloseTabCommand = new RelayCommand(id => OnCloseTab((int?)id));
         OnBrowserShellSearchCommand = new RelayCommand(_ => OnBrowserShellSearch());
     }
 
     private void ReplaceCurrentWorkspace(WorkspaceViewModel workspace)
     {
-        // if (workspace is HomePageViewModel)
-        // {
-        //     workspace.SearchQuery = "";
-        //     workspace.SearchString = "";
-        // }
-
         var replaceWorkspaceIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
         Tabs[replaceWorkspaceIndex] = workspace;
         SelectedWorkspace = Tabs[replaceWorkspaceIndex];
-
-        switch (SelectedWorkspace)
-        {
-            case HomePageViewModel:
-                SelectedWorkspace.SearchQuery = "";
-                SelectedWorkspace.SearchString = "";
-                UrlInput = SelectedWorkspace.SearchString;
-                break;
-            case SearchResultsViewModel:
-                UrlInput = SelectedWorkspace.SearchString;
-                break;
-            case WebViewViewModel:
-                UrlInput = SelectedWorkspace.SearchString;
-                break;
-        }
     }
 
     private async Task OnSearch(string? searchString)
     {
         if (string.IsNullOrEmpty(searchString))
             searchString = "";
+        if (searchString == SearchString)
+            return;
 
         var intent = OmniboxClassifier.Classify(searchString);
 
@@ -182,7 +207,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
             case OmniboxIntentKind.Navigate:
                 if (SelectedWorkspace!.SearchString == intent.NavigateUri) break;
                 UrlInput = intent?.NavigateUri ?? "";
-                var webView = new WebViewViewModel(intent?.NavigateUri ?? "");
+                var webView = new WebViewViewModel(intent?.NavigateUri ?? "", _messenger);
                 webView.RegisterDownloadEvent += OnRegisterDownloadEvent;
                 webView.RegisterImportIntent += OnRegisterImportEvent;
                 webView.SourceChangeEvent += OnSourceChange;
@@ -194,7 +219,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
             case OmniboxIntentKind.Search:
                 if (SelectedWorkspace!.SearchString == intent.SearchQuery) break;
                 UrlInput = intent.SearchQuery;
-                var searchView = new SearchResultsViewModel(intent.SearchQuery);
+                var searchView = new SearchResultsViewModel(intent.SearchQuery, _messenger);
                 currTab.BrowserWorkspaces.Add(searchView);
                 currTab.BrowserWorkspaces[newIndex].SearchString = UrlInput ?? "";
                 ImportPanelViewModel.IsVisible = false;
@@ -257,7 +282,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
     private void OnSourceChange(Uri navigationUri)
     {
         if (SelectedWorkspace == null) return;
-        UrlInput = navigationUri.ToString();
+        SelectedWorkspace.SearchString = navigationUri.ToString();
 
         // finally replace displayed Workspace
         ReplaceCurrentWorkspace(SelectedWorkspace);
@@ -271,7 +296,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
                 webVm.Refresh();
                 return;
             case SearchResultsViewModel:
-                var searchView = new SearchResultsViewModel(UrlInput);
+                var searchView = new SearchResultsViewModel(UrlInput, _messenger);
                 var currIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
                 var currTab = _browserTabs[currIndex];
 
@@ -342,11 +367,9 @@ public class BrowserShellViewModel : WorkspaceViewModel
         Tabs.Add(new HomePageViewModel());
         _browserTabs.Add(newIndex, new BrowserTab { BrowserWorkspaces = { Tabs[newIndex] } });
         SelectedWorkspace = Tabs[newIndex];
-    }
-
-    private void OnCloseTab(int? tabId)
-    {
-        /* logic */
+        SelectedWorkspace.SearchQuery = "";
+        SelectedWorkspace.SearchString = "";
+        UrlInput = SelectedWorkspace.SearchString;
     }
 
     private void OnWorkspacesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -358,19 +381,31 @@ public class BrowserShellViewModel : WorkspaceViewModel
                 workspace.BrowserSearch += OnSearch;
             }
 
-        if (e.OldItems != null && e.OldItems.Count != 0)
+        if (e.OldItems == null || e.OldItems.Count == 0) return;
+        {
             foreach (WorkspaceViewModel workspace in e.OldItems)
             {
                 workspace.RequestClose -= OnWorkspaceRequestClose;
                 workspace.BrowserSearch -= OnSearch;
             }
+        }
     }
 
     private void OnWorkspaceRequestClose(object? sender, EventArgs e)
     {
         if (sender is not WorkspaceViewModel ws) return;
         ws.RequestClose -= OnWorkspaceRequestClose; // clean up
+
+        var removeIndex = Tabs.IndexOf(ws);
         Tabs.Remove(ws);
+
+        if (_browserTabs.Count == 1)
+            _browserTabs[0] = new BrowserTab { BrowserWorkspaces = { Tabs[0] } };
+        else
+            _browserTabs.Remove(removeIndex);
+
+        var workspaceIndex = removeIndex < Tabs.Count ? removeIndex : removeIndex - 1;
+        SelectedWorkspace = Tabs[workspaceIndex];
     }
 
     private async void OnBrowserShellSearch()
@@ -384,5 +419,57 @@ public class BrowserShellViewModel : WorkspaceViewModel
             await Console.Error.WriteLineAsync("BrowserShellViewModel.cs > OnBrowserShellSearch() EXCEPTION: " +
                                                ex.Message);
         }
+    }
+
+    private void ApplyLoadingState(BrowserLoadingState state)
+    {
+        if (!state.IsLoading)
+        {
+            // Snap to 100, then hide after brief delay
+            IsIndeterminate = false;
+            LoaderProgress = 100;
+            StopIndeterminateTimer();
+
+            Task.Delay(400).ContinueWith(_ =>
+                App.Current.Dispatcher.Invoke(() =>
+                {
+                    IsLoading = false;
+                    LoaderProgress = 0;
+                }));
+            return;
+        }
+
+        IsLoading = true;
+
+        if (Math.Abs(state.Progress - (-1)) < 2) // indeterminate (WebView2)
+        {
+            IsIndeterminate = false; // we animate manually
+            StartIndeterminateAnimation();
+        }
+        else // real progress (Search)
+        {
+            StopIndeterminateTimer();
+            IsIndeterminate = false;
+            LoaderProgress = state.Progress;
+        }
+    }
+
+    // Simulated asymptotic crawl for WebView2 (same as browser chrome behavior)
+    private void StartIndeterminateAnimation()
+    {
+        LoaderProgress = 5;
+        _indeterminateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        _indeterminateTimer.Tick += (_, _) =>
+        {
+            // Approach 85% asymptotically, never reach it until NavigationCompleted
+            LoaderProgress += (85 - LoaderProgress) * 0.04;
+        };
+        _indeterminateTimer.Start();
+    }
+
+    private void StopIndeterminateTimer()
+    {
+        _indeterminateTimer?.Stop();
+        _indeterminateTimer = null;
     }
 }

@@ -9,17 +9,18 @@
              xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
              xmlns:searchBox="clr-namespace:ImageViewer.View.Components.SearchBoxWithPlaceHolderControl"
              xmlns:progressRing="clr-namespace:ImageViewer.View.Components.ProgressRing"
-             xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             xmlns:imageViewerIconButton="clr-namespace:ImageViewer.View.Components.ImageViewerIconButton"
+             xmlns:imageViewerButton="clr-namespace:ImageViewer.View.Components.ImageViewerButton"
              mc:Ignorable="d"
              WindowChrome.IsHitTestVisibleInChrome="False"
              Padding="0 0 0 0"
              x:Name="BrowserShellRoot"
-             FontFamily="Segoe UI"
+             FontFamily="Segue UI"
              TextOptions.TextFormattingMode="Display"
              BorderBrush="Transparent"
              BorderThickness="0"
              TextOptions.TextRenderingMode="ClearType"
-             Background="{StaticResource Gray50ColorBrush}">
+             Background="Transparent">
     <d:UserControl.DataContext>
         <vm:BrowserShellViewModel />
     </d:UserControl.DataContext>
@@ -59,27 +60,61 @@
 
                         <TabControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding DisplayName}" Foreground="Black"
-                                           FontSize="14"
-                                           TextTrimming="CharacterEllipsis"
-                                           FontWeight="Normal"
-                                           MaxWidth="150" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               Foreground="{StaticResource Gray900ColorBrush}"
+                                               FontSize="14"
+                                               Margin="0 0 4 0"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontWeight="Normal"
+                                               FontFamily="Segue UI"
+                                               MaxWidth="150" />
+
+                                    <imageViewerButton:ImageViewerButton
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Right"
+                                        Margin="8 0 -8 -1"
+                                        ToolTip="Close Tab"
+                                        ButtonSize="6"
+                                        Height="20"
+                                        Width="20"
+                                        Effect="{StaticResource MediumShadow}"
+                                        CornerRadius="6"
+                                        Background="{StaticResource Gray50ColorBrush}"
+                                        ButtonIconData="{StaticResource CloseIconRegularGeometry}"
+                                        ButtonForeground="{StaticResource Gray700ColorBrush}"
+                                        ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
+                                        ButtonBackgroundHover="{StaticResource Gray100ColorBrush}"
+                                        HoverCursor="Hand"
+                                        Command="{Binding CloseCommand}"
+                                        StrokeThickness="2" />
+                                </StackPanel>
                             </DataTemplate>
                         </TabControl.ItemTemplate>
                     </TabControl>
-                    <Button
-                        Style="{StaticResource AddTabButtonStyle}"
-                        MinWidth="30"
+                    <imageViewerIconButton:IconButton
+                        x:Name="NewTabButton"
+                        ToolTip="New Tab"
+                        FluentSymbolIcon="Add"
+                        FluentIconVariant="Filled"
+                        ButtonSize="12"
+                        HoverCursor="Hand"
+                        CornerRadius="6"
+                        Margin="4 0"
+                        Width="40"
+                        Height="30"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
                         Command="{Binding NewTabCommand}"
-                        Margin="12 0">
-                        <fluent:SymbolIcon Symbol="Add" IconVariant="Filled" FontSize="14" Foreground="Black"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Button>
+                        ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                        ButtonForeground="{StaticResource Gray800ColorBrush}"
+                        ButtonForegroundHover="{StaticResource Gray900ColorBrush}"
+                        CommandParameter="{Binding}" />
                 </StackPanel>
             </Border>
 
             <!-- Toolbar -->
-            <Grid Grid.Row="1" Background="Transparent" Panel.ZIndex="1">
+            <Grid Grid.Row="1" Background="White" Panel.ZIndex="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -182,6 +217,74 @@
                             Command="{Binding DownloadCommand}"
                             Style="{StaticResource DownloadButtonStyle}" />
                 </Grid>
+
+                <!-- Loading bar sits flush at the bottom edge of the toolbar -->
+                <ProgressBar Grid.Column="0" Grid.ColumnSpan="6"
+                             x:Name="BrowserProgressBar"
+                             Height="3"
+                             Minimum="0"
+                             Maximum="100"
+                             Value="{Binding LoaderProgress}"
+                             VerticalAlignment="Bottom"
+                             HorizontalAlignment="Stretch"
+                             Margin="0"
+                             Padding="0"
+                             BorderThickness="0"
+                             Background="Transparent">
+
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Setter Property="Foreground" Value="{StaticResource Blue500ColorBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger
+                                    Binding="{Binding LoaderProgress, UpdateSourceTrigger=PropertyChanged}">
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetProperty="Width"
+                                                    Duration="0:0:0.3"
+                                                    EasingFunction="{StaticResource CubicEaseOut}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+
+                    <!-- Smooth animated fill -->
+                    <ProgressBar.Template>
+                        <ControlTemplate TargetType="ProgressBar">
+                            <Grid x:Name="TemplateRoot" Background="Transparent">
+                                <Rectangle x:Name="PART_Track" Fill="Transparent" />
+                                <Border x:Name="PART_Indicator"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource Blue500ColorBrush}"
+                                        CornerRadius="0 2 2 0">
+                                    <Border.Width>
+                                        <MultiBinding Converter="{StaticResource ProgressToWidthConverter}">
+                                            <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" />
+                                            <Binding Path="ActualWidth"
+                                                     RelativeSource="{RelativeSource TemplatedParent}" />
+                                        </MultiBinding>
+                                    </Border.Width>
+                                    <!-- Glow effect on the leading edge -->
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="{StaticResource Blue500}"
+                                                          BlurRadius="4"
+                                                          ShadowDepth="0"
+                                                          Opacity="0.8" />
+                                    </Border.Effect>
+                                </Border>
+                            </Grid>
+                        </ControlTemplate>
+                    </ProgressBar.Template>
+                </ProgressBar>
             </Grid>
 
             <Border Grid.Row="1" Margin="0" Padding="0 4" CornerRadius="0" BorderThickness="0 0 0 1"

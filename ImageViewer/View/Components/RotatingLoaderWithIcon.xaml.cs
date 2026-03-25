@@ -31,6 +31,28 @@ public partial class RotatingLoaderWithIcon : UserControl
     );
 
 
+    public static readonly DependencyProperty SymbolIconVariantProperty = DependencyProperty.Register(
+        nameof(SymbolIconVariant), typeof(IconVariant), typeof(RotatingLoaderWithIcon),
+        new PropertyMetadata(IconVariant.Regular)
+    );
+
+    public IconVariant SymbolIconVariant
+    {
+        get => (IconVariant)GetValue(SymbolIconVariantProperty);
+        set => SetValue(SymbolIconVariantProperty, value);
+    }
+
+    public static readonly DependencyProperty IconSizeProperty = DependencyProperty.Register(
+        nameof(IconSize), typeof(double), typeof(RotatingLoaderWithIcon), new PropertyMetadata(25d)
+    );
+
+    public double IconSize
+    {
+        get => (double)GetValue(FontSizeProperty);
+        set => SetValue(FontSizeProperty, value);
+    }
+
+
     public Symbol SymbolIcon
     {
         get => (Symbol)GetValue(SymbolIconProperty);

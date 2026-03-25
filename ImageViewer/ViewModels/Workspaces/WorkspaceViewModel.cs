@@ -1,10 +1,8 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Windows.Input;
 using ImageViewer.Commands;
-using ImageViewer.Repos;
 
-namespace ImageViewer.ViewModels;
+namespace ImageViewer.ViewModels.Workspaces;
 
 public class WorkspaceViewModel : ViewModelBase
 {

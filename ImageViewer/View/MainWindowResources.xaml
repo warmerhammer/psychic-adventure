@@ -3,21 +3,29 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                    xmlns:vm="clr-namespace:ImageViewer.ViewModels"
                     xmlns:workspaces="clr-namespace:ImageViewer.ViewModels.Workspaces"
                     xmlns:browser="clr-namespace:ImageViewer.ViewModels.Workspaces.Browser"
                     xmlns:imageViewerButton="clr-namespace:ImageViewer.View.Components.ImageViewerButton"
-                    xmlns:vw="clr-namespace:ImageViewer.View"
                     xmlns:browservw="clr-namespace:ImageViewer.View.Browser"
                     xmlns:importpanel="clr-namespace:ImageViewer.View.Browser.ImportToastPanelControl"
                     xmlns:downloadpanel="clr-namespace:ImageViewer.View.Browser.DownloadToastPanelControl"
                     xmlns:downloadPage="clr-namespace:ImageViewer.ViewModels.Workspaces.DownloadManager"
                     xmlns:downloadPageVw="clr-namespace:ImageViewer.View.DownloadManager"
-                    xmlns:diag="clr-namespace:System.Diagnostics;assembly=WindowsBase"
+                    xmlns:library="clr-namespace:ImageViewer.ViewModels.Workspaces.Library"
+                    xmlns:localLibrary="clr-namespace:ImageViewer.View.LocalLibrary"
                     mc:Ignorable="d">
 
-    <DataTemplate DataType="{x:Type workspaces:BoltImageGalleryViewModel}">
-        <vw:BoltImageGallery />
+    <!-- Local Library -->
+    <DataTemplate DataType="{x:Type library:BoltImageGalleryViewModel}">
+        <localLibrary:BoltImageGallery />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type library:GalleryViewModel}">
+        <localLibrary:Gallery />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type library:PageViewViewModel}">
+        <localLibrary:PageView />
     </DataTemplate>
 
     <!-- Browser VMs -->
@@ -45,6 +53,7 @@
         <downloadpanel:DownloadToastPanel />
     </DataTemplate>
 
+    <!-- Download Manager-->
     <DataTemplate DataType="{x:Type downloadPage:DownloadManagerViewModel}">
         <downloadPageVw:DownloadManager_claude />
     </DataTemplate>
@@ -65,7 +74,7 @@
         </ItemsControl>
     </DataTemplate>
 
-    <DataTemplate x:Key="ClosableTabItemTemplate" DataType="{x:Type vm:WorkspaceViewModel}">
+    <DataTemplate x:Key="ClosableTabItemTemplate" DataType="{x:Type workspaces:WorkspaceViewModel}">
         <DockPanel Width="200" Height="Auto">
             <Button Command="{Binding Path=CloseCommand}"
                     DockPanel.Dock="Left"
@@ -134,5 +143,75 @@
         <DoubleAnimation Storyboard.TargetProperty="Opacity"
                          To="1" Duration="0:0:0.2" />
     </Storyboard>
+
+    <!-- Scrollbar -->
+    <Style TargetType="{x:Type ScrollBar}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Blue500ColorBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ScrollBar}">
+                    <Grid x:Name="Bg" SnapsToDevicePixels="True"
+                          Background="Transparent">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="12" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Track x:Name="PART_Track" Grid.Row="1" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Style>
+                                        <Style TargetType="{x:Type Thumb}">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="{x:Type Thumb}">
+                                                        <Border CornerRadius="6"
+                                                                Width="3"
+                                                                Height="100"
+                                                                Background="{StaticResource Gray200ColorBrush}"
+                                                                Margin="2" />
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="{x:Type Thumb}">
+                                                                <Border CornerRadius="6"
+                                                                        Width="5"
+                                                                        Height="100"
+                                                                        Background="{StaticResource Blue500ColorBrush}"
+                                                                        Margin="2" />
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                                <Trigger Property="IsDragging" Value="True">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="{x:Type Thumb}">
+                                                                <Border CornerRadius="6"
+                                                                        Width="5"
+                                                                        Height="100"
+                                                                        Background="{StaticResource Blue500ColorBrush}"
+                                                                        Margin="2" />
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Thumb.Style>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
 </ResourceDictionary>

@@ -33,19 +33,14 @@ public static class SiteModulesResolver
     {
         if (string.IsNullOrWhiteSpace(domain)) return SiteModules.Unknown;
 
+        var uri = new Uri(domain);
+        var host = uri.Host; // "www.example.com"
+
         // Strip www. prefix if present
         var cleaned = domain.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
-            ? domain[4..]
-            : domain;
+            ? host[4..]
+            : host;
 
         return DomainMap.TryGetValue(cleaned, out var site) ? site : SiteModules.Unknown;
-    }
-
-    public static SiteModules ResolveFromUrl(string url)
-    {
-        if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
-            return Resolve(uri.Host);
-
-        return SiteModules.Unknown;
     }
 }

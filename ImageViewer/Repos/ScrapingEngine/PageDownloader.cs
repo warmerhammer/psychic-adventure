@@ -1,6 +1,6 @@
 ﻿using System.IO;
-using System.Net.Http;
 using ImageViewer.Interfaces.ScrapingEngine;
+using ImageViewer.Services.ScrapingEngine;
 
 namespace ImageViewer.Repos.ScrapingEngine;
 
@@ -12,28 +12,20 @@ public class PageDownloader
 {
     private readonly IHttp _http;
     private readonly string _outputDirectory;
+    public EventHandler<(long FileSize, string fileName)>? UpdateImportProgress;
 
-    public PageDownloader(IHttp http, string outputDirectory)
+    public PageDownloader(IHttp http, string outDir)
     {
         _http = http;
-        _outputDirectory = outputDirectory;
-        Directory.CreateDirectory(outputDirectory);
+        _outputDirectory = outDir;
+        Directory.CreateDirectory(_outputDirectory);
     }
 
-    public void DownloadAll(List<string> pageUrls)
+    public async Task DownloadAll(List<string> pageUrls, long startingPage)
     {
-        for (var i = 0; i < pageUrls.Count; i++)
+        for (var i = (int)startingPage; i < pageUrls.Count; i++)
         {
             var url = pageUrls[i];
-
-            // // If the URL is deferred (lazy), resolve it first
-            // if (currentPage.Data.ContainsKey("lazy"))
-            // {
-            //     var html = _http.Get(currentPage.Url);
-            //     var pageDom = Dom.New(html);
-            //     // BeforeDownloadPage equivalent: read data-src from fimg element
-            //     currentPage.Url = pageDom.SelectValue("//img[contains(@id,'fimg')]/@data-src");
-            // }
 
             if (string.IsNullOrEmpty(url))
             {
@@ -44,19 +36,21 @@ public class PageDownloader
             var ext = Path.GetExtension(new Uri(url).AbsolutePath);
             var fileName = Path.Combine(_outputDirectory, $"{i + 1:D4}{ext}");
             Console.WriteLine($"  Downloading page {i + 1}/{pageUrls.Count}: {url}");
-            DownloadFile(url, fileName);
+            var fileSize = await DownloadFile(url, fileName);
+            UpdateImportProgress?.Invoke(this, (fileSize, fileName));
         }
     }
 
-    private async void DownloadFile(string url, string destination)
+    private async Task<long> DownloadFile(string url, string destination)
     {
         try
         {
             var bytes = await ((ImageViewer.Services.ScrapingEngine.ScrapingHttpClient)_http)
                 .DownloadBytes(url).ConfigureAwait(false);
 
-            if (bytes == null) return;
+            if (bytes == null) return 0L;
             await File.WriteAllBytesAsync(destination, bytes);
+            return new FileInfo(destination).Length;
         }
         catch (Exception e)
         {

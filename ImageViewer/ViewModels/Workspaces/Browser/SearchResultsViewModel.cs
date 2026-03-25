@@ -2,38 +2,42 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer.Data.Enums;
-using ImageViewer.DataModels;
 using ImageViewer.DataModels.Browser;
 using ImageViewer.Repos;
-using Wpf.Ui.Input;
+using ImageViewer.View;
+using ImageViewer.View.DownloadManager;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using static System.String;
 using RelayCommand = ImageViewer.Commands.RelayCommand;
+
+#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
 
 namespace ImageViewer.ViewModels.Workspaces.Browser;
 
 public class SearchResultsViewModel : WorkspaceViewModel
 {
-    private readonly DuckDuckGoSearchRepo _duckDuckGoSearchRepo;
-    private readonly GoogleSearchRepo _googleSearchRepo;
-    private string _query;
+    private readonly GoogleSearchRepo _googleSearchRepo = null!;
+    private string _query = null!;
     private bool _isLoaderVisible;
     private SearchTab _activeTab = SearchTab.All;
     private bool _isMoreButtonEnabled = true;
-    private List<OrganicResult> _cacheNextResults = new();
-    private List<GoogleImages> _cacheGoogleImageResults = new();
-    private string _loaderText;
+    private List<OrganicResult> _cacheNextResults = [];
+    private List<GoogleImages> _cacheGoogleImageResults = [];
+    private string _loaderText = null!;
+    private readonly IMessenger _messenger = null!;
+    private readonly ILogger<SearchResultsViewModel> _logger;
 
     public string Query
     {
         get => _query;
         set
         {
-            if (_query != value)
-            {
-                _query = value;
-                OnPropertyChanged(nameof(Query));
-            }
+            if (_query == value) return;
+            _query = value;
+            OnPropertyChanged(nameof(Query));
         }
     }
 
@@ -89,42 +93,31 @@ public class SearchResultsViewModel : WorkspaceViewModel
         }
     }
 
-    public ObservableCollection<SearchResult> AllResults { get; } = new();
-    public ObservableCollection<ImageResult> ImageResults { get; } = new();
-    public ICommand ShowAllTabCommand { get; }
-    public ICommand ShowImagesTabCommand { get; }
-    public ICommand NavigateCommand { get; }
-    public ICommand MoreResultsCommand { get; }
+    public ObservableCollection<SearchResult> AllResults { get; } = [];
+    public ObservableCollection<ImageResult> ImageResults { get; } = [];
+    public ICommand ShowAllTabCommand { get; } = null!;
+    public ICommand ShowImagesTabCommand { get; } = null!;
+    public ICommand MoreResultsCommand { get; } = null!;
 
     public SearchResultsViewModel()
     {
-        DisplayName = "Search results";
-        _query = "";
-        _isLoaderVisible = true;
-        _loaderText = "Loading...";
-
-        _duckDuckGoSearchRepo = new DuckDuckGoSearchRepo();
-        _googleSearchRepo = new GoogleSearchRepo();
-        ShowAllTabCommand = new RelayCommand(OnAllTabClicked);
-        ShowImagesTabCommand = new RelayCommand(OnImageTabClicked);
-        NavigateCommand = new RelayCommand(Navigate);
-        MoreResultsCommand = new AsyncRelayCommand(OnMoreResultsClicked);
     }
 
-    public SearchResultsViewModel(string? query)
+    public SearchResultsViewModel(string? query, IMessenger messenger)
     {
         DisplayName = "Search: " + query;
+
+        _logger = App.ServiceProvider!.GetRequiredService<ILogger<SearchResultsViewModel>>();
+        _messenger = messenger;
         _isLoaderVisible = true;
         _loaderText = "Loading...";
         if (IsNullOrEmpty(query))
             query = "";
         _query = query;
-        _duckDuckGoSearchRepo = new DuckDuckGoSearchRepo();
         _googleSearchRepo = new GoogleSearchRepo();
 
         ShowAllTabCommand = new RelayCommand(OnAllTabClicked);
         ShowImagesTabCommand = new RelayCommand(OnImageTabClicked);
-        NavigateCommand = new RelayCommand(Navigate);
         MoreResultsCommand = new AsyncRelayCommand(OnMoreResultsClicked);
     }
 
@@ -146,38 +139,6 @@ public class SearchResultsViewModel : WorkspaceViewModel
         }
     }
 
-    public async Task ExecuteDuckDuckGoSearch()
-    {
-        if (IsNullOrWhiteSpace(Query))
-            Query = "";
-        var query = Query.Trim();
-
-        try
-        {
-            var serpApiResults = await _duckDuckGoSearchRepo.DuckDuckGoSearch(query, AllResults.Count);
-
-            switch (serpApiResults?.OrganicResults.Count)
-            {
-                case 0:
-                    LoaderText = "No Search Results Found";
-                    IsMoreButtonEnabled = false;
-                    break;
-                case > 0:
-                    IsLoaderVisible = false;
-                    SeedAllResults(serpApiResults?.OrganicResults ?? []);
-                    IsMoreButtonEnabled = true;
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            await Console.Error.WriteLineAsync($"SearchResultsViewModel > ExecuteSearch() :: Error :: {ex.Message}");
-        }
-
-        // store next results for efficient loading
-        await CacheSearchResults();
-    }
-
     public async Task ExecuteGoogleSearch()
     {
         if (IsNullOrWhiteSpace(Query))
@@ -186,10 +147,14 @@ public class SearchResultsViewModel : WorkspaceViewModel
 
         try
         {
-            var googleSearchResults = await _googleSearchRepo.GoogleSearchApi(query ?? "") ??
+            _messenger.Send(new BrowserLoadingState(true, 10, BrowserLoadSource.Search));
+
+            var googleSearchResults = await _googleSearchRepo.GoogleSearchApi(query) ??
                                       throw new Exception("Google Search API returned null");
 
-            switch (googleSearchResults?.OrganicResults.Count)
+            _messenger.Send(new BrowserLoadingState(true, 60, BrowserLoadSource.Search));
+
+            switch (googleSearchResults.OrganicResults.Count)
             {
                 case 0:
                     LoaderText = "No Search Results Found";
@@ -201,8 +166,9 @@ public class SearchResultsViewModel : WorkspaceViewModel
                     break;
             }
 
-            if (googleSearchResults == null) return;
             SeedAllResults(googleSearchResults.OrganicResults);
+
+            _messenger.Send(new BrowserLoadingState(true, 100, BrowserLoadSource.Search));
         }
         catch (Exception ex)
         {
@@ -211,6 +177,7 @@ public class SearchResultsViewModel : WorkspaceViewModel
         }
 
         await CacheSearchResults();
+        _messenger.Send(new BrowserLoadingState(false, 100, BrowserLoadSource.Search));
     }
 
     private async Task CacheSearchResults()
@@ -218,17 +185,17 @@ public class SearchResultsViewModel : WorkspaceViewModel
         // store next results for efficient loading
         try
         {
-            if (AllResults == null || AllResults?.Count == 0) return;
-            var nextResults = await _googleSearchRepo.GoogleSearchApi(Query ?? "", AllResults!.Count + 1) ??
+            if (AllResults.Count == 0) return;
+            var nextResults = await _googleSearchRepo.GoogleSearchApi(Query, AllResults.Count + 1) ??
                               throw new Exception("ExecuteGoogleSearch() :: No Results Found");
 
-            if (nextResults?.OrganicResults is not { Count: > 0 })
+            if (nextResults.OrganicResults is not { Count: > 0 })
             {
                 IsMoreButtonEnabled = false;
                 return;
             }
 
-            _cacheNextResults = nextResults?.OrganicResults ?? [];
+            _cacheNextResults = nextResults.OrganicResults;
         }
         catch (Exception ex)
         {
@@ -247,10 +214,9 @@ public class SearchResultsViewModel : WorkspaceViewModel
 
         try
         {
-            var googleImageResults = await _googleSearchRepo.GoogleImagesApi(query ?? "") ??
+            var googleImageResults = await _googleSearchRepo.GoogleImagesApi(query) ??
                                      throw new Exception("Google Search API returned null");
 
-            if (googleImageResults?.ImageResults == null) return;
             SeedGoogleImageResults(googleImageResults.ImageResults);
         }
         catch (Exception ex)
@@ -267,10 +233,10 @@ public class SearchResultsViewModel : WorkspaceViewModel
         // store next results for efficient loading
         try
         {
-            if (AllResults?.Count == 0) return;
-            var nextGoogleImageResults = await _googleSearchRepo.GoogleImagesApi(Query ?? "", AllResults!.Count + 1) ??
+            if (AllResults.Count == 0) return;
+            var nextGoogleImageResults = await _googleSearchRepo.GoogleImagesApi(Query, AllResults.Count + 1) ??
                                          throw new Exception("ExecuteGoogleSearch() :: No Results Found");
-            if (nextGoogleImageResults?.ImageResults is not { Count: > 0 })
+            if (nextGoogleImageResults.ImageResults is not { Count: > 0 })
             {
                 IsMoreButtonEnabled = false;
                 return;
@@ -287,7 +253,7 @@ public class SearchResultsViewModel : WorkspaceViewModel
         }
     }
 
-    private static string GetSiteNameFromUrl(string url)
+    private string GetSiteNameFromUrl(string url)
     {
         try
         {
@@ -305,9 +271,10 @@ public class SearchResultsViewModel : WorkspaceViewModel
             // Capitalize first letter for display
             return char.ToUpper(name[0]) + name[1..];
         }
-        catch
+        catch (Exception ex)
         {
-            return string.Empty;
+            _logger.LogError(ex, "SearchResultsViewModel.cs > GetSiteNameFromUrl() EXCEPTION");
+            return Empty;
         }
     }
 
@@ -317,20 +284,23 @@ public class SearchResultsViewModel : WorkspaceViewModel
     {
         var resultsSortedByPosition = results.OrderBy(r => r.Position);
 
+        var currentProgress = 60;
         foreach (var result in resultsSortedByPosition)
         {
             var truncatedTitle = GetSiteNameFromUrl(result.Link);
 
             AllResults.Add(new SearchResult
             {
-                Id = result.Position,
                 Title = result.Title,
                 Url = result.Link,
                 Description = result.Snippet,
                 Domain = result.Link,
                 ThumbnailSrc = result.Favicon,
-                TruncatedTitle = truncatedTitle
+                TruncatedTitle = truncatedTitle,
+                NavigateCommand = new RelayCommand(Navigate)
             });
+
+            _messenger.Send(new BrowserLoadingState(false, currentProgress++, BrowserLoadSource.Search));
         }
     }
 
@@ -343,10 +313,10 @@ public class SearchResultsViewModel : WorkspaceViewModel
             ImageResults?.Add(new ImageResult
             {
                 Id = AllResults.Count,
-                Title = result?.Title ?? "",
-                Url = result?.Link ?? "",
-                ImageUrl = result?.Thumbnail ?? "",
-                Source = result?.Source ?? "",
+                Title = result.Title ?? "",
+                Url = result.Link ?? "",
+                ImageUrl = result.Thumbnail ?? "",
+                Source = result.Source ?? "",
                 Width = 400,
                 Height = 300
             });
@@ -412,7 +382,7 @@ public class SearchResultsViewModel : WorkspaceViewModel
                 LoaderText = "No Search Results Found.";
                 IsMoreButtonEnabled = false;
                 return;
-            case SearchTab.Images when _cacheGoogleImageResults?.Count == 0 && ImageResults.Count == 0:
+            case SearchTab.Images when _cacheGoogleImageResults.Count == 0 && ImageResults.Count == 0:
                 LoaderText = "No Image Results Found";
                 IsMoreButtonEnabled = false;
                 return;
@@ -421,13 +391,13 @@ public class SearchResultsViewModel : WorkspaceViewModel
         IsLoaderVisible = false;
         IsMoreButtonEnabled = true;
 
-        if (_cacheGoogleImageResults?.Count > 0 && ActiveTab == SearchTab.Images)
+        if (_cacheGoogleImageResults.Count > 0 && ActiveTab == SearchTab.Images)
         {
             SeedGoogleImageResults(_cacheGoogleImageResults);
             _cacheGoogleImageResults.Clear();
             await CacheGoogleImageResults();
         }
-        else if (_cacheNextResults?.Count > 0 && ActiveTab == SearchTab.All)
+        else if (_cacheNextResults.Count > 0 && ActiveTab == SearchTab.All)
         {
             SeedAllResults(_cacheNextResults);
             _cacheNextResults.Clear();

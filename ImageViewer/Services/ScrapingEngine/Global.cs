@@ -1,4 +1,8 @@
-﻿using ImageViewer.Interfaces.ScrapingEngine;
+﻿using System.IO;
+using System.Runtime.InteropServices.JavaScript;
+using ImageViewer.DataModels.User;
+using ImageViewer.Interfaces.ScrapingEngine;
+using ImageViewer.Repos.DataLayer;
 
 namespace ImageViewer.Services.ScrapingEngine;
 
@@ -8,14 +12,45 @@ namespace ImageViewer.Services.ScrapingEngine;
 
 public class GlobalContext : IGlobal
 {
-    private readonly Dictionary<string, string> _settings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly UserTableRepo _userTableRepo;
+    private readonly UserSettingsRepo _userSettingsRepo;
+    private ImageViewerUser? _user;
     private ICookieCollection? _sharedCookies;
 
-    public string GetSetting(string key) =>
-        _settings.GetValueOrDefault(key, "");
+    public Task Initialization { get; }
 
-    public void SetSetting(string key, string value) =>
-        _settings[key] = value;
+    public GlobalContext(UserTableRepo userRepo, UserSettingsRepo userSettingsRepo)
+    {
+        _userTableRepo = userRepo;
+        _userSettingsRepo = userSettingsRepo;
+        Initialization = GetSettings();
+    }
+
+    private async Task GetSettings()
+    {
+        try
+        {
+            _user = await _userTableRepo.GetUserByEmail("test@test.com");
+            if (_user == null) return;
+            await _userSettingsRepo.GetUserSettingsByUserId(_user.UserId);
+        }
+        catch (Exception e)
+        {
+            await Console.Error.WriteLineAsync("Global.cs > GetSettings() EXCEPTION: " + e.Message);
+        }
+    }
+
+    public string GetSetting(string key) =>
+        _userSettingsRepo.Settings.GetValueOrDefault(key, "");
+
+    public void SetSetting(string key, string value)
+    {
+        if (!_userSettingsRepo.Settings.TryGetValue(key, out var currentValue)) return;
+        if (currentValue == value) return;
+        _userSettingsRepo.Settings[key] = value;
+        _ = _userSettingsRepo.UpdateUserSettingsById();
+    }
+
 
     public void SetCookies(ICookieCollection cookies) =>
         _sharedCookies = cookies;

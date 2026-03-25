@@ -1,4 +1,5 @@
 using System.IO;
+using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer.Data.Enums;
 using ImageViewer.DataModels.Browser;
 using ImageViewer.Interfaces;
@@ -14,6 +15,8 @@ public delegate void SourceChangeEvent(Uri navigateUrl);
 
 public class WebViewViewModel : WorkspaceViewModel
 {
+    private readonly IMessenger _messenger = null!;
+
     private readonly string _downloadFolder =
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads";
 
@@ -44,12 +47,13 @@ public class WebViewViewModel : WorkspaceViewModel
 
     public WebViewViewModel()
     {
-        _navigateUrl = new Uri("https://www.duckduckgo.com");
     }
 
-    public WebViewViewModel(string navigateUrl)
+    public WebViewViewModel(string navigateUrl, IMessenger messenger)
     {
         DisplayName = navigateUrl;
+
+        _messenger = messenger;
         _navigateUrl = Uri.TryCreate(navigateUrl, UriKind.Absolute, out var uri)
             ? uri
             : new Uri("about:blank");
@@ -79,6 +83,17 @@ public class WebViewViewModel : WorkspaceViewModel
         _browser?.Reload();
     }
 
+    public void OnNavigationStarting()
+    {
+        // -1 signals indeterminate to the shell
+        _messenger.Send(new BrowserLoadingState(true, -1, BrowserLoadSource.WebView));
+    }
+
+    public void OnNavigationCompleted(bool isSuccess)
+    {
+        _messenger.Send(new BrowserLoadingState(false, 100, BrowserLoadSource.WebView));
+    }
+
     public void OnHandleDownload(
         object? sender,
         CoreWebView2DownloadStartingEventArgs e)
@@ -90,7 +105,7 @@ public class WebViewViewModel : WorkspaceViewModel
         var ext = Path.GetExtension(fileName);
 
         // Reject early (before touching paths / registering)
-        if (!AllowedExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase))
+        if (!Enumerable.Contains(AllowedExtensions, ext, StringComparer.OrdinalIgnoreCase))
         {
             e.Cancel = true;
             return;
@@ -107,7 +122,7 @@ public class WebViewViewModel : WorkspaceViewModel
 
         RegisterDownloadEvent?.Invoke(downloadIntent); // Send to DownloadPanelViewModel
 
-        var importIntent = GetImportIntent(intentId, sourceUrl, download, sanitizedFileName, targetPath);
+        var importIntent = GetImportIntent(intentId, sourceUrl, sanitizedFileName, targetPath);
         RegisterImportIntent?.Invoke(importIntent);
     }
 
@@ -119,8 +134,7 @@ public class WebViewViewModel : WorkspaceViewModel
         SourceUrl = sourceUrl
     };
 
-    private static ImportIntent GetImportIntent(Guid intentId, string? sourceUrl,
-        CoreWebView2DownloadOperation op, string fileName, string targetPath)
+    private static ImportIntent GetImportIntent(Guid intentId, string? sourceUrl, string fileName, string targetPath)
     {
         var comicId = Guid.NewGuid();
         // construct path
@@ -128,14 +142,6 @@ public class WebViewViewModel : WorkspaceViewModel
         var comicFolder = Path.Combine(basePath, comicId.ToString());
         var targetOriginalFolder = Path.Combine(comicFolder, "Original"); // ...\Library\{ComicId}\Original\
         Directory.CreateDirectory(targetOriginalFolder);
-
-        var totalBytesReceived = 0L;
-        if (op.TotalBytesToReceive is not null)
-        {
-            totalBytesReceived = op.TotalBytesToReceive > long.MaxValue
-                ? long.MaxValue
-                : (long)op.TotalBytesToReceive;
-        }
 
         // Create import intent
         return new ImportIntent
@@ -147,9 +153,8 @@ public class WebViewViewModel : WorkspaceViewModel
             Status = ImportStatus.PendingImport,
             CreatedAtUtc = DateTime.UtcNow,
             UpdatedAtUtc = DateTime.UtcNow,
-            Operation = op,
-            BytesReceived = 0,
-            TotalBytesToReceive = totalBytesReceived,
+            TotalPages = 0,
+            TotalBytesReceived = 0L,
             FileName = fileName,
             DownloadedFilePath = targetPath
         };

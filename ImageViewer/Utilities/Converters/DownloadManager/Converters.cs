@@ -1,10 +1,8 @@
-using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using ImageViewer.Data.Enums;
-using ImageViewer.DataModels.DownloadManager;
 
 namespace ImageViewer.Utilities.Converters.DownloadManager
 {
@@ -12,62 +10,65 @@ namespace ImageViewer.Utilities.Converters.DownloadManager
 
     public class GsStatusToBarBrushConverter : IValueConverter
     {
-        public object Convert(object value, Type t, object p, CultureInfo c)
+        public object Convert(object? value, Type t, object? p, CultureInfo c)
         {
-            return (ImportStatus)value switch
+            return value switch
             {
                 ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Green800ColorBrush"),
+                    "Gray700ColorBrush"),
                 ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Blue800ColorBrush"),
-                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray300ColorBrush"),
+                    "Blue700ColorBrush"),
                 ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Gray100ColorBrush"),
+                    "Gray500ColorBrush"),
+                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray100ColorBrush"),
+                ImportStatus.Rejected => (SolidColorBrush)Application.Current.TryFindResource("Gray100ColorBrush"),
                 _ => (SolidColorBrush)Application.Current.TryFindResource("TransparentColorBrush")
             };
         }
 
-        public object ConvertBack(object v, Type t, object p, CultureInfo c) => Binding.DoNothing;
+        public object ConvertBack(object? v, Type t, object? p, CultureInfo c) => Binding.DoNothing;
     }
 
     public class GsStatusToBadgeBgConverter : IValueConverter
     {
-        public object Convert(object value, Type t, object p, CultureInfo c)
+        public object Convert(object? value, Type t, object? p, CultureInfo c)
         {
-            return (ImportStatus)value switch
+            return value switch
             {
                 ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Green50ColorBrush"),
+                    "TransparentColorBrush"),
                 ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Blue50ColorBrush"),
-                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray300ColorBrush"),
+                    "TransparentColorBrush"),
+                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Red50ColorBrush"),
                 ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Red50ColorBrush"),
+                    "TransparentColorBrush"),
+                ImportStatus.Rejected => (SolidColorBrush)Application.Current.TryFindResource("Red50ColorBrush"),
                 _ => (SolidColorBrush)Application.Current.TryFindResource("TransparentColorBrush")
             };
         }
 
-        public object ConvertBack(object v, Type t, object p, CultureInfo c) => Binding.DoNothing;
+        public object ConvertBack(object? v, Type t, object? p, CultureInfo c) => Binding.DoNothing;
     }
 
     public class GsStatusToBadgeFgConverter : IValueConverter
     {
-        public object Convert(object value, Type t, object p, CultureInfo c)
+        public object Convert(object? value, Type t, object? p, CultureInfo c)
         {
-            return (ImportStatus)value switch
+            return value switch
             {
                 ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Green800ColorBrush"),
+                    "Gray900ColorBrush"),
                 ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Blue800ColorBrush"),
-                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Gray800ColorBrush"),
+                    "Gray600ColorBrush"),
+                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Red800ColorBrush"),
                 ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Red800ColorBrush"),
-                _ => (SolidColorBrush)Application.Current.TryFindResource("Gray900ColorBrush")
+                    "Gray500ColorBrush"),
+                ImportStatus.Rejected => (SolidColorBrush)Application.Current.TryFindResource("Red800ColorBrush"),
+                _ => (SolidColorBrush)Application.Current.TryFindResource("Gray500ColorBrush")
             };
         }
 
-        public object ConvertBack(object v, Type t, object p, CultureInfo c) => Binding.DoNothing;
+        public object ConvertBack(object? v, Type t, object? p, CultureInfo c) => Binding.DoNothing;
     }
 
     // ── Shared ────────────────────────────────────────────────────────────────
@@ -76,10 +77,13 @@ namespace ImageViewer.Utilities.Converters.DownloadManager
     {
         public ImportStatus TargetStatus { get; set; }
 
-        public object Convert(object value, Type t, object p, CultureInfo c)
-            => (ImportStatus)value == TargetStatus ? Visibility.Visible : Visibility.Collapsed;
+        public object Convert(object? value, Type t, object? p, CultureInfo c)
+        {
+            if (value is not ImportStatus status) return Visibility.Collapsed;
+            return status == TargetStatus ? Visibility.Visible : Visibility.Collapsed;
+        }
 
-        public object ConvertBack(object v, Type t, object p, CultureInfo c) => Binding.DoNothing;
+        public object ConvertBack(object? v, Type t, object? p, CultureInfo c) => Binding.DoNothing;
     }
 
     public class ProgressToWidthConverter : IMultiValueConverter

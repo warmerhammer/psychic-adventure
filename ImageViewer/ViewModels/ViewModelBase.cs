@@ -7,12 +7,12 @@ public class ViewModelBase : INotifyPropertyChanged, IDisposable
 {
     private const bool ThrowOnInvalidPropertyName = true;
 
-    private readonly string? _displayName;
+    private string? _displayName;
 
     public string DisplayName
     {
         get => _displayName ?? "";
-        init
+        set
         {
             if (value == _displayName) return;
             _displayName = value;

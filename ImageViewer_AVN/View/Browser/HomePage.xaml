@@ -1,0 +1,99 @@
+<UserControl x:Class="ImageViewer_AVN.View.Browser.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Browser"
+             xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             xmlns:searchBox="clr-namespace:ImageViewer_AVN.View.Components.SearchBoxWithPlaceHolderControl"
+             mc:Ignorable="d"
+             FontFamily="Segue UI"
+             TextOptions.TextFormattingMode="Display"
+             TextOptions.TextRenderingMode="ClearType"
+             Background="{StaticResource Gray50ColorBrush}">
+
+    <d:UserControl.DataContext>
+        <vm:HomePageViewModel />
+    </d:UserControl.DataContext>
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SavePageCard.xaml" />
+                <ResourceDictionary Source="SavedPageCard.xaml" />
+                <ResourceDictionary Source="BrowserResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+
+    </UserControl.Resources>
+
+    <Border CornerRadius="0 0 6 6">
+        <Grid MaxWidth="900" Width="Auto" MinWidth="500">
+            <StackPanel Margin="20" HorizontalAlignment="Center">
+                <TextBlock Text="Personal Browser" FontSize="36" FontWeight="Bold"
+                           Foreground="#1A1A1A"
+                           FontFamily="Segue UI"
+                           TextAlignment="Center" Margin="32 32 32 4" />
+                <TextBlock Text="ComicGallery Web Browser" FontSize="16"
+                           Foreground="{StaticResource Blue500ColorBrush}"
+                           TextAlignment="Center" Margin="32 0" />
+                <TextBlock
+                    Text="Search sites, bookmark favorites, download content directly to your library."
+                    FontSize="16"
+                    Foreground="{StaticResource Blue500ColorBrush}"
+                    TextAlignment="Center" Margin="32,0,32,32" />
+
+                <Border Background="White" BorderThickness="2"
+                        Padding="12 0"
+                        CornerRadius="16" Margin="0,0,0,48"
+                        Height="56" Width="Auto"
+                        Style="{StaticResource HomePageSearchBarStyle}">
+                    <DockPanel>
+                        <searchBox:SearchBoxWithPlaceHolder x:Name="SearchBoxHome"
+                                                            PlaceholderText="Search privately"
+                                                            FontSize="16"
+                                                            Foreground="{StaticResource Gray300ColorBrush}"
+                                                            Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            Width="Auto" Height="28"
+                                                            EnterCommand="{Binding BrowserSearchCommand}" />
+                        <Button VerticalAlignment="Center" HorizontalAlignment="Right"
+                                Style="{StaticResource SearchButtonStyle}"
+                                Command="{Binding BrowserSearchCommand}"
+                                CommandParameter="{Binding SearchQuery}"
+                                DockPanel.Dock="Right">
+                            <StaticResource ResourceKey="SearchIconRegular" />
+                        </Button>
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" Margin="0 0 0 10">
+                    <wpf:FluentIcon Icon="Bookmark" IconSize="Size32" IconVariant="Regular" Margin="5 0"
+                                    VerticalAlignment="Center" />
+                    <TextBlock Text="Saved Pages" FontSize="20" FontWeight="SemiBold"
+                               Foreground="{StaticResource Gray700ColorBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding SavedPages}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplateSelector>
+                            <vm:SavePageCardTemplateSelector
+                                SavedPageTemplate="{StaticResource SavedPageCard}"
+                                SavePageTemplate="{StaticResource SavePageCard}" />
+                        </ItemsControl.ItemTemplateSelector>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style>
+                                <Setter Property="FrameworkElement.Margin" Value="16" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

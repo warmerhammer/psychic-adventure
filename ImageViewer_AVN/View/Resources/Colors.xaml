@@ -1,0 +1,191 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Color x:Key="Slate-900">
+        #1f2636
+    </Color>
+    <Color x:Key="Slate-800">
+        #283146
+    </Color>
+    <Color x:Key="PrimaryHighlight">
+        #fa5970 <!-- rose-400 -->
+    </Color>
+    <Color x:Key="PrimaryHighlightComplement">
+        #FA5970 <!-- rose-400 -->
+    </Color>
+    <Color x:Key="PrimaryUnhighlight">
+        #334155
+    </Color>
+    <!-- Gray Color -->
+    <Color x:Key="Gray50">#f9fafb</Color>
+    <Color x:Key="Gray100">
+        #f3f4f6
+    </Color>
+    <Color x:Key="Gray200">
+        #e5e7eb
+    </Color>
+    <Color x:Key="Gray400">
+        #9ca3af
+    </Color>
+    <Color x:Key="Gray500">
+        #6b7280
+    </Color>
+    <Color x:Key="Gray600">
+        #4b5563
+    </Color>
+    <Color x:Key="Gray700">
+        #374151
+    </Color>
+    <Color x:Key="Gray800">
+        #1f2937
+    </Color>
+    <Color x:Key="Gray900">
+        #111827
+    </Color>
+    <!-- Blue Color -->
+    <Color x:Key="Blue50">
+        #eff6ff
+    </Color>
+    <Color x:Key="Blue100">#dbeafe</Color>
+    <Color x:Key="Blue200">#bfdbfe</Color>
+    <Color x:Key="Blue300">
+        #93c5fd
+    </Color>
+    <Color x:Key="Blue400">
+        #60a5fa
+    </Color>
+    <Color x:Key="Blue500">
+        #3b82f6
+    </Color>
+    <Color x:Key="Blue600">
+        #2563eb
+    </Color>
+    <Color x:Key="Blue700">
+        #1d4ed8
+    </Color>
+    <Color x:Key="Blue800">
+        #1e40af
+    </Color>
+    <!-- Bolt Background-Colors -->
+    <Color x:Key="BoltElementsBgDepth1">
+        #1e1e21
+    </Color>
+    <Color x:Key="bolt-elements-bg-depth-2">
+        #2c2c30
+    </Color>
+    <Color x:Key="bolt-elements-bg-depth-3">
+        #3c3c41
+    </Color>
+
+    <!-- Progressbar Color Brushes -->
+    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#00FFFFFF" /> <!-- Transparent -->
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#00FFFFFF" /> <!-- Transparent -->
+    <SolidColorBrush x:Key="ProgressBarBorderBrush" Color="#FFCBD5E1" />
+    <SolidColorBrush x:Key="ProgressBarIndeterminateBackground" Color="#FFE5E7EB" />
+
+    <SolidColorBrush x:Key="TransparentColorBrush" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="PrimaryHighlightBrush" Color="{StaticResource PrimaryHighlight}" />
+    <SolidColorBrush x:Key="PrimaryUnhighlightBrush" Color="{StaticResource PrimaryUnhighlight}"></SolidColorBrush>
+    <SolidColorBrush x:Key="Bg0" Color="#13192c" />
+    <SolidColorBrush x:Key="Bg1" Color="#161A1F" />
+    <SolidColorBrush x:Key="CardBg" Color="#1B2026" Opacity=".25" />
+    <SolidColorBrush x:Key="CardStroke" Color="#2A313B" Opacity=".5" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#EDEFF2" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#B7C0CC" />
+    <SolidColorBrush x:Key="TextThird" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="BlueAccent" Color="#6EA2FF" />
+    <SolidColorBrush x:Key="TextBoxPlaceholderTextThemeBrush" Color="Red" />
+    <!-- Neutral -->
+    <SolidColorBrush x:Key="Neutral200ColorBrush" Color="#e5e5e5" />
+    <SolidColorBrush x:Key="Neutral700ColorBrush" Color="#404040" />
+    <!-- Gray Color Brush -->
+    <SolidColorBrush x:Key="Gray50ColorBrush" Color="#f9fafb" />
+    <SolidColorBrush x:Key="Gray100ColorBrush" Color="#f3f4f6" />
+    <SolidColorBrush x:Key="Gray200ColorBrush" Color="#e5e7eb" />
+    <SolidColorBrush x:Key="Gray300ColorBrush" Color="#d1d5db" />
+    <SolidColorBrush x:Key="Gray400ColorBrush" Color="#9ca3af" />
+    <SolidColorBrush x:Key="Gray500ColorBrush" Color="#6b7280" />
+    <SolidColorBrush x:Key="Gray600ColorBrush" Color="#4b5563" />
+    <SolidColorBrush x:Key="Gray700ColorBrush" Color="#374151" />
+    <SolidColorBrush x:Key="Gray800ColorBrush" Color="#1f2937" />
+    <SolidColorBrush x:Key="Gray900ColorBrush" Color="#111827" />
+    <!-- Blue Color Brush -->
+    <SolidColorBrush x:Key="Blue50ColorBrush" Color="#eff6ff" />
+    <SolidColorBrush x:Key="Blue100ColorBrush" Color="#dbeafe" />
+    <SolidColorBrush x:Key="Blue200ColorBrush" Color="#bfdbfe" />
+    <SolidColorBrush x:Key="Blue300ColorBrush" Color="#93c5fd" />
+    <SolidColorBrush x:Key="Blue400ColorBrush" Color="#60a5fa" />
+    <SolidColorBrush x:Key="Blue500ColorBrush" Color="#3b82f6" />
+    <SolidColorBrush x:Key="Blue600ColorBrush" Color="#2563eb" />
+    <SolidColorBrush x:Key="Blue700ColorBrush" Color="#1d4ed8" />
+    <SolidColorBrush x:Key="Blue800ColorBrush" Color="#1e40af" />
+    <!-- Red Color Brush -->
+    <SolidColorBrush x:Key="Red50ColorBrush" Color="#fef2f2" />
+    <SolidColorBrush x:Key="Red100ColorBrush" Color="#fee2e2" />
+    <SolidColorBrush x:Key="Red200ColorBrush" Color="#fecaca" />
+    <SolidColorBrush x:Key="Red300ColorBrush" Color="#fca5a5" />
+    <SolidColorBrush x:Key="Red400ColorBrush" Color="#f15b5b" />
+    <SolidColorBrush x:Key="Red500ColorBrush" Color="#ef4444" />
+    <SolidColorBrush x:Key="Red600ColorBrush" Color="#E11D48" />
+    <SolidColorBrush x:Key="Red700ColorBrush" Color="#dc2626" />
+    <SolidColorBrush x:Key="Red800ColorBrush" Color="#991b1b" />
+    <!-- Black Color Brush -->
+    <SolidColorBrush x:Key="BoltBgDepth1ColorBrush">
+        #1e1e21
+    </SolidColorBrush>
+    <!-- Green Color Brush -->
+    <SolidColorBrush x:Key="Green50ColorBrush" Color="#dcfce7" />
+    <SolidColorBrush x:Key="Green300ColorBrush" Color="#86efac" />
+    <SolidColorBrush x:Key="Green400ColorBrush" Color="#4ade80" />
+    <SolidColorBrush x:Key="Green500ColorBrush" Color="#22c55e" />
+    <SolidColorBrush x:Key="Green600ColorBrush" Color="#16a34a" />
+    <SolidColorBrush x:Key="Green700ColorBrush" Color="#15803d" />
+    <SolidColorBrush x:Key="Green800ColorBrush" Color="#166534" />
+    <!-- Gradient Brushes -->
+    <LinearGradientBrush x:Key="LinearGradientBrush1" StartPoint="0.5,0" EndPoint="0.5,1"
+                         Panel.ZIndex="0">
+        <GradientStop Color="#334155"
+                      Offset="0" />
+        <GradientStop Color="Transparent" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="LinearGradientBrush2" StartPoint="0.5,1" EndPoint="0.5,0"
+                         Panel.ZIndex="0">
+        <GradientStop Color="{StaticResource Slate-900}" Offset="0" />
+        <GradientStop Color="#161A1F" Offset=".8" />
+        <GradientStop Color="Transparent" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BgGradient1" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource Gray900}" Offset="0" />   <!-- slate-900 -->
+        <GradientStop Color="{StaticResource Gray800}" Offset="0.5" /> <!-- slate-800 -->
+        <GradientStop Color="{StaticResource Gray900}" Offset="1" />   <!-- slate-900 -->
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="HeaderGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#fa5970" Offset="0" /> <!-- rose-400 -->
+        <GradientStop Color="#F472B6" Offset="1" /> <!-- pink-400 -->
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="HeaderGradient2" StartPoint="0, 0.5" EndPoint="1, 0.5">
+        <GradientStop Color="{StaticResource Gray900}" Offset="0" /> <!-- gray-900 -->
+        <GradientStop Color="{StaticResource Gray700}" Offset="1" /> <!-- gray-400 -->
+    </LinearGradientBrush>
+
+
+    <LinearGradientBrush x:Key="BrowserHomePageGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#f9fafb" /> <!-- gray-50 -->
+        <GradientStop Color="#f3f4f6" /> <!-- gray-100 -->
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="HomePageSavedPagesBlueGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#eff6ff" /> <!-- blue-50 -->
+        <GradientStop Color="#dbeafe" /> <!-- blue-100 -->
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="SearchPageBackgroundGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="White" />
+        <GradientStop Color="WhiteSmoke" />
+    </LinearGradientBrush>
+
+</ResourceDictionary>

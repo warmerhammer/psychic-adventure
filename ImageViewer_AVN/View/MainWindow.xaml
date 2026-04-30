@@ -1,0 +1,204 @@
+﻿<Window x:Class="ImageViewer_AVN.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
+        xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
+        xmlns:local="clr-namespace:ImageViewer_AVN.View"
+        xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces"
+        mc:Ignorable="d"
+        SizeToContent="Manual"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        BorderBrush="Transparent"
+        x:Name="RootWindow"
+        xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+        Title="Image Viewer" MinHeight="150" MinWidth="150" Height="1000" Width="1500">
+
+    <d:Window.DataContext>
+        <vm:MainWindowViewModel />
+    </d:Window.DataContext>
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
+                <ResourceDictionary Source="Components/ImageViewerIconButton/IconButton.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <local:NavigationSidebar HorizontalAlignment="Stretch"
+                                     DataContext="{Binding NavigationSidebarViewModel}"
+                                     WindowChrome.IsHitTestVisibleInChrome="True" x:Key="NavSidebar" />
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome
+            CaptionHeight="0"
+            ResizeBorderThickness="6"
+            GlassFrameThickness="0"
+            UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.CommandBindings>
+        <CommandBinding Command="SystemCommands.CloseWindowCommand"
+                        Executed="Close_Executed"
+                        CanExecute="SysCmd_CanExecute" />
+
+        <CommandBinding Command="SystemCommands.MinimizeWindowCommand"
+                        Executed="Minimize_Executed"
+                        CanExecute="SysCmd_CanExecute" />
+
+        <CommandBinding
+            Command="SystemCommands.MaximizeWindowCommand"
+            Executed="Maximize_Executed"
+            CanExecute="SysCmd_CanExecute" />
+    </Window.CommandBindings>
+
+
+    <Border BorderBrush="{StaticResource Gray500ColorBrush}"
+            BorderThickness="1"
+            CornerRadius="6"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Background="{StaticResource Gray50ColorBrush}">
+
+        <Grid SnapsToDevicePixels="True" x:Name="RootClipHost" HorizontalAlignment="Stretch">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid.Clip>
+                <RectangleGeometry RadiusX="6" RadiusY="6">
+                    <RectangleGeometry.Rect>
+                        <MultiBinding Converter="{StaticResource RectFromSizeConverter}">
+                            <Binding ElementName="RootClipHost" Path="ActualWidth" />
+                            <Binding ElementName="RootClipHost" Path="ActualHeight" />
+                        </MultiBinding>
+                    </RectangleGeometry.Rect>
+                </RectangleGeometry>
+            </Grid.Clip>
+
+            <!-- ============ MAIN TOOLBAR ============ -->
+            <Border Grid.Row="0"
+                    Background="{StaticResource Gray50ColorBrush}"
+                    CornerRadius="6 6 0 0"
+                    BorderThickness="0 0 0 1"
+                    BorderBrush="{StaticResource Gray100ColorBrush}"
+                    Margin="0 0 0 -1"
+                    Height="40"
+                    VerticalAlignment="Stretch"
+                    MouseLeftButtonDown="Toolbar_MouseLeftButtonDown">
+
+                <DockPanel HorizontalAlignment="Stretch" Margin="0" VerticalAlignment="Stretch"
+                           WindowChrome.IsHitTestVisibleInChrome="True">
+
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+
+                        <imageViewerIconButton:IconButton
+                            x:Name="PanelLeftExpandButton"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="Open Navigation Panel"
+                            FluentSymbolIcon="PanelLeftExpand"
+                            FluentIconVariant="Regular"
+                            ButtonSize="18"
+                            Margin="4"
+                            HoverCursor="Hand"
+                            CornerRadius="6"
+                            Command="{Binding Source={StaticResource NavSidebar}, Path=DataContext.OpenCommand}"
+                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Gray800ColorBrush}" />
+
+                        <Border BorderThickness="0 0 1 0" Height="22"
+                                Margin="0 0 4 0"
+                                BorderBrush="{StaticResource Gray300ColorBrush}" />
+
+
+                        <TextBlock Text="{Binding SelectedWorkspace.DisplayName, FallbackValue='Your Library'}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Margin="4 0 4 0"
+                                   Foreground="{StaticResource Gray400ColorBrush}" />
+
+                    </StackPanel>
+
+                    <!-- Main Window Buttons -->
+                    <DockPanel HorizontalAlignment="Right" DockPanel.Dock="Right" LastChildFill="True"
+                               VerticalAlignment="Stretch" Margin="0 0 0 0"
+                               WindowChrome.IsHitTestVisibleInChrome="True">
+
+
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Stretch">
+
+                            <fluent:SymbolIcon Symbol="Navigation" IconVariant="Filled" FontSize="15"
+                                               VerticalAlignment="Center" Margin="16 0 16 0"
+                                               Foreground="{StaticResource Gray600ColorBrush}" />
+
+                            <fluent:SymbolIcon Symbol="Library" IconVariant="Regular" FontSize="15"
+                                               VerticalAlignment="Stretch" Margin="24 0 24 0"
+                                               Foreground="{StaticResource Gray600ColorBrush}" />
+
+                            <Border BorderThickness="0 0 1.5 0" Height="22"
+                                    Margin="0 0 0 0"
+                                    BorderBrush="{StaticResource Gray300ColorBrush}" />
+                        </StackPanel>
+
+                        <imageViewerButton:ImageViewerButton
+                            DockPanel.Dock="Right"
+                            Margin="0 0 0 0"
+                            ButtonSize="10"
+                            Width="50"
+                            ButtonIconData="{StaticResource CloseIconRegularGeometry}"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Gray50ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Red600ColorBrush}"
+                            Command="{x:Static SystemCommands.CloseWindowCommand}"
+                            StrokeThickness="1.5"
+                            CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
+
+                        <imageViewerButton:ImageViewerButton
+                            DockPanel.Dock="Right"
+                            Margin="0 0 0 0"
+                            ButtonSize="10"
+                            Width="50"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
+                            Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                            Style="{StaticResource MaxRestoreButton}"
+                            StrokeThickness="1"
+                            CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
+
+                        <imageViewerButton:ImageViewerButton
+                            DockPanel.Dock="Right"
+                            Margin="0"
+                            ButtonSize="10"
+                            StrokeThickness="2"
+                            Width="50"
+                            ButtonIconData="M0,0 L12,0"
+                            ButtonForeground="{StaticResource Gray600ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
+                            Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                            CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- ========= CONTENT ======== -->
+            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}" />
+
+
+            <!-- =========== NAV BAR =========== -->
+            <ContentPresenter Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
+                              Content="{StaticResource NavSidebar}" />
+        </Grid>
+    </Border>
+</Window>

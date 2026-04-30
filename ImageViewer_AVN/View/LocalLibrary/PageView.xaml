@@ -1,0 +1,574 @@
+﻿<UserControl x:Class="ImageViewer_AVN.View.LocalLibrary.PageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Library"
+             xmlns:local="clr-namespace:ImageViewer_AVN.View.LocalLibrary"
+             xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             mc:Ignorable="d"
+             d:DesignHeight="300" d:DesignWidth="300">
+
+    <d:UserControl.DataContext>
+        <vm:PageViewViewModel />
+    </d:UserControl.DataContext>
+
+    <UserControl.Resources>
+        <ResourceDictionary Source="PageViewResources.xaml" />
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource BrowserHomePageGradient}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />  <!-- Top chrome bar -->
+            <RowDefinition Height="*" />     <!-- Page viewing area -->
+            <RowDefinition Height="Auto" />  <!-- Bottom nav bar -->
+        </Grid.RowDefinitions>
+
+        <!-- ═══════════════════════════════════════════
+             ROW 0 — TOP CHROME BAR
+             ═══════════════════════════════════════════ -->
+        <Border Grid.Row="0"
+                Background="White"
+                BorderBrush="{StaticResource Gray200ColorBrush}"
+                BorderThickness="0 0 0 1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.06" Color="Black" />
+            </Border.Effect>
+
+            <DockPanel Margin="20 0" Height="52" x:Name="TopBar">
+
+                <!-- Back to Gallery button -->
+                <Button DockPanel.Dock="Left"
+                        Command="{Binding NavigateBackCommand}"
+                        VerticalAlignment="Center"
+                        Margin="0 0 16 0"
+                        Cursor="Hand">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="White" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}"
+                                                BorderBrush="{StaticResource Gray200ColorBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="12 6">
+                                            <StackPanel Orientation="Horizontal"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="←"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource Blue600ColorBrush}"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0 0 7 0" />
+                                                <TextBlock Text="Gallery"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource Blue600ColorBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{StaticResource Blue50ColorBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{StaticResource Blue100ColorBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <!-- Separator -->
+                <Border DockPanel.Dock="Left"
+                        Width="1"
+                        Background="{StaticResource Gray200ColorBrush}"
+                        Margin="0 12 16 12" />
+
+                <!-- Comic title + page breadcrumb -->
+                <StackPanel DockPanel.Dock="Left"
+                            Orientation="Vertical"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ComicTitle, Mode=OneWay}"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource Gray800ColorBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               MaxWidth="480" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Page "
+                                   FontSize="11"
+                                   Foreground="{StaticResource Gray400ColorBrush}" />
+                        <TextBlock Text="{Binding CurrentPageNumber, Mode=OneWay}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Blue600ColorBrush}" />
+                        <TextBlock Text=" of "
+                                   FontSize="11"
+                                   Foreground="{StaticResource Gray400ColorBrush}" />
+                        <TextBlock Text="{Binding TotalPages, Mode=OneWay}"
+                                   FontSize="11"
+                                   Foreground="{StaticResource Gray400ColorBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Right-side icon buttons -->
+                <StackPanel DockPanel.Dock="Right"
+                            HorizontalAlignment="Right"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="0 0 0 0">
+
+                    <Button Command="{Binding OpenAiEnhanceWindow}"
+                            Cursor="Hand" Margin="0 0 6 0"
+                            Style="{StaticResource AiButtonStyle}" />
+
+                    <!-- Favourite toggle -->
+                    <Button Command="{Binding ToggleFavoriteCommand}"
+                            ToolTip="Favourite"
+                            Margin="0 0 6 0"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="White" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Width="34" Height="34"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{StaticResource Gray200ColorBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                <wpf:FluentIcon Icon="Heart"
+                                                                IconSize="Size20"
+                                                                IconVariant="Regular"
+                                                                Foreground="{StaticResource Gray400ColorBrush}"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background"
+                                                            Value="{StaticResource Red50ColorBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                        <Setter Property="Background"
+                                                Value="{StaticResource Red50ColorBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <!-- Zoom / fit toggle -->
+                    <Button Command="{Binding ToggleZoomCommand}"
+                            ToolTip="Toggle Zoom"
+                            Margin="0 0 6 0"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="White" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Width="34" Height="34"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{StaticResource Gray200ColorBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                <wpf:FluentIcon Icon="ZoomIn"
+                                                                IconSize="Size20"
+                                                                IconVariant="Regular"
+                                                                Foreground="{StaticResource Gray500ColorBrush}"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background"
+                                                            Value="{StaticResource Blue50ColorBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <!-- Overflow / settings -->
+                    <Button Command="{Binding OpenSettingsCommand}"
+                            ToolTip="Reader Settings"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="White" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Width="34" Height="34"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{StaticResource Gray200ColorBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                <wpf:FluentIcon Icon="MoreHorizontal"
+                                                                IconSize="Size20"
+                                                                IconVariant="Regular"
+                                                                Foreground="{StaticResource Gray500ColorBrush}"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background"
+                                                            Value="{StaticResource Gray50ColorBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                </StackPanel>
+
+            </DockPanel>
+        </Border>
+
+
+        <!-- ═══════════════════════════════════════════
+             ROW 1 — PAGE VIEWING AREA
+             ═══════════════════════════════════════════ -->
+        <Grid Grid.Row="1">
+
+            <!-- Page image — centered, scrollable if zoomed -->
+            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto"
+                          Background="{StaticResource BrowserHomePageGradient}"
+                          PanningMode="Both">
+                <Grid>
+                    <!-- Actual page image -->
+                    <Border Margin="0 2 0 2"
+                            CornerRadius="6"
+                            BorderBrush="{StaticResource Gray200ColorBrush}"
+                            BorderThickness="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.1" Color="Black" />
+                        </Border.Effect>
+                        <Border ClipToBounds="True" CornerRadius="6">
+                            <Image Source="{Binding CurrentPageImage, Mode=OneWay}"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Top"
+                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image.Style>
+                                    <Style TargetType="Image">
+                                        <Setter Property="MaxHeight" Value="{Binding FitHeight}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsZoomed}" Value="True">
+                                                <Setter Property="MaxHeight" Value="3000" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Style>
+                            </Image>
+                        </Border>
+                    </Border>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- Left arrow — Previous page -->
+            <Button HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Margin="16 0"
+                    Command="{Binding PreviousPageCommand}"
+                    ToolTip="Previous Page"
+                    Cursor="Hand">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="White" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Width="42" Height="42"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{StaticResource Gray200ColorBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="21">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="10" ShadowDepth="2"
+                                                              Opacity="0.1" Color="Black" />
+                                        </Border.Effect>
+                                        <TextBlock Text="‹"
+                                                   FontSize="22"
+                                                   FontWeight="Light"
+                                                   Foreground="{StaticResource Gray600ColorBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0 -6 2 0" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource Blue50ColorBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource Blue100ColorBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanGoPrevious}" Value="False">
+                                <Setter Property="Visibility" Value="Hidden" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+
+            <!-- Right arrow — Next page -->
+            <Button HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Margin="16 0"
+                    Command="{Binding NextPageCommand}"
+                    ToolTip="Next Page"
+                    Cursor="Hand">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="White" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Width="42" Height="42"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{StaticResource Gray200ColorBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="21">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="10" ShadowDepth="2"
+                                                              Opacity="0.1" Color="Black" />
+                                        </Border.Effect>
+                                        <TextBlock Text="›"
+                                                   FontSize="22"
+                                                   FontWeight="Light"
+                                                   Foreground="{StaticResource Gray600ColorBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   Margin="2 -6 0 0" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource Blue50ColorBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource Blue100ColorBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanGoNext}" Value="False">
+                                <Setter Property="Visibility" Value="Hidden" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+
+        </Grid>
+
+
+        <!-- ═══════════════════════════════════════════
+             ROW 2 — BOTTOM NAV BAR
+             ═══════════════════════════════════════════ -->
+        <Border Grid.Row="2"
+                Background="White"
+                BorderBrush="{StaticResource Gray200ColorBrush}"
+                BorderThickness="0 1 0 0">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="8" ShadowDepth="-1" Opacity="0.05" Color="Black" />
+            </Border.Effect>
+
+            <DockPanel Height="56" Margin="24 0" x:Name="BottomBar">
+
+                <!-- Previous button -->
+                <Button DockPanel.Dock="Left"
+                        Command="{Binding PreviousPageCommand}"
+                        VerticalAlignment="Center"
+                        Cursor="Hand">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="White" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}"
+                                                BorderBrush="{StaticResource Gray200ColorBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="9"
+                                                Padding="16 7">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="4" ShadowDepth="1"
+                                                                  Opacity="0.06" Color="Black" />
+                                            </Border.Effect>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="‹"
+                                                           FontSize="14"
+                                                           Foreground="{StaticResource Gray500ColorBrush}"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0 0 6 0" />
+                                                <TextBlock Text="Previous"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource Gray600ColorBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{StaticResource Gray50ColorBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{StaticResource Gray100ColorBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CanGoPrevious}" Value="False">
+                                    <Setter Property="Opacity" Value="0.35" />
+                                    <Setter Property="IsEnabled" Value="False" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <!-- Next button -->
+                <Button DockPanel.Dock="Right"
+                        Command="{Binding NextPageCommand}"
+                        VerticalAlignment="Center"
+                        Cursor="Hand">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="{StaticResource Blue600ColorBrush}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}"
+                                                CornerRadius="9"
+                                                Padding="16 7">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="6" ShadowDepth="1"
+                                                                  Opacity="0.25" Color="#2563eb" />
+                                            </Border.Effect>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="Next"
+                                                           FontSize="12"
+                                                           FontWeight="Bold"
+                                                           Foreground="White"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="›"
+                                                           FontSize="14"
+                                                           Foreground="White"
+                                                           VerticalAlignment="Center"
+                                                           Margin="6 0 0 0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{StaticResource Blue700ColorBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{StaticResource Blue800ColorBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CanGoNext}" Value="False">
+                                    <Setter Property="Opacity" Value="0.35" />
+                                    <Setter Property="IsEnabled" Value="False" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <!-- Centre — page counter pill + progress bar -->
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Orientation="Vertical">
+
+                    <!-- Page counter pill -->
+                    <Border Background="{StaticResource Blue50ColorBrush}"
+                            BorderBrush="{StaticResource Blue200ColorBrush}"
+                            BorderThickness="1"
+                            CornerRadius="20"
+                            Padding="18 5"
+                            HorizontalAlignment="Center"
+                            Margin="0 0 0 6">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding CurrentPageNumber, Mode=OneWay}"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource Blue700ColorBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text=" / "
+                                       FontSize="13"
+                                       Foreground="{StaticResource Blue400ColorBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotalPages, Mode=OneWay}"
+                                       FontSize="13"
+                                       Foreground="{StaticResource Blue400ColorBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Progress bar -->
+                    <Border Height="3"
+                            Width="160"
+                            Background="{StaticResource Gray200ColorBrush}"
+                            CornerRadius="2"
+                            HorizontalAlignment="Center">
+                        <Border HorizontalAlignment="Left"
+                                Height="3"
+                                CornerRadius="2"
+                                Background="{StaticResource Blue500ColorBrush}"
+                                Width="{Binding ReadProgressWidth, Mode=OneWay}" />
+                    </Border>
+
+                </StackPanel>
+
+            </DockPanel>
+        </Border>
+
+    </Grid>
+</UserControl>

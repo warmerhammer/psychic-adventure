@@ -1,7 +1,0 @@
-namespace ImageViewer.Interfaces;
-
-public class IRenderSurface
-{
-    // void Present(DecodedImage image, RenderOptions options);
-    // void PanZoom(double dx, double dy, double scale);
-}

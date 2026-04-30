@@ -1,0 +1,102 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                    xmlns:local="clr-namespace:ImageViewer_AVN.View.Components.ProgressRing"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:converters="clr-namespace:ImageViewer_AVN.Utilities.Converters"
+                    mc:Ignorable="d"
+                    d:DesignHeight="300" d:DesignWidth="300">
+
+
+    <converters:ProgressRingConverter x:Key="ProgressRingConverter" />
+
+    <Style TargetType="{x:Type local:ProgressRing}">
+        <Setter Property="Height" Value="45" />
+        <Setter Property="Width" Value="45" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="CoverRingStroke" Value="Transparent" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="StrokeThickness" Value="3" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type local:ProgressRing}">
+
+                    <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+                        <ui:Arc
+                            EndAngle="359"
+                            StartAngle="0"
+                            Stroke="{TemplateBinding CoverRingStroke}"
+                            StrokeThickness="{TemplateBinding StrokeThickness, Converter={StaticResource ProgressRingConverter}}"
+                            Visibility="{TemplateBinding CoverRingVisibility}" />
+                        <ui:Arc
+                            EndAngle="{TemplateBinding EngAngle}"
+                            StartAngle="0"
+                            Stroke="{TemplateBinding ProgressColor}"
+                            StrokeThickness="{TemplateBinding StrokeThickness, Converter={StaticResource ProgressRingConverter}}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsIndeterminate" Value="True">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type local:ProgressRing}">
+                            <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+                                <ui:Arc
+                                    EndAngle="359"
+                                    StartAngle="0"
+                                    Stroke="{TemplateBinding CoverRingStroke}"
+                                    StrokeThickness="{TemplateBinding StrokeThickness, Converter={StaticResource ProgressRingConverter}}"
+                                    Visibility="{TemplateBinding CoverRingVisibility}" />
+                                <ui:Arc
+                                    x:Name="Arc"
+                                    EndAngle="{TemplateBinding IndeterminateAngle}"
+                                    RenderTransformOrigin="0.5, 0.5"
+                                    StartAngle="0"
+                                    Stroke="{TemplateBinding ProgressColor}"
+                                    StrokeThickness="{TemplateBinding StrokeThickness, Converter={StaticResource ProgressRingConverter}}">
+                                    <ui:Arc.RenderTransform>
+                                        <RotateTransform />
+                                    </ui:Arc.RenderTransform>
+                                </ui:Arc>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsEnabled" Value="True">
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    RepeatBehavior="Forever"
+                                                    Storyboard.TargetName="Arc"
+                                                    Storyboard.TargetProperty="(Canvas.RenderTransform).(RotateTransform.Angle)"
+                                                    To="360"
+                                                    Duration="0:0:1.5" />
+
+                                                <!-- <DoubleAnimation -->
+                                                <!--     AutoReverse="True" -->
+                                                <!--     RepeatBehavior="Forever" -->
+                                                <!--     Storyboard.TargetName="Arc" -->
+                                                <!--     Storyboard.TargetProperty="EndAngle" -->
+                                                <!--     From="100" -->
+                                                <!--     To="320" -->
+                                                <!--     Duration="0:0:5" /> -->
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard />
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

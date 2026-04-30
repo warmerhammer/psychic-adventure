@@ -1,0 +1,490 @@
+﻿<UserControl x:Class="ImageViewer_AVN.View.LocalLibrary.Gallery"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Library"
+             xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
+             mc:Ignorable="d"
+             d:DesignHeight="300" d:DesignWidth="300"
+             FontFamily="Segue UI">
+
+    <d:UserControl.DataContext>
+        <vm:GalleryViewModel />
+    </d:UserControl.DataContext>
+
+    <Grid Background="{StaticResource Gray900ColorBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ============ LOADER ============ -->
+        <Grid Grid.Row="0" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Visibility="Visible"
+              x:Name="LoaderHeader">
+            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="LOADING..."
+                       Foreground="{StaticResource HeaderGradient}" FontSize="48" />
+        </Grid>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ============ TITLE CARD ============ -->
+            <Border Grid.Row="0"
+                    Background="White"
+                    CornerRadius="16"
+                    Padding="24"
+                    Margin="32 24 32 24"
+                    BorderBrush="{StaticResource Gray200ColorBrush}"
+                    BorderThickness="1"
+                    Effect="{StaticResource MediumShadow}">
+
+                <!-- ── COVER + METADATA ── -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />  <!-- Cover -->
+                        <ColumnDefinition Width="*" />     <!-- Meta -->
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Cover image panel -->
+                    <Border Grid.Column="0"
+                            MaxWidth="280"
+                            CornerRadius="12"
+                            BorderBrush="{StaticResource Gray200ColorBrush}"
+                            BorderThickness="1"
+                            ClipToBounds="True"
+                            VerticalAlignment="Stretch">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#fce7f3" Offset="0" />
+                                <GradientStop Color="#ede9fe" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.1" Color="Black" />
+                        </Border.Effect>
+
+                        <Border x:Name="CoverBorder"
+                                Background="Transparent"
+                                ClipToBounds="True"
+                                CornerRadius="12"
+                                SizeChanged="Card_SizeChanged">
+                            <Image Source="{Binding CoverThumbThumbnail}"
+                                   Stretch="UniformToFill"
+                                   VerticalAlignment="Top" />
+                        </Border>
+                    </Border>
+
+                    <!-- Metadata panel -->
+                    <Grid Grid.Column="1" Margin="32 0 28 24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" /> <!-- Back Button -->
+                            <RowDefinition Height="Auto" />  <!-- Title -->
+                            <RowDefinition Height="Auto" />  <!-- Artist line -->
+                            <RowDefinition Height="Auto" />  <!-- Stat pills -->
+                            <RowDefinition Height="Auto" />  <!-- Divider -->
+                            <RowDefinition Height="Auto" />  <!-- Detail rows -->
+                            <RowDefinition Height="*" />     <!-- Spacer -->
+                            <RowDefinition Height="Auto" />  <!-- Action buttons -->
+                        </Grid.RowDefinitions>
+
+                        <!-- Back button -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0 4 0 16">
+                            <imageViewerIconButton:IconButton
+                                x:Name="BackToLibraryButton"
+                                WindowChrome.IsHitTestVisibleInChrome="True"
+                                ToolTip="Open Navigation Panel"
+                                FluentSymbolIcon="ArrowHookUpLeft"
+                                FluentIconVariant="Regular"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Width="35"
+                                Height="38"
+                                ButtonSize="14"
+                                HoverCursor="Hand"
+                                CornerRadius="6"
+                                Command="{Binding BackToLibraryCommand}"
+                                ButtonBackgroundHover="{StaticResource TransparentColorBrush}"
+                                ButtonForeground="{StaticResource Blue500ColorBrush}"
+                                ButtonForegroundHover="{StaticResource Blue700ColorBrush}" />
+                            <TextBlock Text="Back to Library" FontFamily="Segue UI"
+                                       FontSize="11"
+                                       Margin="4 2 0 0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource Blue500ColorBrush}" />
+                        </StackPanel>
+
+                        <!-- Title -->
+                        <TextBlock Grid.Row="1"
+                                   Text="{Binding TitleString, Mode=OneWay}"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource Gray900ColorBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0 0 0 6"
+                                   LineHeight="28" />
+
+                        <!-- Artist / Group -->
+                        <StackPanel Grid.Row="2"
+                                    Orientation="Horizontal"
+                                    Margin="0 0 0 16">
+                            <TextBlock Text="{Binding ArtistString, Mode=OneWay}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Blue600ColorBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text=" · "
+                                       FontSize="13"
+                                       Foreground="{StaticResource Gray300ColorBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding GroupString, Mode=OneWay}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Blue600ColorBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Stat pills row -->
+                        <WrapPanel Grid.Row="3"
+                                   Orientation="Horizontal"
+                                   Margin="0 0 0 18">
+
+                            <!-- Pages pill -->
+                            <Border Background="{StaticResource Gray50ColorBrush}"
+                                    BorderBrush="{StaticResource Gray200ColorBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10 5"
+                                    Margin="0 0 8 6">
+                                <StackPanel Orientation="Horizontal">
+                                    <wpf:FluentIcon Icon="BookOpen" IconSize="Size16"
+                                                    IconVariant="Regular"
+                                                    Foreground="{StaticResource Blue500ColorBrush}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0 0 5 0" />
+                                    <TextBlock Text="{Binding PagesString, Mode=OneWay}"
+                                               FontSize="12"
+                                               Foreground="{StaticResource Gray700ColorBrush}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Language pill -->
+                            <Border Background="{StaticResource Gray50ColorBrush}"
+                                    BorderBrush="{StaticResource Gray200ColorBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10 5"
+                                    Margin="0 0 8 6">
+                                <StackPanel Orientation="Horizontal">
+                                    <wpf:FluentIcon Icon="Globe" IconSize="Size16"
+                                                    IconVariant="Regular"
+                                                    Foreground="{StaticResource Gray500ColorBrush}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0 0 5 0" />
+                                    <TextBlock Text="{Binding LanguageString, Mode=OneWay}"
+                                               FontSize="12"
+                                               Foreground="{StaticResource Gray700ColorBrush}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Downloaded pill -->
+                            <Border Background="{StaticResource Green50ColorBrush}"
+                                    BorderBrush="{StaticResource Green300ColorBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10 5"
+                                    Margin="0 0 8 6">
+                                <StackPanel Orientation="Horizontal">
+                                    <wpf:FluentIcon Icon="CheckmarkCircle" IconSize="Size16"
+                                                    IconVariant="Filled"
+                                                    Foreground="{StaticResource Green600ColorBrush}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0 0 5 0" />
+                                    <TextBlock Text="{Binding DownloadedString, Mode=OneWay}"
+                                               FontSize="12"
+                                               Foreground="{StaticResource Green700ColorBrush}"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Favorites pill -->
+                            <Border Background="{StaticResource Red50ColorBrush}"
+                                    BorderBrush="{StaticResource Red200ColorBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10 5"
+                                    Margin="0 0 0 6">
+                                <StackPanel Orientation="Horizontal">
+                                    <wpf:FluentIcon Icon="Heart" IconSize="Size16"
+                                                    IconVariant="Filled"
+                                                    Foreground="{StaticResource Red500ColorBrush}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0 0 5 0" />
+                                    <TextBlock Text="Favorite"
+                                               FontSize="12"
+                                               Foreground="{StaticResource Red600ColorBrush}"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                        </WrapPanel>
+
+                        <!-- Spacer -->
+                        <Border Grid.Row="4"
+                                Height="1"
+                                Background="{StaticResource Gray100ColorBrush}"
+                                Margin="0 0 0 16" />
+
+                        <!-- Detail rows: Tags / Categories -->
+                        <StackPanel Grid.Row="5" Orientation="Vertical" Margin="0 0 0 0">
+
+                            <!-- Tags -->
+                            <DockPanel Margin="0 0 0 10">
+                                <TextBlock DockPanel.Dock="Left"
+                                           Text="Tags"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource Gray400ColorBrush}"
+                                           Width="88"
+                                           VerticalAlignment="Top"
+                                           Margin="0 3 0 0"
+                                           TextOptions.TextFormattingMode="Display" />
+                                <TextBlock Text="{Binding TagString, Mode=OneWay}"
+                                           FontSize="13"
+                                           Foreground="{StaticResource Gray700ColorBrush}"
+                                           TextWrapping="Wrap" />
+                            </DockPanel>
+
+                            <!-- Categories -->
+                            <DockPanel Margin="0 0 0 0">
+                                <TextBlock DockPanel.Dock="Left"
+                                           Text="Category"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource Gray400ColorBrush}"
+                                           Width="88"
+                                           VerticalAlignment="Center"
+                                           TextOptions.TextFormattingMode="Display" />
+                                <TextBlock Text="{Binding CategoriesString, Mode=OneWay}"
+                                           FontSize="13"
+                                           Foreground="{StaticResource Gray700ColorBrush}"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                        </StackPanel>
+
+                        <!-- Spacer -->
+                        <Border Grid.Row="6"
+                                Height="1"
+                                Background="{StaticResource Gray100ColorBrush}"
+                                Margin="0 0 0 16" />
+
+                        <!-- Action buttons -->
+                        <StackPanel Grid.Row="7"
+                                    Orientation="Horizontal"
+                                    Margin="0 20 0 0">
+
+                            <!-- Read Now (primary) -->
+                            <Button Command="{Binding ReadCommand}"
+                                    Margin="0 0 8 0"
+                                    Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}"
+                                                            CornerRadius="9"
+                                                            Padding="18 9">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="▶  Read Now"
+                                                                       FontSize="13"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="White"
+                                                                       VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background"
+                                                                    Value="{StaticResource Blue700ColorBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter Property="Background"
+                                                                    Value="{StaticResource Blue800ColorBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="Background"
+                                                Value="{StaticResource Blue600ColorBrush}" />
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <!-- Download (secondary) -->
+                            <Button Command="{Binding DownloadCommand}"
+                                    Margin="0 0 8 0"
+                                    Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}"
+                                                            BorderBrush="{StaticResource Gray200ColorBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="9"
+                                                            Padding="14 9">
+                                                        <TextBlock Text="⬇  Download"
+                                                                   FontSize="13"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource Gray700ColorBrush}"
+                                                                   VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background"
+                                                                    Value="{StaticResource Gray50ColorBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter Property="Background"
+                                                                    Value="{StaticResource Gray100ColorBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="Background" Value="White" />
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <!-- AI Enhance (accent) -->
+                            <Button Command="{Binding AiEnhanceCommand}"
+                                    Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}"
+                                                            BorderBrush="{StaticResource Red200ColorBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="9"
+                                                            Padding="14 9">
+                                                        <TextBlock Text="✦  AI Enhance"
+                                                                   FontSize="13"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource Red600ColorBrush}"
+                                                                   VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background"
+                                                                    Value="{StaticResource Red100ColorBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter Property="Background"
+                                                                    Value="{StaticResource Red200ColorBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="Background" Value="{StaticResource Red50ColorBrush}" />
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                        </StackPanel>
+
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ============ MAIN CONTENT ============ -->
+            <Border Grid.Row="1" CornerRadius="12" Margin="8" Background="{StaticResource TransparentColorBrush}">
+                <ScrollViewer Padding="0 0" VerticalScrollBarVisibility="Auto" x:Name="ParentScrollViewer"
+                              Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ItemsControl Grid.Row="0" ItemsSource="{Binding GalleryThumbs}"
+                                      HorizontalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="Auto" ItemHeight="Auto" MinWidth="260" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <!-- Card template -->
+                                <DataTemplate>
+                                    <Border
+                                        x:Name="CardBorder"
+                                        Width="280" Height="400" Margin="8"
+                                        Background="Transparent"
+                                        CornerRadius="14"
+                                        BorderThickness="1"
+                                        ClipToBounds="True"
+                                        Panel.ZIndex="0">
+                                        <Grid Panel.ZIndex="1">
+                                            <!-- Cover -->
+                                            <Border x:Name="CoverBorder" Background="Transparent"
+                                                    Panel.ZIndex="0"
+                                                    IsHitTestVisible="False"
+                                                    CornerRadius="14"
+                                                    Margin="1"
+                                                    SizeChanged="Card_SizeChanged">
+                                                <Grid Panel.ZIndex="1">
+                                                    <!-- Image Layer -->
+                                                    <Image
+                                                        Source="{Binding }"
+                                                        VerticalAlignment="Top"
+                                                        Stretch="Fill"
+                                                        Margin="0" />
+                                                </Grid>
+                                            </Border>
+
+                                        </Grid>
+                                        <Border.InputBindings>
+                                            <MouseBinding
+                                                Gesture="LeftClick"
+                                                Command="{Binding DataContext.ViewPageCommand,
+                                                RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                                CommandParameter="{Binding}" />
+                                        </Border.InputBindings>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Cursor" Value="Hand" />
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Footer -->
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,4,0"
+                                    HorizontalAlignment="Stretch">
+                            <TextBlock
+                                FontSize="30" Foreground="#BBBBBB" HorizontalAlignment="Center"
+                                Text="PLACEHOLDER FOR RECOMMENDED COMICS" />
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

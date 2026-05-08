@@ -2,6 +2,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
+using ImageViewer_AVN.DataModels.DownloadManager;
 using ImageViewer_AVN.Interfaces;
 using Microsoft.Web.WebView2.Core;
 
@@ -147,7 +148,7 @@ public class WebViewViewModel : WorkspaceViewModel
         return new ImportIntent
         {
             IntentId = intentId,
-            ComicId = comicId,
+            AvnId = comicId,
             SourceUrl = sourceUrl,
             TargetOriginalFolder = targetOriginalFolder,
             Status = ImportStatus.PendingImport,

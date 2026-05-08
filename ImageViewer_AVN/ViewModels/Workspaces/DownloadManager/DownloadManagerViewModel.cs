@@ -1,19 +1,18 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.IO.Compression;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.DataModels.DownloadManager;
-using ImageViewer_AVN.Repos;
+using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Services;
 using ImageViewer_AVN.Services.ScrapingEngine;
-using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
-using Commands_RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.DownloadManager;
@@ -23,6 +22,8 @@ public class DownloadManagerViewModel : WorkspaceViewModel
     private readonly ImportRepo _importRepo;
     private readonly ScrapingEngine _scrapingEngine;
     private readonly GlobalContext _globalContext;
+    private readonly RenpyService _renpyService;
+    private readonly ExtractZipService _extractZipService;
 
     public ObservableCollection<DownloadManagerTab> Tabs { get; private set; } = [];
     private ObservableCollection<ImportIntent> Imports { get; } = [];
@@ -63,18 +64,19 @@ public class DownloadManagerViewModel : WorkspaceViewModel
     public ICommand AddToManagerCommand { get; }
     public ICommand SelectDefaultDirectoryCommand { get; }
     public ICommand ViewInLibraryCommand { get; }
-
     public ICommand NewTabCommand { get; }
 
     public DownloadManagerViewModel(ImportRepo importRepo, ScrapingEngine scrapingEngine,
-        GlobalContext global)
+        GlobalContext global, RenpyService renpyService, ExtractZipService extractZipService)
     {
         DisplayName = "Downloads";
 
         _importRepo = importRepo;
         _scrapingEngine = scrapingEngine;
         _globalContext = global;
-        _defaultDownloadDirectory = _globalContext.GetSetting("DefaultDownloadDirectory");
+        _extractZipService = extractZipService;
+        _defaultDownloadDirectory = _globalContext.GetSetting(SettingsIv.DefaultDownloadDirectory);
+        _renpyService = renpyService;
 
         BuildTabs();
         _selectedTab = Tabs[0];
@@ -89,17 +91,34 @@ public class DownloadManagerViewModel : WorkspaceViewModel
         };
 
         // Commands
-        RemoveCommand = new AsyncRelayCommand<ImportIntent>(OnRemove);
-        RetryCommand = new Commands_RelayCommand(p =>
+        RemoveCommand = new RelayCommand(param =>
         {
-            if (p is ImportIntent d) d.PagesReceived = 0;
+            if (param is not ImportIntent intent) return;
+            _ = OnRemove(intent);
         });
-        PlayCommand = new AsyncRelayCommand<ImportIntent>(OnPlayCommand);
-        TabCloseCommand = new Commands_RelayCommand(_ => { });
-        NewTabCommand = new Commands_RelayCommand(_ => { });
-        AddToManagerCommand = new Commands_RelayCommand(OnAddFromUrl);
-        SelectDefaultDirectoryCommand = new Commands_RelayCommand(OnSelectDirectory);
-        ViewInLibraryCommand = new Commands_RelayCommand(_ => { });
+
+        RetryCommand = new RelayCommand(param =>
+        {
+            if (param is not ImportIntent intent) return;
+            intent.PagesReceived = 0;
+        });
+
+        PlayCommand = new RelayCommand(param =>
+        {
+            if (param is not ImportIntent intent) return;
+            _ = OnPlayCommand(intent);
+        });
+
+        TabCloseCommand = new RelayCommand(_ => { });
+        NewTabCommand = new RelayCommand(_ => { });
+        AddToManagerCommand = new RelayCommand(OnAddFromUrl);
+        SelectDefaultDirectoryCommand = new RelayCommand(OnSelectDirectory);
+
+        ViewInLibraryCommand = new RelayCommand(param =>
+        {
+            if (param is not ImportIntent intent) return;
+            // todo
+        });
     }
 
     private void OnSelectedTabChanged(string tabTitle)
@@ -123,7 +142,7 @@ public class DownloadManagerViewModel : WorkspaceViewModel
     public async Task InitializeAsync()
     {
         await _globalContext.Initialization; // Wait for GlobalContext to finish loading
-        _defaultDownloadDirectory = _globalContext.GetSetting("DefaultDownloadDirectory");
+        _defaultDownloadDirectory = _globalContext.GetSetting(SettingsIv.DefaultDownloadDirectory);
         await ReadAllImports();
     }
 
@@ -145,10 +164,10 @@ public class DownloadManagerViewModel : WorkspaceViewModel
     private void OnAddFromUrl(object? o)
     {
         var url = SearchQuery;
-        var comicId = Guid.NewGuid();
+        var avnId = Guid.NewGuid();
 
         var basePath = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var comicFolder = Path.Combine(basePath, comicId.ToString());
+        var comicFolder = Path.Combine(basePath, avnId.ToString());
         var fileName = Path.GetFileName(basePath);
         var targetOriginalFolder = Path.Combine(comicFolder, "Original"); // ...\Library\{ComicId}\Original\
         Directory.CreateDirectory(targetOriginalFolder);
@@ -157,7 +176,7 @@ public class DownloadManagerViewModel : WorkspaceViewModel
         var ii = new ImportIntent
         {
             IntentId = Guid.NewGuid(),
-            ComicId = comicId,
+            AvnId = avnId,
             SourceUrl = url,
             TargetOriginalFolder = targetOriginalFolder,
             Status = ImportStatus.PendingImport,
@@ -207,14 +226,47 @@ public class DownloadManagerViewModel : WorkspaceViewModel
     private async Task OnPlayCommand(ImportIntent? ii)
     {
         if (ii is null) return;
-        string[] args = [];
-        var username = args.Length > 1 ? args[1] : null;
-        var password = args.Length > 2 ? args[2] : null;
 
-        ii.Status = ImportStatus.Importing;
-        FilteredDownloads.Refresh();
-        _ = _importRepo.UpdateImportIntent(ii);
-        await Task.Run(() => _scrapingEngine.Run(ii.IntentId, username ?? "", password ?? ""));
+        switch (ii.FileType)
+        {
+            case FileTypes.Torrent:
+                string[] args = [];
+                var username = args.Length > 1 ? args[1] : null;
+                var password = args.Length > 2 ? args[2] : null;
+
+                ii.Status = ImportStatus.Importing;
+                FilteredDownloads.Refresh();
+                _ = _importRepo.UpdateImportIntent(ii);
+                await Task.Run(() => _scrapingEngine.Run(ii.IntentId, username ?? "", password ?? ""));
+                break;
+            case FileTypes.Zip:
+
+                ii.Status = ImportStatus.Importing;
+                ii.StatusLabel = "Extracting";
+                ii.ExtractProgress = new Progress<double>(value => { ii.ExtractProgressValue = value * 100.0; });
+
+                // 'unzipping' phase
+                var fileName = await _extractZipService.ExtractAsync(ii);
+
+                // syncing phase                
+                ii.StatusLabel = "Syncing";
+                ii.ExtractProgress.Report(0);
+
+                var gameFolder = Path.Combine(DefaultDownloadDirectory, fileName);
+
+                ii.TotalBytesReceived = _renpyService.GetTotalSize(gameFolder);
+                ii.TotalPages = _renpyService.CountDialogueLines(gameFolder);
+
+                await _renpyService.EnsureUnrpaInstalledAsync();
+                await _renpyService.ExtractRpaFilesAsync(
+                    ii,
+                    gameFolder,
+                    ii.ExtractProgress
+                );
+                break;
+            default:
+                break;
+        }
     }
 
     private void UpdateCounts()
@@ -253,6 +305,8 @@ public class DownloadManagerViewModel : WorkspaceViewModel
             {
                 foreach (var intent in newIntents)
                 {
+                    if (intent.Status == ImportStatus.Imported)
+                        intent.ExtractProgressValue = 100.0;
                     InsertImportByDate(intent);
                 }
             });

@@ -11,7 +11,7 @@ using ImageViewer_AVN.Repos.DataLayer;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Library;
 
-public class GalleryViewModel(IMessenger messenger, ComicsTableRepo comicsTableRepo, GalleryRepo galleryRepo)
+public class GalleryViewModel(IMessenger messenger, AvnTableRepo avnTableRepo, GalleryRepo galleryRepo)
     : WorkspaceViewModel
 {
     public event EventHandler<int>? OpenPageEvent;
@@ -54,7 +54,7 @@ public class GalleryViewModel(IMessenger messenger, ComicsTableRepo comicsTableR
     public async Task Show(Guid bookId)
     {
         if (CoverThumb != null && bookId == CoverThumb.BookId) return;
-        CoverThumb = await comicsTableRepo.GetCoverThumbById(bookId);
+        CoverThumb = await avnTableRepo.GetCoverThumbById(bookId);
         if (CoverThumb == null) return;
 
         DisplayName = CoverThumb.Title ?? "";

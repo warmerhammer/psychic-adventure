@@ -5,7 +5,7 @@ using ImageViewer_AVN.DataModels.Browser;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
-namespace ImageViewer_AVN.Repos;
+namespace ImageViewer_AVN.Repos.DataLayer;
 
 public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger)
 {
@@ -39,7 +39,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
     public async Task<List<ImportIntent>> GetAllImportsByCreatedDate()
     {
         var newImports = new List<ImportIntent>();
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = "SELECT * FROM ImportIntents ORDER BY CreatedAtUtc DESC";
@@ -69,7 +69,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
 
     public async Task UpdateImportIntent(ImportIntent intent)
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = """
@@ -78,7 +78,8 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
                               UpdatedAtUtc = @UpdatedAtUtc,
                               TotalPages = @TotalPages,
                               PagesReceived = @PagesReceived,
-                              FailureReason = @FailureReason
+                              FailureReason = @FailureReason,
+                              TotalBytesReceived = @TotalBytesReceived
                           WHERE IntentId = @IntentId; 
                           """;
 
@@ -89,6 +90,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
         cmd.Parameters.AddWithValue("@TotalPages", intent.TotalPages);
         cmd.Parameters.AddWithValue("@PagesReceived", intent.PagesReceived);
         cmd.Parameters.AddWithValue("@FailureReason", (object?)intent.FailureReason ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@TotalBytesReceived", intent.TotalBytesReceived);
 
         try
         {
@@ -112,16 +114,16 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
 
     private async Task SaveImportIntent(ImportIntent intent)
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = """
                           INSERT INTO ImportIntents (
-                              IntentId, ComicId, FileName, SourceUrl, FileType, Status,
+                              IntentId, AVNId, FileName, SourceUrl, FileType, Status,
                               TotalPages, TotalBytesReceived, CreatedAtUtc, UpdatedAtUtc,
                               TargetOriginalFolder, DownloadedFilePath, FailureReason
                           ) VALUES (
-                              @IntentId, @ComicId, @FileName, @SourceUrl, @FileType, @Status,
+                              @IntentId, @AvnId, @FileName, @SourceUrl, @FileType, @Status,
                                 @TotalPages, @TotalBytesReceived, @CreatedAtUtc, @UpdatedAtUtc,
                                 @TargetOriginalFolder, @DownloadedFilePath, @FailureReason
                           )
@@ -129,7 +131,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
 
         var now = DateTime.UtcNow.ToString("o");
         cmd.Parameters.AddWithValue("@IntentId", intent.IntentId);
-        cmd.Parameters.AddWithValue("@ComicId", intent.ComicId);
+        cmd.Parameters.AddWithValue("@AvnId", intent.AvnId);
         cmd.Parameters.AddWithValue("@FileName", intent.FileName);
         cmd.Parameters.AddWithValue("@SourceUrl", intent.SourceUrl);
         cmd.Parameters.AddWithValue("@FileType", (int)intent.FileType);
@@ -159,7 +161,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
 
     public async Task DeleteImportIntent(ImportIntent intent)
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = "DELETE FROM ImportIntents WHERE IntentId = @IntentId;";
@@ -179,11 +181,13 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
     private static ImportIntent MapRow(SqliteDataReader r) => new()
     {
         IntentId = Guid.Parse(r.GetString(r.GetOrdinal("IntentId"))),
-        ComicId = Guid.Parse(r.GetString(r.GetOrdinal("ComicId"))),
+        AvnId = Guid.Parse(r.GetString(r.GetOrdinal("AVNId"))),
         FileName = r.GetString(r.GetOrdinal("FileName")),
         SourceUrl = r.GetString(r.GetOrdinal("SourceUrl")),
         FileType = (FileTypes)r.GetInt32(r.GetOrdinal("FileType")),
-        Status = (ImportStatus)r.GetInt32(r.GetOrdinal("Status")),
+        Status = (ImportStatus)r.GetInt32(r.GetOrdinal("Status")) == ImportStatus.DownloadCompleted
+            ? ImportStatus.PendingImport
+            : (ImportStatus)r.GetInt32(r.GetOrdinal("Status")),
         TotalPages = r.GetInt32(r.GetOrdinal("TotalPages")),
         PagesReceived = r.GetInt32(r.GetOrdinal("PagesReceived")),
         TotalBytesReceived = r.GetInt64(r.GetOrdinal("TotalBytesReceived")),

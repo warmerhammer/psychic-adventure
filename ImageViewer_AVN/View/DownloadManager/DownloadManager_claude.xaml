@@ -8,6 +8,8 @@
              xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
              xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
              xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             xmlns:components="clr-namespace:ImageViewer_AVN.View.Components"
+             xmlns:models="clr-namespace:ImageViewer_AVN.DataModels.Browser"
              mc:Ignorable="d"
              Background="{StaticResource BrowserHomePageGradient}"
              FontFamily="Segue UI"
@@ -38,9 +40,9 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Add Content From URL" FontSize="10" FontWeight="SemiBold"
-                           Foreground="{StaticResource Blue500ColorBrush}" Margin="0,0,0,4" />
-                <TextBlock Text="Download Manager" FontSize="22" FontWeight="SemiBold"
+                <TextBlock Text="Import Visual Novels For Your Own Private Library" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{StaticResource Blue500ColorBrush}" Margin="0,0,0,8" />
+                <TextBlock Text="Import Manager" FontSize="22" FontWeight="SemiBold"
                            Foreground="#111111" Margin="0" />
             </StackPanel>
         </Grid>
@@ -49,7 +51,7 @@
             <DockPanel HorizontalAlignment="Left">
 
                 <TextBlock DockPanel.Dock="Left"
-                           Text="Select Download Destination:"
+                           Text="Select Import Destination:"
                            FontSize="12"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource Gray700ColorBrush}"
@@ -88,7 +90,7 @@
                             Foreground="{StaticResource Gray600ColorBrush}"
                             VerticalAlignment="Center"
                             TextTrimming="CharacterEllipsis"
-                            ToolTip="{Binding DefaultDownloadDirectory}" />
+                            ToolTip="Select directory for download" />
                     </DockPanel>
                 </Border>
 
@@ -178,7 +180,7 @@
                         ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
                         ButtonForeground="{StaticResource Gray800ColorBrush}"
                         ButtonForegroundHover="{StaticResource Gray900ColorBrush}"
-                        CommandParameter="{Binding}" />
+                        CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
                 </StackPanel>
 
                 <!-- SEARCH BAR -->
@@ -212,41 +214,257 @@
                         </DockPanel>
                     </Border>
                 </DockPanel>
-
-                <!-- Column headers -->
-                <Border Grid.Row="2" DockPanel.Dock="Top" Background="#FAFAFA"
-                        BorderBrush="#E0E0E0" BorderThickness="0,0,0,1"
-                        Padding="4 0 12 4">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="36" />
-                            <ColumnDefinition Width="400" MaxWidth="400" />
-                            <ColumnDefinition Width="70" />
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="70" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="1" Padding="16 0" Text="TITLE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="2" Text="PAGES" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="3" Padding="8,0" Text="STATUS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="4" Text="PROGRESS" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="5" Padding="8 0" Text="SIZE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="6" Padding="8 0" Text="TYPE" Style="{StaticResource ColHeader}" />
-                        <TextBlock Grid.Column="7" Text="" Style="{StaticResource ColHeader}"
-                                   HorizontalAlignment="Right" Margin="0 0 16 0" />
-                    </Grid>
-                </Border>
-
-                <!-- ACTIVE ROWS -->
-                <ListView Grid.Row="3" ItemsSource="{Binding FilteredDownloads}" BorderThickness="0"
-                          x:Name="ImportRowsListView"
-                          ItemContainerStyle="{StaticResource RowStyle}"
+                <!-- Main Data Grid -->
+                <DataGrid Grid.Row="2"
+                          ItemsSource="{Binding FilteredDownloads}"
+                          AutoGenerateColumns="False"
+                          HeadersVisibility="Column"
+                          CanUserResizeColumns="False"
+                          CanUserSortColumns="False"
+                          CanUserReorderColumns="False"
+                          SelectionMode="Single"
+                          BorderThickness="0"
+                          GridLinesVisibility="None"
+                          Background="Transparent"
+                          RowBackground="Transparent"
+                          AlternatingRowBackground="Transparent"
+                          RowStyle="{StaticResource RowStyle}"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                           ScrollViewer.VerticalScrollBarVisibility="Auto"
-                          ItemTemplate="{StaticResource DownloadManagerItemTemplate}" />
+                          CanUserAddRows="False"
+                          x:Name="ImportRowsDataGrid">
+
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#FAFAFA" />
+                            <Setter Property="BorderBrush" Value="#E0E0E0" />
+                            <Setter Property="BorderThickness" Value="0 0 0 0" />
+                            <Setter Property="Padding" Value="4 0 4 4" />
+                            <Setter Property="FontSize" Value="11" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="HorizontalAlignment" Value="Left" />
+                            <Setter Property="Foreground" Value="{StaticResource Gray700ColorBrush}" />
+                            <Setter Property="SeparatorVisibility" Value="Hidden" />
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+
+                    <!-- Strip default DataGridCell padding/border -->
+                    <DataGrid.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.CellStyle>
+
+                    <DataGrid.Columns>
+                        <!-- Icon -->
+                        <DataGridTemplateColumn Width="36" CanUserResize="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:ImportIntent}">
+                                    <Image Source="{Binding SourceIcon}"
+                                           Margin="12 0 0 0"
+                                           Stretch="Uniform" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Title -->
+                        <DataGridTemplateColumn Header="TITLE" Width="1.5*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:ImportIntent}">
+                                    <TextBlock Text="{Binding FileName}"
+                                               FontSize="13" FontWeight="Medium"
+                                               Padding="16 2"
+                                               Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="NoWrap"
+                                               VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Status -->
+                        <DataGridTemplateColumn Header="STATUS" Width="0.7*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:ImportIntent}">
+                                    <Border CornerRadius="4"
+                                            Background="{Binding Status, Converter={StaticResource BadgeBg}}"
+                                            Padding="0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StatusLabel}"
+                                                   FontSize="12" FontWeight="Medium"
+                                                   Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Progress -->
+                        <DataGridTemplateColumn Header="PROGRESS" Width="3*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:ImportIntent}">
+                                    <Grid VerticalAlignment="Center"
+                                          HorizontalAlignment="Stretch"
+                                          Margin="8 0 32 0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="40" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Height="8"
+                                                Background="{StaticResource Gray100ColorBrush}"
+                                                CornerRadius="2"
+                                                Margin="0 0 8 0"
+                                                x:Name="ProgressTrack">
+                                            <Grid HorizontalAlignment="Left">
+                                                <Border Height="6" CornerRadius="2 0 0 2"
+                                                        Background="{Binding Status, Converter={StaticResource BarBrush}}">
+                                                    <Border.Width>
+                                                        <MultiBinding
+                                                            Converter="{StaticResource ProgressToWidthConverter}">
+                                                            <Binding Path="ExtractProgressValue" />
+                                                            <Binding ElementName="ProgressTrack" Path="ActualWidth" />
+                                                        </MultiBinding>
+                                                    </Border.Width>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding ExtractProgressValue, StringFormat='{}{0:F0}%'}"
+                                                   FontSize="11"
+                                                   Foreground="{StaticResource Gray700ColorBrush}"
+                                                   VerticalAlignment="Center"
+                                                   TextAlignment="Right" />
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- File Size -->
+                        <DataGridTemplateColumn Header="SIZE" Width="0.7*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:ImportIntent}">
+                                    <TextBlock Text="{Binding FileSizeText}"
+                                               FontSize="12"
+                                               Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- File Type -->
+                        <DataGridTemplateColumn Header="TYPE" Width="0.5*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:ImportIntent}">
+                                    <Border Background="{Binding Status, Converter={StaticResource BadgeBg}}"
+                                            CornerRadius="3" Padding="0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding FileTypeDisplay}"
+                                                   FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Actions -->
+                        <DataGridTemplateColumn Width="1*" CanUserResize="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:ImportIntent}">
+                                    <StackPanel Orientation="Horizontal"
+                                                VerticalAlignment="Center"
+                                                HorizontalAlignment="Right"
+                                                Margin="0 0 8 0">
+
+                                        <Button Style="{StaticResource IconBtn}"
+                                                Content="↻" ToolTip="Retry"
+                                                Visibility="{Binding Status, Converter={StaticResource IsFailed}}"
+                                                CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
+                                                Command="{Binding DataContext.RetryCommand,
+                                          RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+
+                                        <components:RotatingLoaderWithIcon
+                                            AnimationType="Rotate"
+                                            SymbolIcon="ArrowSync"
+                                            SymbolIconVariant="Regular"
+                                            Width="40" Height="40" IconSize="15"
+                                            SymbolIconColor="{StaticResource Blue700ColorBrush}"
+                                            Visibility="{Binding Status, Converter={StaticResource IsActive}}" />
+
+                                        <imageViewerIconButton:IconButton
+                                            WindowChrome.IsHitTestVisibleInChrome="True"
+                                            ToolTip="Click To View Gallery"
+                                            FluentSymbolIcon="ImageMultiple" FluentIconVariant="Regular"
+                                            ButtonSize="15" HoverCursor="Hand" CornerRadius="4"
+                                            Width="40" Height="40"
+                                            VerticalAlignment="Stretch" HorizontalAlignment="Right"
+                                            Command="{Binding DataContext.ViewInLibraryCommand,
+                                      RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            ButtonBackgroundHover="{StaticResource Green50ColorBrush}"
+                                            ButtonForeground="{StaticResource Green700ColorBrush}"
+                                            ButtonForegroundHover="{StaticResource Green800ColorBrush}"
+                                            CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
+                                            Visibility="{Binding Status, Converter={StaticResource IsCompleted}}" />
+
+                                        <imageViewerIconButton:IconButton
+                                            WindowChrome.IsHitTestVisibleInChrome="True"
+                                            ToolTip="Click To Import"
+                                            FluentSymbolIcon="Play" FluentIconVariant="Filled"
+                                            ButtonSize="12" HoverCursor="Hand" CornerRadius="4"
+                                            Width="40" Height="40"
+                                            VerticalAlignment="Stretch" HorizontalAlignment="Right"
+                                            Command="{Binding DataContext.PlayCommand,
+                                      RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            ButtonBackgroundHover="{StaticResource Blue50ColorBrush}"
+                                            ButtonForeground="{StaticResource Blue500ColorBrush}"
+                                            ButtonForegroundHover="{StaticResource Blue700ColorBrush}"
+                                            CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
+                                            Visibility="{Binding Status, Converter={StaticResource IsQueued}}" />
+
+                                        <imageViewerIconButton:IconButton
+                                            WindowChrome.IsHitTestVisibleInChrome="True"
+                                            ToolTip="Click To Import"
+                                            FluentSymbolIcon="Play" FluentIconVariant="Filled"
+                                            ButtonSize="12" HoverCursor="Hand" CornerRadius="4"
+                                            Width="40" Height="40"
+                                            VerticalAlignment="Stretch" HorizontalAlignment="Right"
+                                            Command="{Binding DataContext.PlayCommand,
+                                      RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            ButtonBackgroundHover="{StaticResource Blue50ColorBrush}"
+                                            ButtonForeground="{StaticResource Blue600ColorBrush}"
+                                            ButtonForegroundHover="{StaticResource Blue700ColorBrush}"
+                                            CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
+                                            Visibility="{Binding Status, Converter={StaticResource IsTorrent}}" />
+
+                                        <imageViewerButton:ImageViewerButton
+                                            ToolTip="Remove" ButtonSize="10" CornerRadius="4"
+                                            VerticalAlignment="Stretch" HorizontalAlignment="Right"
+                                            Width="40" Height="40"
+                                            ButtonIconData="{StaticResource CloseIconRegularGeometry}"
+                                            ButtonBackgroundHover="{StaticResource Red50ColorBrush}"
+                                            ButtonForeground="{StaticResource Red700ColorBrush}"
+                                            ButtonForegroundHover="{StaticResource Red800ColorBrush}"
+                                            Command="{Binding DataContext.RemoveCommand,
+                                      RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            HoverCursor="Hand" StrokeThickness="1"
+                                            CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                    </DataGrid.Columns>
+                </DataGrid>
             </Grid>
         </Border>
 

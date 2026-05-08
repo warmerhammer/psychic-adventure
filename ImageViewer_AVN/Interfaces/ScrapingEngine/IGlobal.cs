@@ -2,6 +2,6 @@
 
 public interface IGlobal
 {
-    string GetSetting(string key);
+    string GetSetting(object key);
     void SetCookies(ICookieCollection cookies);
 }

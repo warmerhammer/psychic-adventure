@@ -26,7 +26,7 @@ public static class ConnectionStringFactory
         {
             DataSource = dbPath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Private, // ← changed from Shared
+            Cache = SqliteCacheMode.Private,
             ForeignKeys = true,
         }.ToString();
     }

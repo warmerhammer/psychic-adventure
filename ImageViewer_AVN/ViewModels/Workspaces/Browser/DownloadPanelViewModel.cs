@@ -5,6 +5,7 @@ using System.Windows.Input;
 using ImageViewer_AVN.Commands;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
+using ImageViewer_AVN.DataModels.DownloadManager;
 using Microsoft.Web.WebView2.Core;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;

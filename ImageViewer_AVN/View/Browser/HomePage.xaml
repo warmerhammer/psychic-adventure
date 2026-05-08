@@ -52,7 +52,7 @@
                         <searchBox:SearchBoxWithPlaceHolder x:Name="SearchBoxHome"
                                                             PlaceholderText="Search privately"
                                                             FontSize="16"
-                                                            Foreground="{StaticResource Gray300ColorBrush}"
+                                                            Foreground="{StaticResource Gray600ColorBrush}"
                                                             Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                             Width="Auto" Height="28"
                                                             EnterCommand="{Binding BrowserSearchCommand}" />

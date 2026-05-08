@@ -1,16 +1,16 @@
 ﻿using System.IO;
 using ImageViewer_AVN.Data.Database;
+using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.User;
-using Microsoft.Data.Sqlite;
 
 namespace ImageViewer_AVN.Repos.DataLayer;
 
 public class UserSettingsRepo(IDbConnectionFactory factory)
 {
-    public readonly Dictionary<string, string> Settings = new(StringComparer.OrdinalIgnoreCase)
+    public readonly Dictionary<object, string> Settings = new()
     {
         {
-            "DefaultDownloadDirectory", Path.Combine(
+            SettingsIv.DefaultDownloadDirectory, Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 "Downloads"
             )
@@ -19,7 +19,7 @@ public class UserSettingsRepo(IDbConnectionFactory factory)
 
     public async Task GetUserSettingsByUserId(Guid userId)
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = """
@@ -70,7 +70,7 @@ public class UserSettingsRepo(IDbConnectionFactory factory)
 
     public async Task UpdateUserSettingsById()
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = """
@@ -88,14 +88,14 @@ public class UserSettingsRepo(IDbConnectionFactory factory)
         }
         catch (Exception e)
         {
-            await Console.Error.WriteLineAsync("UserSettingsRepo.cs > UpdateUserSettingsById() EXCEPTIONsso  :: " +
+            await Console.Error.WriteLineAsync("UserSettingsRepo.cs > UpdateUserSettingsById() EXCEPTION :: " +
                                                e.Message);
         }
     }
 
     public async Task AddUserSettings(UserSettings userSettings)
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
         cmd.CommandText = """
                           INSERT INTO UserSettings(

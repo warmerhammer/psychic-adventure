@@ -2,9 +2,9 @@
 
 public enum FileTypes
 {
-    Pdf = 0,
+    Unknown = 0,
     Zip = 1,
     Cbz = 2,
     Torrent = 3,
-    Unknown = 4
+    Pdf = 4
 }

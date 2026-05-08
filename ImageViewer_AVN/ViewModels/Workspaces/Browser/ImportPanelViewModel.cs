@@ -11,6 +11,7 @@ using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.Repos;
+using ImageViewer_AVN.Repos.DataLayer;
 using Microsoft.Extensions.Logging;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
@@ -176,7 +177,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
     public async Task<ImportIntent> EnqueueAsync(Guid intentId, CancellationToken ct = default)
     {
         if (!_byIntentId.TryGetValue(intentId, out var intent))
-            throw new Exception("Import  intent not in channel");
+            throw new Exception("Import intent not in channel");
 
         var tcs = new TaskCompletionSource<ImportIntent>(TaskCreationOptions.RunContinuationsAsynchronously);
         var item = new ImportQueueItem(intent, tcs);
@@ -191,7 +192,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
     /// <summary>
     /// Gracefully stop after draining current items (optional: call Complete and wait).
     /// </summary>
-    public async Task StopAsync(bool drain = true)
+    private async Task StopAsync(bool drain = true)
     {
         if (drain)
             _channel.Writer.TryComplete();
@@ -254,7 +255,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
         }
     }
 
-    // Your actual “one at a time” processing logic goes here.
+    // “one at a time” processing logic
     private async Task<ImportIntent> ProcessOneAsync(ImportIntent intent, CancellationToken ct)
     {
         try
@@ -267,7 +268,10 @@ public class ImportPanelViewModel : WorkspaceViewModel
 
             ct.ThrowIfCancellationRequested();
 
-            if (intent.Status != ImportStatus.IsTorrent)
+            if (intent.Status != ImportStatus.IsTorrent
+                && intent.FileType != FileTypes.Zip
+                && intent.Progress != 0
+               )
                 intent.Status = ImportStatus.Imported;
             return intent;
         }
@@ -380,7 +384,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 if (!IfDocumentAlreadyExists())
                 {
                     SelectedSymbol = Symbol.DocumentArrowUp;
-                    Header = "Import pending";
+                    Header = "To Import";
                     Detail =
                         "Please navigate to the Download Manager page to manage this download.";
                     ;

@@ -7,10 +7,10 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
+using ImageViewer_AVN.DataModels.DownloadManager;
+using ImageViewer_AVN.Repos.DataLayer;
 using ImageViewer_AVN.View;
-using Microsoft.Extensions.Logging;
 using Commands_RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
-using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
 
@@ -18,6 +18,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
 {
     private readonly Dictionary<int, BrowserTab> _browserTabs; // Browser Tabs
     private readonly IMessenger _messenger;
+    private readonly DownloadRepo _downloadRepo;
 
     private ObservableCollection<WorkspaceViewModel>? _tabs; // _tabs = workspaces (content within each tab)
     private WorkspaceViewModel? _selectedWorkspace;
@@ -154,7 +155,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
         }
     }
 
-    public BrowserShellViewModel(ImportPanelViewModel importViewModel, IMessenger messenger)
+    public BrowserShellViewModel(ImportPanelViewModel importViewModel, IMessenger messenger, DownloadRepo downloadRepo)
     {
         DisplayName = "Browser";
 
@@ -172,6 +173,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
         _isDownloadPanelVisible = false;
         ImportPanelViewModel = importViewModel;
 
+        _downloadRepo = downloadRepo;
         DownloadPanelVm = new DownloadPanelViewModel();
         DownloadPanelVm.OnDownloadCompleted += OnDownloadCompleted;
         BackCommand = new Commands_RelayCommand(_ => OnBack());
@@ -239,6 +241,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
     private void OnRegisterDownloadEvent(DownloadIntent downloadIntent)
     {
         DownloadPanelVm.OnAddDownloadIntent(downloadIntent);
+        _downloadRepo.AddDownloadIntent(downloadIntent);
     }
 
     private void OnRegisterImportEvent(ImportIntent intent)

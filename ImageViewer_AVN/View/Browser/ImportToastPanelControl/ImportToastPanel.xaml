@@ -23,8 +23,8 @@
     <Grid>
         <Border
             Style="{StaticResource ToastRootStyle}"
-            Background="White"
-            BorderBrush="{StaticResource Gray200ColorBrush}"
+            Background="{StaticResource BrowserHomePageGradient}"
+            BorderBrush="{StaticResource Gray700ColorBrush}"
             BorderThickness="1"
             CornerRadius="12"
             Padding="0"
@@ -48,7 +48,7 @@
 
 
                 <!-- Icon -->
-                <Grid Grid.Column="0" Margin="0,2,0,0" VerticalAlignment="Top">
+                <Grid Grid.Column="0" Margin="0,2,4,0" VerticalAlignment="Top">
 
                     <components:RotatingLoaderWithIcon AnimationType="{Binding LoaderAnimationType}"
                                                        SymbolIcon="{Binding SelectedSymbol}"
@@ -85,7 +85,7 @@
                             Command="{Binding DataContext.ClosePanelCommand, 
                             RelativeSource={RelativeSource AncestorType=UserControl}}"
                             ToolTip="Close"
-                            Margin="8,-20,-4,0">
+                            Margin="8,-16,-2,0">
                             <TextBlock Text="✕" FontSize="12" />
                         </Button>
                     </Grid>

@@ -40,7 +40,7 @@ public class GlobalContext : IGlobal
         }
     }
 
-    public string GetSetting(string key) =>
+    public string GetSetting(object key) =>
         _userSettingsRepo.Settings.GetValueOrDefault(key, "");
 
     public void SetSetting(string key, string value)

@@ -1,13 +1,12 @@
 ﻿using System.IO;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
-using ImageViewer_AVN.Repos;
 using ImageViewer_AVN.Repos.DataLayer;
 using ImageViewer_AVN.Repos.ScrapingEngine;
 
 namespace ImageViewer_AVN.Services.ScrapingEngine;
 
-public class ScrapingEngine(ComicsTableRepo comicsTableRepo, ImportRepo importRepo, GlobalContext global)
+public class ScrapingEngine(AvnTableRepo avnTableRepo, ImportRepo importRepo, GlobalContext global)
 {
     private readonly Queue<string> _queue = new();
     public event EventHandler<EventArgs>? ImportStatusUpdated;
@@ -43,17 +42,14 @@ public class ScrapingEngine(ComicsTableRepo comicsTableRepo, ImportRepo importRe
 
             scraperModule.Register();
 
-            // 3. Login if credentials were provided
             if (!string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(password))
             {
                 Console.WriteLine("Logging in...");
                 scraperModule.Login();
             }
 
-            // 4. Seed the queue
             _queue.Enqueue(startUrl);
 
-            // 5. Process queue
             while (_queue.Count > 0)
             {
                 var currentUrl = _queue.Dequeue();
@@ -114,10 +110,10 @@ public class ScrapingEngine(ComicsTableRepo comicsTableRepo, ImportRepo importRe
         };
         await downloader.DownloadAll(pageUrls, intent.PagesReceived); // throws exception if fails
         book.FilePath = outDir;
-        await comicsTableRepo.SaveNewComic(book);
+        await avnTableRepo.SaveNewAvn(book);
 
         Console.WriteLine($"  Saved to: {outDir}");
-        intent.Status = ImportStatus.Imported;
+        intent.Status = ImportStatus.DownloadCompleted;
         await importRepo.UpdateImportIntent(intent);
         ImportStatusUpdated?.Invoke(this, EventArgs.Empty);
     }

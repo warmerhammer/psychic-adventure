@@ -1,11 +1,7 @@
-using System.IO;
-using FluentIcons.Common;
-using FluentIcons.Wpf;
 using ImageViewer_AVN.Data.Enums;
-using ImageViewer_AVN.Data;
 using Microsoft.Web.WebView2.Core;
 
-namespace ImageViewer_AVN.DataModels.Browser;
+namespace ImageViewer_AVN.DataModels.DownloadManager;
 
 public class DownloadIntent : ObservableObject
 {
@@ -17,8 +13,9 @@ public class DownloadIntent : ObservableObject
     public DateTime? CompletedAt { get; set; }
     public string? ErrorMessage { get; set; } = string.Empty;
     public double ProgressPercent => (Progress ?? 0d) * 100d;
-    public string? ResultFilePath { get; set; } = string.Empty;
-    public string? SourceUrl { get; set; } = string.Empty;
+    public string? ResultFilePath { get; private set; } = string.Empty;
+    public string? SourceUrl { get; init; } = string.Empty;
+    public FileTypes? FileType { get; set; } = FileTypes.Unknown;
     public bool IsProgressIndeterminate => TotalBytesToReceive <= 0;
 
     private string? _timeSinceDownload = string.Empty;

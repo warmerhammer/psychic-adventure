@@ -14,7 +14,7 @@ namespace ImageViewer_AVN.ViewModels.Workspaces.Library;
 public class BoltImageGalleryViewModel : WorkspaceViewModel
 {
     private string _viewMode;
-    private readonly ComicsTableRepo _comicsTableRepo;
+    private readonly AvnTableRepo _avnTableRepo;
     public event EventHandler<Guid>? OpenGalleryEvent;
 
     private static ILogger<BoltImageGalleryViewModel> Logger =>
@@ -37,7 +37,7 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
     public ICommand SetViewModeCommand => new RelayCommand(OnSetViewMode);
     public ICommand ComicClick => new RelayCommand(OnComicClick);
 
-    public BoltImageGalleryViewModel(ComicsTableRepo comicsTableRepo, IMessenger messenger)
+    public BoltImageGalleryViewModel(AvnTableRepo avnTableRepo, IMessenger messenger)
     {
         messenger.Register<NavigateToGallery>(this,
             (n, msg) => { OpenGalleryEvent?.Invoke(this, msg.BookId); }
@@ -46,7 +46,7 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
         DisplayName = "Cover Page Gallery";
 
         _viewMode = "Grid";
-        _comicsTableRepo = comicsTableRepo;
+        _avnTableRepo = avnTableRepo;
 
         SearchQuery = "";
     }
@@ -93,7 +93,7 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
 
     private async Task GetCoverThumbnails()
     {
-        var thumbs = await _comicsTableRepo.GetCoverThumbs();
+        var thumbs = await _avnTableRepo.GetCoverThumbs();
         FilteredComics = new ObservableCollection<CoverThumb>(thumbs);
         OnPropertyChanged(nameof(FilteredComics));
     }

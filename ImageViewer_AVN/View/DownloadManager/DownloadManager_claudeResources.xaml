@@ -133,21 +133,21 @@
     </Style>
 
     <!-- Row hover style -->
-    <Style x:Key="RowStyle" TargetType="ListViewItem">
+    <Style x:Key="RowStyle" TargetType="DataGridRow">
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Background" Value="{StaticResource Gray50ColorBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Background" Value="{StaticResource TransparentColorBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="BorderBrush" Value="#F0F0F0" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="ListViewItem">
+                <ControlTemplate TargetType="DataGridRow">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="4,12">
-                        <ContentPresenter />
+                        <DataGridCellsPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -197,14 +197,13 @@
                   DataType="{x:Type models:ImportIntent}">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="36" />
-                <ColumnDefinition Width="400" MaxWidth="400" />
-                <ColumnDefinition Width="70" />
-                <ColumnDefinition Width="120" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="80" />
-                <ColumnDefinition Width="70" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="36" />        <!-- fixed: icon -->
+                <ColumnDefinition Width="1.5*" />        <!-- title -->
+                <ColumnDefinition Width="0.7*" />        <!-- status -->
+                <ColumnDefinition Width="3*" />        <!-- progress -->
+                <ColumnDefinition Width="0.7*" />      <!-- file size -->
+                <ColumnDefinition Width="0.7*" />      <!-- file type -->
+                <ColumnDefinition Width="1*" />        <!-- actions -->
             </Grid.ColumnDefinitions>
 
             <!-- Source Icon -->
@@ -214,69 +213,68 @@
 
             <!-- Title -->
             <TextBlock Grid.Column="1" Text="{Binding FileName}"
-                       FontSize="13" FontWeight="Medium" Padding="16 2"
+                       FontSize="13" FontWeight="Medium" Padding="16 2 0 2"
                        Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
                        TextTrimming="CharacterEllipsis"
                        TextWrapping="NoWrap"
                        VerticalAlignment="Center" />
 
-            <!-- Pages -->
-            <TextBlock Grid.Column="2" Text="{Binding TotalPages}"
-                       FontSize="12" Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
-                       VerticalAlignment="Center" />
-
-            <!-- Status badge -->
-            <Border Grid.Column="3" CornerRadius="4"
+            <!-- Status -->
+            <Border Grid.Column="2" CornerRadius="4"
                     Background="{Binding Status, Converter={StaticResource BadgeBg}}"
-                    Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <TextBlock Text="{Binding StatusLabel}" FontSize="11" FontWeight="Medium"
+                    Padding="8 2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <TextBlock Text="{Binding StatusLabel}" FontSize="12" FontWeight="Medium"
                            Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
             </Border>
 
             <!-- Progress -->
-            <Grid Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Stretch">
+            <Grid Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="8 0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="40" />
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Height="8"
                         Background="{StaticResource Gray100ColorBrush}"
-                        CornerRadius="2" Margin="0,0,6,0"
+                        CornerRadius="2"
+                        Margin="0 0 8 0"
                         x:Name="ProgressTrack">
                     <Grid HorizontalAlignment="Left">
-                        <Rectangle Height="6" RadiusX="2" RadiusY="2"
-                                   Fill="{Binding Status, Converter={StaticResource BarBrush}}">
-                            <Rectangle.Width>
+                        <Border Height="6" CornerRadius="2 0 0 2"
+                                Background="{Binding Status, Converter={StaticResource BarBrush}}">
+                            <Border.Width>
                                 <MultiBinding Converter="{StaticResource ProgressToWidthConverter}">
-                                    <Binding Path="Progress" />
+                                    <Binding Path="ExtractProgressValue" />
                                     <Binding ElementName="ProgressTrack" Path="ActualWidth" />
                                 </MultiBinding>
-                            </Rectangle.Width>
-                        </Rectangle>
+                            </Border.Width>
+                        </Border>
                     </Grid>
                 </Border>
-                <TextBlock Grid.Column="1" Padding="8 0 4 0"
-                           Text="{Binding Progress, StringFormat='{}{0:F0}%'}"
+                <TextBlock Grid.Column="1"
+                           Text="{Binding ExtractProgressValue, StringFormat='{}{0:F0}%'}"
                            FontSize="11" Foreground="{StaticResource Gray700ColorBrush}"
                            VerticalAlignment="Center" TextAlignment="Right" />
             </Grid>
 
             <!-- File size -->
-            <TextBlock Grid.Column="5" Text="{Binding FileSizeText}"
+            <TextBlock Grid.Column="4" Text="{Binding FileSizeText}"
                        FontSize="12" Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
-                       Padding="8 0" VerticalAlignment="Center" />
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
 
             <!-- File type badge -->
-            <Border Grid.Column="6"
+            <Border Grid.Column="5"
                     Background="{Binding Status, Converter={StaticResource BadgeBg}}"
-                    CornerRadius="3" Padding="8,2"
-                    HorizontalAlignment="Left" VerticalAlignment="Center">
-                <TextBlock Text="{Binding FileType}" FontSize="10" FontWeight="SemiBold"
+                    CornerRadius="3" Padding="8 2"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="{Binding FileType}" FontSize="12" FontWeight="SemiBold"
+                           Typography.Capitals="AllSmallCaps"
                            Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
             </Border>
 
             <!-- Actions -->
-            <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right"
+            <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
                         Margin="0 0 8 0">
 
                 <Button Style="{StaticResource IconBtn}"
@@ -284,75 +282,55 @@
                         Visibility="{Binding Status, Converter={StaticResource IsFailed}}"
                         CommandParameter="{Binding}"
                         Command="{Binding DataContext.RetryCommand,
-                                  RelativeSource={RelativeSource AncestorType=ListView}}" />
+                              RelativeSource={RelativeSource AncestorType=ListView}}" />
 
                 <components:RotatingLoaderWithIcon AnimationType="Rotate"
                                                    SymbolIcon="ArrowSync"
                                                    SymbolIconVariant="Regular"
-                                                   Width="40"
-                                                   Height="40"
-                                                   IconSize="15"
+                                                   Width="40" Height="40" IconSize="15"
                                                    SymbolIconColor="{StaticResource Blue700ColorBrush}"
                                                    Visibility="{Binding Status, Converter={StaticResource IsActive}}" />
-
 
                 <imageViewerIconButton:IconButton
                     WindowChrome.IsHitTestVisibleInChrome="True"
                     ToolTip="Click To View Gallery"
                     FluentSymbolIcon="ImageMultiple"
                     FluentIconVariant="Regular"
-                    ButtonSize="15"
-                    HoverCursor="Hand"
-                    CornerRadius="4"
-                    Width="40"
-                    Height="40"
-                    Margin="0 0 0 0"
-                    VerticalAlignment="Stretch"
-                    HorizontalAlignment="Right"
+                    ButtonSize="15" HoverCursor="Hand" CornerRadius="4"
+                    Width="40" Height="40"
+                    VerticalAlignment="Stretch" HorizontalAlignment="Right"
                     Command="{Binding DataContext.ViewInLibraryCommand,
-                                  RelativeSource={RelativeSource AncestorType=ListView}}"
+                          RelativeSource={RelativeSource AncestorType=ListView}}"
                     ButtonBackgroundHover="{StaticResource Green50ColorBrush}"
                     ButtonForeground="{StaticResource Green700ColorBrush}"
                     ButtonForegroundHover="{StaticResource Green800ColorBrush}"
                     CommandParameter="{Binding}"
                     Visibility="{Binding Status, Converter={StaticResource IsCompleted}}" />
 
-                <!-- same button if Queued or Torrent -->
                 <imageViewerIconButton:IconButton
                     WindowChrome.IsHitTestVisibleInChrome="True"
                     ToolTip="Click To Import"
-                    FluentSymbolIcon="Play"
-                    FluentIconVariant="Filled"
-                    ButtonSize="12"
-                    HoverCursor="Hand"
-                    CornerRadius="4"
-                    Width="40"
-                    Height="40"
-                    Margin="0 0 0 0"
-                    VerticalAlignment="Stretch"
-                    HorizontalAlignment="Right"
+                    FluentSymbolIcon="Play" FluentIconVariant="Filled"
+                    ButtonSize="12" HoverCursor="Hand" CornerRadius="4"
+                    Width="40" Height="40"
+                    VerticalAlignment="Stretch" HorizontalAlignment="Right"
                     Command="{Binding DataContext.PlayCommand,
-                                  RelativeSource={RelativeSource AncestorType=ListView}}"
+                          RelativeSource={RelativeSource AncestorType=ListView}}"
                     ButtonBackgroundHover="{StaticResource Blue50ColorBrush}"
                     ButtonForeground="{StaticResource Blue500ColorBrush}"
                     ButtonForegroundHover="{StaticResource Blue700ColorBrush}"
                     CommandParameter="{Binding}"
                     Visibility="{Binding Status, Converter={StaticResource IsQueued}}" />
+
                 <imageViewerIconButton:IconButton
                     WindowChrome.IsHitTestVisibleInChrome="True"
                     ToolTip="Click To Import"
-                    FluentSymbolIcon="Play"
-                    FluentIconVariant="Filled"
-                    ButtonSize="12"
-                    HoverCursor="Hand"
-                    CornerRadius="4"
-                    Width="40"
-                    Height="40"
-                    Margin="0 0 0 0"
-                    VerticalAlignment="Stretch"
-                    HorizontalAlignment="Right"
+                    FluentSymbolIcon="Play" FluentIconVariant="Filled"
+                    ButtonSize="12" HoverCursor="Hand" CornerRadius="4"
+                    Width="40" Height="40"
+                    VerticalAlignment="Stretch" HorizontalAlignment="Right"
                     Command="{Binding DataContext.PlayCommand,
-                                  RelativeSource={RelativeSource AncestorType=ListView}}"
+                          RelativeSource={RelativeSource AncestorType=ListView}}"
                     ButtonBackgroundHover="{StaticResource Blue50ColorBrush}"
                     ButtonForeground="{StaticResource Blue600ColorBrush}"
                     ButtonForegroundHover="{StaticResource Blue700ColorBrush}"
@@ -360,21 +338,16 @@
                     Visibility="{Binding Status, Converter={StaticResource IsTorrent}}" />
 
                 <imageViewerButton:ImageViewerButton
-                    ToolTip="Remove"
-                    ButtonSize="10"
-                    CornerRadius="4"
-                    VerticalAlignment="Stretch"
-                    HorizontalAlignment="Right"
-                    Width="40"
-                    Height="40"
+                    ToolTip="Remove" ButtonSize="10" CornerRadius="4"
+                    VerticalAlignment="Stretch" HorizontalAlignment="Right"
+                    Width="40" Height="40"
                     ButtonIconData="{StaticResource CloseIconRegularGeometry}"
                     ButtonBackgroundHover="{StaticResource Red50ColorBrush}"
                     ButtonForeground="{StaticResource Red700ColorBrush}"
                     ButtonForegroundHover="{StaticResource Red800ColorBrush}"
                     Command="{Binding DataContext.RemoveCommand,
-                                  RelativeSource={RelativeSource AncestorType=ListView}}"
-                    HoverCursor="Hand"
-                    StrokeThickness="1"
+                          RelativeSource={RelativeSource AncestorType=ListView}}"
+                    HoverCursor="Hand" StrokeThickness="1"
                     CommandParameter="{Binding}" />
             </StackPanel>
         </Grid>

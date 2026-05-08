@@ -8,7 +8,7 @@ public class UserTableRepo(IDbConnectionFactory factory)
 {
     public async Task<ImageViewerUser?> GetUserByEmail(string email)
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
         var user = new ImageViewerUser();
 
@@ -48,9 +48,9 @@ public class UserTableRepo(IDbConnectionFactory factory)
         return user;
     }
 
-    public async Task AddNewUser(ImageViewerUser user)
+    private async Task AddNewUser(ImageViewerUser user)
     {
-        await using var db = await factory.CreateOpenConnectionAsync();
+        var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = """

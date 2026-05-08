@@ -4,7 +4,8 @@
                     xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
                     xmlns:enums="clr-namespace:ImageViewer_AVN.Data.Enums"
                     xmlns:browser="clr-namespace:ImageViewer_AVN.DataModels.Browser"
-                    xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf">
+                    xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+                    xmlns:downloadManager="clr-namespace:ImageViewer_AVN.DataModels.DownloadManager">
 
 
     <!-- Slide Down -->
@@ -77,7 +78,7 @@
     </Style>
 
     <!-- ACTIVE DOWNLOAD ITEMS -->
-    <DataTemplate x:Key="DownloadIntentItem" DataType="{x:Type browser:DownloadIntent}">
+    <DataTemplate x:Key="DownloadIntentItem" DataType="{x:Type downloadManager:DownloadIntent}">
         <Border Padding="12 16 0 12" Margin="0" BorderBrush="{StaticResource Gray100ColorBrush}"
                 BorderThickness="0 0 0 1"
                 Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
@@ -222,7 +223,7 @@
     </Style>
 
     <!-- COMPLETED DOWNLOAD ITEMS -->
-    <DataTemplate x:Key="CompletedDownloadIntentItem" DataType="{x:Type browser:DownloadIntent}">
+    <DataTemplate x:Key="CompletedDownloadIntentItem" DataType="{x:Type downloadManager:DownloadIntent}">
         <Border Padding="12 16 0 12" Margin="0" BorderBrush="{StaticResource Gray100ColorBrush}"
                 BorderThickness="0 0 0 1"
                 Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"

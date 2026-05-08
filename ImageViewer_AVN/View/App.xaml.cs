@@ -27,13 +27,18 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // 1. Init DB Schema
+        // 1. Build connection string
         _connectionString = ConnectionStringFactory.Build();
-        await new SqliteConnectionFactory(_connectionString).CreateOpenConnectionAsync();
 
-        // 2. DI Registration
+        // 2. Create the factory once
+        var connectionFactory = new SqliteConnectionFactory(_connectionString);
+
+        // 3. Init DB schema using that factory
+        await connectionFactory.CreateOpenConnectionAsync();
+
+        // 4. DI Registration
         var serviceCollection = new ServiceCollection();
-        ConfigureServices(serviceCollection);
+        ConfigureServices(serviceCollection, connectionFactory);
 
         ServiceProvider = serviceCollection.BuildServiceProvider();
 
@@ -44,23 +49,29 @@ public partial class App : Application
         mainWindow.Show();
     }
 
-    private void ConfigureServices(IServiceCollection services)
+    private void ConfigureServices(IServiceCollection services, SqliteConnectionFactory connectionFactory)
     {
         // logging
-        services.AddLogging(builder => { builder.AddDebug(); });
+        services.AddLogging(builder =>
+        {
+            builder.SetMinimumLevel(LogLevel.Debug);
+            builder.AddDebug();
+        });
 
         // Register Services / repos
-        if (_connectionString is not null)
-            services.AddSingleton<IDbConnectionFactory>(
-                new SqliteConnectionFactory(_connectionString));
+        // Register the same instance
+        services.AddSingleton<IDbConnectionFactory>(connectionFactory);
         services.AddSingleton<GlobalContext>();
         services.AddSingleton<UserSettingsRepo>();
         services.AddSingleton<UserTableRepo>();
-        services.AddSingleton<ComicsTableRepo>();
+        services.AddSingleton<AvnTableRepo>();
         services.AddSingleton<ImportRepo>();
         services.AddSingleton<GalleryRepo>();
+        services.AddSingleton<RenpyService>();
         services.AddSingleton<ScrapingEngine>();
+        services.AddSingleton<DownloadRepo>();
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+        services.AddSingleton<ExtractZipService>();
 
         // Register ViewModels
         services.AddTransient<ImportPanelViewModel>();

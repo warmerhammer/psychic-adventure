@@ -144,7 +144,7 @@ public class NhentaiScraperModule(
                 var book = gallery.Deserialize<ImageViewerBook>();
                 if (book is null) return null;
                 book.SourceUrl = url;
-                book.CoverThumb = GetCoverThumb(gallery);
+                book.CoverThumbnailPath = GetCoverThumb(gallery);
                 return book;
             }
 
@@ -228,7 +228,7 @@ public class NhentaiScraperModule(
 
     // ─── Utility ──────────────────────────────────────────────────────────────
 
- 
+
     // Stub — replace with your host's actual enqueue mechanism
     private void Enqueue(string galleryUrl) => throw new NotImplementedException();
     private void Fail(object error) => throw new NotImplementedException();

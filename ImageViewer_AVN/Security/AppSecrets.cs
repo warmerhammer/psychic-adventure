@@ -19,4 +19,13 @@ public static class AppSecrets
             return key ?? throw new InvalidOperationException("Environment variable 'SerpApiKey' is not set.");
         }
     }
+
+    public static string SteamApiKey
+    {
+        get
+        {
+            var key = Environment.GetEnvironmentVariable("SteamApiKey");
+            return key ?? throw new InvalidOperationException("Environment variable 'SteamApiKey' is not set.");
+        }
+    }
 }

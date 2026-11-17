@@ -3,13 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.DownloadManager"
              xmlns:searchBoxWithPlaceHolderControl="clr-namespace:ImageViewer_AVN.View.Components.SearchBoxWithPlaceHolderControl"
              xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
              xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
              xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              xmlns:components="clr-namespace:ImageViewer_AVN.View.Components"
              xmlns:models="clr-namespace:ImageViewer_AVN.DataModels.Browser"
+             xmlns:importManager="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.ImportManager"
              mc:Ignorable="d"
              Background="{StaticResource BrowserHomePageGradient}"
              FontFamily="Segue UI"
@@ -17,7 +17,7 @@
              TextOptions.TextRenderingMode="ClearType">
 
     <d:UserControl.DataContext>
-        <vm:DownloadManagerViewModel />
+        <importManager:ImportManagerViewModel />
     </d:UserControl.DataContext>
 
     <UserControl.Resources>
@@ -100,11 +100,9 @@
 
         <!-- Downloads Table -->
         <Border Grid.Row="2" Background="{StaticResource Gray50ColorBrush}" CornerRadius="8"
-                BorderBrush="#E0E0E0" BorderThickness="1"
+                BorderBrush="Black" BorderThickness="1"
                 ClipToBounds="True">
-
             <Grid>
-
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -186,11 +184,11 @@
                 <!-- SEARCH BAR -->
                 <DockPanel Grid.Row="1" HorizontalAlignment="Stretch">
                     <Button VerticalAlignment="Center" HorizontalAlignment="Right"
-                            ToolTip="Add to Download Manager"
+                            ToolTip="Find Game On Device"
                             Style="{StaticResource AddButtonStyle}"
                             Command="{Binding AddToManagerCommand}"
                             DockPanel.Dock="Right">
-                        <TextBlock Text="Add" />
+                        <TextBlock Text="Select File" />
                     </Button>
 
                     <Border Background="White" BorderThickness="1"
@@ -203,7 +201,7 @@
                         <DockPanel>
                             <searchBoxWithPlaceHolderControl:SearchBoxWithPlaceHolder x:Name="AddUrlBar"
                                     DockPanel.Dock="Top"
-                                    PlaceholderText="Enter URL to Download"
+                                    PlaceholderText="Select Game From Device"
                                     FontSize="14"
                                     Foreground="{StaticResource Gray300ColorBrush}"
                                     Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -223,11 +221,13 @@
                           CanUserSortColumns="False"
                           CanUserReorderColumns="False"
                           SelectionMode="Single"
-                          BorderThickness="0"
+                          BorderBrush="Black"
+                          BorderThickness="0 0 0 1"
                           GridLinesVisibility="None"
                           Background="Transparent"
+                          Padding="0 0"
                           RowBackground="Transparent"
-                          AlternatingRowBackground="Transparent"
+                          AlternatingRowBackground="WhiteSmoke"
                           RowStyle="{StaticResource RowStyle}"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                           ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -238,17 +238,16 @@
                         <Style TargetType="DataGridColumnHeader">
                             <Setter Property="Background" Value="#FAFAFA" />
                             <Setter Property="BorderBrush" Value="#E0E0E0" />
-                            <Setter Property="BorderThickness" Value="0 0 0 0" />
-                            <Setter Property="Padding" Value="4 0 4 4" />
-                            <Setter Property="FontSize" Value="11" />
-                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Padding" Value="4 0 4 16" />
+                            <Setter Property="FontSize" Value="12" />
+                            <Setter Property="FontWeight" Value="Black" />
                             <Setter Property="HorizontalAlignment" Value="Left" />
-                            <Setter Property="Foreground" Value="{StaticResource Gray700ColorBrush}" />
-                            <Setter Property="SeparatorVisibility" Value="Hidden" />
+                            <Setter Property="Foreground" Value="Black" />
+                            <Setter Property="SeparatorVisibility" Value="Visible" />
                         </Style>
                     </DataGrid.ColumnHeaderStyle>
 
-                    <!-- Strip default DataGridCell padding/border -->
                     <DataGrid.CellStyle>
                         <Style TargetType="DataGridCell">
                             <Setter Property="BorderThickness" Value="0" />
@@ -265,25 +264,14 @@
                     </DataGrid.CellStyle>
 
                     <DataGrid.Columns>
-                        <!-- Icon -->
-                        <DataGridTemplateColumn Width="36" CanUserResize="False">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate DataType="{x:Type models:ImportIntent}">
-                                    <Image Source="{Binding SourceIcon}"
-                                           Margin="12 0 0 0"
-                                           Stretch="Uniform" />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-
                         <!-- Title -->
                         <DataGridTemplateColumn Header="TITLE" Width="1.5*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type models:ImportIntent}">
                                     <TextBlock Text="{Binding FileName}"
-                                               FontSize="13" FontWeight="Medium"
-                                               Padding="16 2"
-                                               Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
+                                               FontSize="13" FontWeight="Bold"
+                                               Padding="0"
+                                               Foreground="{StaticResource Gray700ColorBrush}"
                                                TextTrimming="CharacterEllipsis"
                                                TextWrapping="NoWrap"
                                                VerticalAlignment="Center" />
@@ -292,16 +280,17 @@
                         </DataGridTemplateColumn>
 
                         <!-- Status -->
-                        <DataGridTemplateColumn Header="STATUS" Width="0.7*">
+                        <DataGridTemplateColumn Header="STATUS" Width="1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type models:ImportIntent}">
                                     <Border CornerRadius="4"
                                             Background="{Binding Status, Converter={StaticResource BadgeBg}}"
-                                            Padding="0"
+                                            Padding="8"
                                             HorizontalAlignment="Left"
                                             VerticalAlignment="Center">
                                         <TextBlock Text="{Binding StatusLabel}"
                                                    FontSize="12" FontWeight="Medium"
+                                                   HorizontalAlignment="Left"
                                                    Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
                                     </Border>
                                 </DataTemplate>
@@ -314,13 +303,13 @@
                                 <DataTemplate DataType="{x:Type models:ImportIntent}">
                                     <Grid VerticalAlignment="Center"
                                           HorizontalAlignment="Stretch"
-                                          Margin="8 0 32 0">
+                                          Margin="0 0 32 0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="40" />
                                         </Grid.ColumnDefinitions>
                                         <Border Grid.Column="0" Height="8"
-                                                Background="{StaticResource Gray100ColorBrush}"
+                                                Background="{StaticResource Gray200ColorBrush}"
                                                 CornerRadius="2"
                                                 Margin="0 0 8 0"
                                                 x:Name="ProgressTrack">
@@ -354,8 +343,9 @@
                                 <DataTemplate DataType="{x:Type models:ImportIntent}">
                                     <TextBlock Text="{Binding FileSizeText}"
                                                FontSize="12"
-                                               Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
+                                               Foreground="{StaticResource Gray800ColorBrush}"
                                                HorizontalAlignment="Left"
+                                               FontWeight="Bold"
                                                VerticalAlignment="Center" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -365,13 +355,13 @@
                         <DataGridTemplateColumn Header="TYPE" Width="0.5*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type models:ImportIntent}">
-                                    <Border Background="{Binding Status, Converter={StaticResource BadgeBg}}"
-                                            CornerRadius="3" Padding="0"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Center">
+                                    <Border
+                                        CornerRadius="3" Padding="0"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center">
                                         <TextBlock Text="{Binding FileTypeDisplay}"
-                                                   FontSize="11" FontWeight="SemiBold"
-                                                   Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
+                                                   FontSize="11" FontWeight="Bold"
+                                                   Foreground="{StaticResource Gray800ColorBrush}" />
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

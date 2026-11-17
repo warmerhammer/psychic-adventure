@@ -141,6 +141,113 @@
     <SolidColorBrush x:Key="Green600ColorBrush" Color="#16a34a" />
     <SolidColorBrush x:Key="Green700ColorBrush" Color="#15803d" />
     <SolidColorBrush x:Key="Green800ColorBrush" Color="#166534" />
+    <!-- ================================================================================= -->
+    <!-- INKWELL THEME (dark): main window, browser shell, home page, store browser          -->
+    <!-- Every color those screens use is defined here; reference these keys, never hex.     -->
+    <!-- ================================================================================= -->
+
+    <!-- Ink: dark neutral scale. 950 = page background, 900 = cards / toolbars,
+         800 = borders and chips, 700 = active segments, 400-50 = text from muted to primary. -->
+    <Color x:Key="Ink50">#f6f5f2</Color>
+    <Color x:Key="Ink100">#e9e6df</Color>
+    <Color x:Key="Ink200">#d3cec3</Color>
+    <Color x:Key="Ink300">#b0a89a</Color>
+    <Color x:Key="Ink400">#8a8172</Color>
+    <Color x:Key="Ink500">#6b6355</Color>
+    <Color x:Key="Ink600">#544c41</Color>
+    <Color x:Key="Ink700">#423c34</Color>
+    <Color x:Key="Ink800">#2b2723</Color>
+    <Color x:Key="Ink900">#1c1916</Color>
+    <Color x:Key="Ink950">#131110</Color>
+    <!-- Ink 950 with alpha, for gradient stops over images (aa = alpha) -->
+    <Color x:Key="Ink950A00">#00131110</Color>
+    <Color x:Key="Ink950A20">#33131110</Color>
+    <Color x:Key="Ink950A40">#66131110</Color>
+    <Color x:Key="Ink950A80">#cc131110</Color>
+    <Color x:Key="Ink950A90">#e6131110</Color>
+    <Color x:Key="Ink950A95">#f2131110</Color>
+
+    <!-- Amber: the accent (active states, highlights, primary buttons) -->
+    <Color x:Key="Amber400">#f2b544</Color>
+    <Color x:Key="Amber500">#e89c28</Color>
+    <Color x:Key="Amber600">#c97f16</Color>
+
+    <!-- Fonts: Fraunces (display / headings) and Inter (body), embedded from View/Resources/Fonts.
+         The names after the comma are fallbacks if the embedded font fails to load. -->
+    <FontFamily x:Key="InkDisplayFont">pack://application:,,,/ImageViewer_AVN;component/View/Resources/Fonts/#Fraunces, Georgia</FontFamily>
+    <FontFamily x:Key="InkBodyFont">pack://application:,,,/ImageViewer_AVN;component/View/Resources/Fonts/#Inter, Segoe UI</FontFamily>
+
+    <!-- Drop shadows on the dark theme -->
+    <Color x:Key="InkShadow">#000000</Color>
+
+    <!-- Store brand colors (home page source cards without artwork) -->
+    <Color x:Key="SteamAccent">#1b2838</Color>
+    <Color x:Key="ItchAccent">#fa5c5c</Color>
+    <!-- Near-black red: the F95 logo's red "ZONE" disappears on a mid red -->
+    <Color x:Key="F95Accent">#2a1414</Color>
+
+    <!-- Solid brushes -->
+    <SolidColorBrush x:Key="Ink50ColorBrush" Color="{StaticResource Ink50}" />
+    <SolidColorBrush x:Key="Ink100ColorBrush" Color="{StaticResource Ink100}" />
+    <SolidColorBrush x:Key="Ink200ColorBrush" Color="{StaticResource Ink200}" />
+    <SolidColorBrush x:Key="Ink300ColorBrush" Color="{StaticResource Ink300}" />
+    <SolidColorBrush x:Key="Ink400ColorBrush" Color="{StaticResource Ink400}" />
+    <SolidColorBrush x:Key="Ink500ColorBrush" Color="{StaticResource Ink500}" />
+    <SolidColorBrush x:Key="Ink600ColorBrush" Color="{StaticResource Ink600}" />
+    <SolidColorBrush x:Key="Ink700ColorBrush" Color="{StaticResource Ink700}" />
+    <SolidColorBrush x:Key="Ink800ColorBrush" Color="{StaticResource Ink800}" />
+    <SolidColorBrush x:Key="Ink900ColorBrush" Color="{StaticResource Ink900}" />
+    <SolidColorBrush x:Key="Ink950ColorBrush" Color="{StaticResource Ink950}" />
+    <SolidColorBrush x:Key="Amber400ColorBrush" Color="{StaticResource Amber400}" />
+    <SolidColorBrush x:Key="Amber500ColorBrush" Color="{StaticResource Amber500}" />
+    <SolidColorBrush x:Key="Amber600ColorBrush" Color="{StaticResource Amber600}" />
+    <SolidColorBrush x:Key="SteamAccentColorBrush" Color="{StaticResource SteamAccent}" />
+    <SolidColorBrush x:Key="ItchAccentColorBrush" Color="{StaticResource ItchAccent}" />
+    <SolidColorBrush x:Key="F95AccentColorBrush" Color="{StaticResource F95Accent}" />
+
+    <!-- Translucent brushes (Tailwind "/NN" opacity) -->
+    <SolidColorBrush x:Key="Amber400Alpha10Brush" Color="{StaticResource Amber400}" Opacity="0.10" />
+    <SolidColorBrush x:Key="Amber400Alpha15Brush" Color="{StaticResource Amber400}" Opacity="0.15" />
+    <SolidColorBrush x:Key="Amber400Alpha20Brush" Color="{StaticResource Amber400}" Opacity="0.20" />
+    <SolidColorBrush x:Key="Amber400Alpha30Brush" Color="{StaticResource Amber400}" Opacity="0.30" />
+    <SolidColorBrush x:Key="Amber400Alpha40Brush" Color="{StaticResource Amber400}" Opacity="0.40" />
+    <SolidColorBrush x:Key="Amber400Alpha50Brush" Color="{StaticResource Amber400}" Opacity="0.50" />
+    <SolidColorBrush x:Key="Ink950Alpha70Brush" Color="{StaticResource Ink950}" Opacity="0.70" />
+
+    <!-- Gradients over artwork -->
+    <!-- Card overlay: from-ink-950/95 via-ink-950/40 to-transparent (bottom to top) -->
+    <LinearGradientBrush x:Key="CardOverlayGradient" StartPoint="0.5,1" EndPoint="0.5,0">
+        <GradientStop Color="{StaticResource Ink950A95}" Offset="0" />
+        <GradientStop Color="{StaticResource Ink950A40}" Offset="0.5" />
+        <GradientStop Color="{StaticResource Ink950A00}" Offset="1" />
+    </LinearGradientBrush>
+    <!-- Hero: from-ink-950 via-ink-950/80 to-ink-950/20 (left to right) -->
+    <LinearGradientBrush x:Key="HeroSideGradient" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="{StaticResource Ink950}" Offset="0" />
+        <GradientStop Color="{StaticResource Ink950A80}" Offset="0.5" />
+        <GradientStop Color="{StaticResource Ink950A20}" Offset="1" />
+    </LinearGradientBrush>
+    <!-- Hero / source cards: from-ink-950/90 via-transparent (bottom to top) -->
+    <LinearGradientBrush x:Key="HeroBottomGradient" StartPoint="0.5,1" EndPoint="0.5,0">
+        <GradientStop Color="{StaticResource Ink950A90}" Offset="0" />
+        <GradientStop Color="{StaticResource Ink950A00}" Offset="0.5" />
+    </LinearGradientBrush>
+    <!-- Source cards: ink-950/20 at the top to ink-950/95 at the bottom -->
+    <LinearGradientBrush x:Key="SourceCardShadeGradient" StartPoint="0.5,0" EndPoint="0.5,1">
+        <GradientStop Color="{StaticResource Ink950A20}" Offset="0" />
+        <GradientStop Color="{StaticResource Ink950A95}" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Shadows -->
+    <DropShadowEffect x:Key="InkPopupShadow" Color="{StaticResource InkShadow}" BlurRadius="24" ShadowDepth="6"
+                      Direction="270" Opacity="0.5" />
+    <DropShadowEffect x:Key="InkCardHoverShadow" Color="{StaticResource InkShadow}" BlurRadius="24" ShadowDepth="8"
+                      Direction="270" Opacity="0.45" />
+    <DropShadowEffect x:Key="InkToolbarShadow" Color="{StaticResource InkShadow}" BlurRadius="16" ShadowDepth="6"
+                      Direction="270" Opacity="0.35" />
+    <!-- Soft amber glow (loading bar) -->
+    <DropShadowEffect x:Key="AmberGlow" Color="{StaticResource Amber400}" BlurRadius="6" ShadowDepth="0"
+                      Opacity="0.8" />
     <!-- Gradient Brushes -->
     <LinearGradientBrush x:Key="LinearGradientBrush1" StartPoint="0.5,0" EndPoint="0.5,1"
                          Panel.ZIndex="0">

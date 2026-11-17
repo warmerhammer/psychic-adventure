@@ -1,4 +1,7 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using ImageViewer_AVN.Data.Enums;
+using ImageViewer_AVN.DataModels.DownloadManager;
 using ImageViewer_AVN.Interfaces.ScrapingEngine;
 using NHentaiAPI.JsonConverters;
 using NHentaiAPI.Models.Books;
@@ -9,18 +12,31 @@ public class ImageViewerBook
 {
     public bool Ignore { get; init; } = false;
 
-    public string? Artist { get; init; }
+    public string? Developer { get; init; }
 
     public string FilePath { get; set; } = string.Empty;
 
+    public string ExtractedFilesPath { get; set; } = string.Empty;
+
     public string SourceUrl { get; set; } = string.Empty;
+
+    public string GameFolder { get; set; } = string.Empty;
+
+    public VNEngine Engine { get; set; }
 
     public bool IsFavorite { get; init; } = false;
 
-    public string CoverThumb { get; set; } = "";
+    public string CoverThumbnailPath { get; set; } = "";
+
+    public int TotalPages { get; init; } = 0;
+
+    public int GameResolutionWidth { get; set; }
+    public int GameResolutionHeight { get; set; }
+
+    public TimeSpan Playtime { get; set; }
 
     /// <summary>Gets or sets the unique identifier for the book</summary>
-    public Guid Id { get; } = Guid.NewGuid();
+    public Guid Id { get; init; } = Guid.NewGuid();
 
     /// <summary>Gets or sets the media identifier for the book</summary>
     [JsonPropertyName("media_id")]
@@ -30,7 +46,7 @@ public class ImageViewerBook
     ///     Gets or sets the titles of the book in different languages
     /// </summary>
     [JsonPropertyName("title")]
-    public Title? Title { get; init; }
+    public string? Title { get; init; }
 
     /// <summary>
     ///     Gets or sets the collection of images associated with the book
@@ -38,30 +54,9 @@ public class ImageViewerBook
     [JsonPropertyName("images")]
     public Images? Images { get; init; }
 
-    /// <summary>Gets or sets the scanlator/translator of the book</summary>
-    [JsonPropertyName("scanlator")]
-    public string? Scanlator { get; init; }
-
-    /// <summary>Gets or sets the date when the book was uploaded</summary>
-    [JsonPropertyName("upload_date")]
-    [JsonConverter(typeof(UnixTimestampConverter))]
-    public DateTime UploadDate { get; init; }
-
     /// <summary>
     ///     Gets or sets the list of tags associated with the book
     /// </summary>
     [JsonPropertyName("tags")]
     public List<Tag> Tags { get; init; } = [];
-
-    /// <summary>
-    ///     Gets or sets the total number of pages in the book
-    /// </summary>
-    [JsonPropertyName("num_pages")]
-    public int NumPages { get; init; }
-
-    /// <summary>
-    ///     Gets or sets the number of times the book has been favorited
-    /// </summary>
-    [JsonPropertyName("num_favorites")]
-    public int NumFavorites { get; init; }
 }

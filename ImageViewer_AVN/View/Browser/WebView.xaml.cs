@@ -39,8 +39,14 @@ public partial class WebView : IWebBrowser
             WebView2.CoreWebView2.DownloadStarting += OnDownloadStarting;
             WebView2.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
             WebView2.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
-            WebView2.PreviewMouseUp +=
-                (_, __) => FocusWebContent(); // When user clicks inside the webview, push focus into Chromium
+            // When the user clicks into the page, give the WebView keyboard focus first. This has to run
+            // on mouse-down (before Chromium handles the click) and only when focus is elsewhere:
+            // re-focusing the host on every mouse-up blurred the page and instantly closed dropdowns
+            // (<select> lists, JS menus) that had just opened.
+            WebView2.PreviewMouseDown += (_, __) =>
+            {
+                if (!WebView2.IsKeyboardFocusWithin) FocusWebContent();
+            };
 
 
             if (DataContext is WebViewViewModel vm)
@@ -58,7 +64,9 @@ public partial class WebView : IWebBrowser
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
-        => FocusWebContent();
+    {
+        if (!WebView2.IsKeyboardFocusWithin) FocusWebContent();
+    }
 
     private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
         => e.Handled = true; // prevents all pop-ups

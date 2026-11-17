@@ -1,7 +1,7 @@
 ﻿using System.IO;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
 using ImageViewer_AVN.Repos.ScrapingEngine;
 
 namespace ImageViewer_AVN.Services.ScrapingEngine;
@@ -87,7 +87,7 @@ public class ScrapingEngine(AvnTableRepo avnTableRepo, ImportRepo importRepo, Gl
         }
 
         Console.WriteLine($"  Title:  {book.Title}");
-        Console.WriteLine($"  Artist: {book.Artist}");
+        Console.WriteLine($"  Artist: {book.Developer}");
         Console.WriteLine($"  Tags:   {string.Join(", ", book.Tags)}");
 
         // GetPages populates the page list
@@ -98,7 +98,7 @@ public class ScrapingEngine(AvnTableRepo avnTableRepo, ImportRepo importRepo, Gl
         ImportStatusUpdated?.Invoke(this, EventArgs.Empty);
 
         // Download everything
-        var safeTitle = SanitizeFileName(book.Title?.Pretty ?? "");
+        var safeTitle = SanitizeFileName(book.Title ?? "");
         var outDir = Path.Combine(global.GetSetting("DefaultDownloadDirectory"), safeTitle);
 
         var downloader = new PageDownloader(http, outDir);

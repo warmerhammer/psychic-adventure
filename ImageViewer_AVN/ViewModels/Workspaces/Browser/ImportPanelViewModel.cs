@@ -11,7 +11,7 @@ using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.Repos;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
 using Microsoft.Extensions.Logging;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
@@ -308,7 +308,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
         {
             // if stable
             ct.ThrowIfCancellationRequested();
-            intent.Status = _importRepo.IsTorrent(intent.DownloadedFilePath)
+            intent.Status = ImportRepo.IsTorrent(intent.DownloadedFilePath)
                 ? ImportStatus.IsTorrent
                 : ImportStatus.PendingImport;
             _mostRecentlyProcessedIntent = intent;

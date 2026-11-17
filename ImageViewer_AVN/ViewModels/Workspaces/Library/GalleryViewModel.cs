@@ -6,28 +6,38 @@ using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.DataModels;
+using ImageViewer_AVN.DataModels.DownloadManager;
 using ImageViewer_AVN.DataModels.Library;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
+using ImageViewer_AVN.Services;
+using Microsoft.Extensions.Logging;
+using RenpyService = ImageViewer_AVN.Services.VNEngineServices.RenpyService;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Library;
 
-public class GalleryViewModel(IMessenger messenger, AvnTableRepo avnTableRepo, GalleryRepo galleryRepo)
+public class GalleryViewModel(
+    IMessenger messenger,
+    AvnTableRepo avnTableRepo,
+    GalleryRepo galleryRepo,
+    RenpyService renpyService,
+    ILogger<GalleryViewModel> logger,
+    ISavedSceneRepo savedSceneRepo
+)
     : WorkspaceViewModel
 {
-    public event EventHandler<int>? OpenPageEvent;
+    public event EventHandler<ImageViewerBook>? OpenPageEvent;
 
+    private ImageViewerBook? _currentGame;
     private CoverThumb? _coverThumb;
 
     public ObservableCollection<BitmapImage> GalleryThumbs { get; private set; } = [];
+    public ObservableCollection<FavoriteSceneTile> FavoriteScenes { get; } = [];
 
     public string TitleString => CoverThumb?.Title ?? "";
     public string TagString { get; set; } = "Tags: TBD";
-    public string ArtistString { get; set; } = "Artists: TBD";
-    public string GroupString { get; set; } = "Group: TBD";
-    public string LanguageString { get; set; } = "Language: TBD";
+    public string DeveloperString { get; set; } = "Artists: TBD";
     public string CategoriesString { get; set; } = "Categories: TBD";
-    public string PagesString => $"Pages: {GalleryThumbs.Count}";
-    public string DownloadedString => $"Downloaded: {CoverThumb?.UploadDate}";
+    public string TimeReadString => $"Time Played: {GalleryThumbs.Count}";
     public ImageSource CoverThumbThumbnail => CoverThumb?.Thumbnail ?? new BitmapImage();
 
     public CoverThumb? CoverThumb
@@ -46,10 +56,45 @@ public class GalleryViewModel(IMessenger messenger, AvnTableRepo avnTableRepo, G
 
     public ICommand ViewPageCommand => new RelayCommand<BitmapImage>((ct) =>
     {
-        if (ct == null) return;
-        var pgNumber = GalleryThumbs.IndexOf(ct) + 1;
-        OpenPageEvent?.Invoke(this, pgNumber);
+        //TODO
     });
+
+    public ICommand PlayCommand => new AsyncRelayCommand(async () =>
+    {
+        // if (_currentGame != null)
+        //     OpenPageEvent?.Invoke(this, _currentGame);
+
+        if (_coverThumb != null)
+            await renpyService.LaunchGame(_coverThumb.BookId);
+    });
+
+    public ICommand LoadFavoriteSceneCommand =>
+        new AsyncRelayCommand(async () => await LoadFavoriteScene(_coverThumb?.BookId ?? Guid.Empty));
+
+    private async Task LoadFavoriteScene(Guid? bookId)
+    {
+        if (bookId == null) return;
+        var sceneTile = FavoriteScenes.FirstOrDefault(fs => fs.Scene.GameId == bookId);
+        if (sceneTile == null) return;
+
+        try
+        {
+            await renpyService.LoadSceneAsync(sceneTile.Scene);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not open saved scene {Slot}", sceneTile.Scene.Slot);
+            await Console.Error.WriteLineAsync("GalleryViewModel.cs > LoadFavoritesScene()" + ex);
+            // e.g. "Close the running game first" or a timeout: show ex.Message to the user
+        }
+    }
+
+    private async Task LoadFavoriteScenesAsync(Guid gameId)
+    {
+        FavoriteScenes.Clear();
+        foreach (var scene in await savedSceneRepo.GetForGameAsync(gameId))
+            FavoriteScenes.Add(new FavoriteSceneTile(scene));
+    }
 
     public async Task Show(Guid bookId)
     {
@@ -64,5 +109,9 @@ public class GalleryViewModel(IMessenger messenger, AvnTableRepo avnTableRepo, G
         await galleryRepo.PopulateGallery(directoryPath);
         GalleryThumbs = new ObservableCollection<BitmapImage>(galleryRepo.GalleryThumbs.Values);
         OnPropertyChanged(nameof(GalleryThumbs));
+
+        _currentGame = await avnTableRepo.GetAvnById(bookId);
+
+        await LoadFavoriteScenesAsync(bookId);
     }
 }

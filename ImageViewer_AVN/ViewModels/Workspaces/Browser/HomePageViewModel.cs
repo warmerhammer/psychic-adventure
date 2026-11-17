@@ -1,9 +1,10 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Documents;
 using System.Windows.Input;
 using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.Commands;
+using ImageViewer_AVN.DataModels.Browser;
 using Wpf.Ui.Input;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
@@ -13,9 +14,43 @@ public class HomePageViewModel : WorkspaceViewModel
     public ObservableCollection<SavedPage> SavedPages { get; set; }
     public ICommand RemovePageCommand { get; }
 
+    /// <summary>Sites the user can browse visual novels from. Add new sources here.</summary>
+    public ObservableCollection<VnSource> VnSources { get; }
+
     public HomePageViewModel()
     {
         DisplayName = "New Tab";
+
+        VnSources =
+        [
+            new VnSource
+            {
+                Name = "Steam",
+                Description = "Browse visual novels on the Steam store",
+                AccentKey = "SteamAccentColorBrush",
+                LogoKey = "SteamLogo",
+                OpenCommand =
+                    new ImageViewer_AVN.Commands.RelayCommand(_ => RequestNavigate(new SteamVnBrowserViewModel()))
+            },
+            new VnSource
+            {
+                Name = "itch.io",
+                Description = "Browse adult visual novels on itch.io",
+                AccentKey = "ItchAccentColorBrush",
+                LogoKey = "ItchioLogo",
+                OpenCommand =
+                    new ImageViewer_AVN.Commands.RelayCommand(_ => RequestNavigate(new ItchVnBrowserViewModel()))
+            },
+            new VnSource
+            {
+                Name = "F95zone",
+                Description = "Browse the latest games on F95zone",
+                AccentKey = "F95AccentColorBrush",
+                LogoKey = "F95Logo",
+                OpenCommand =
+                    new ImageViewer_AVN.Commands.RelayCommand(_ => RequestNavigate(new F95VnBrowserViewModel()))
+            }
+        ];
 
         SavedPages =
         [

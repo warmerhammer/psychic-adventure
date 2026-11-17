@@ -1,4 +1,4 @@
-namespace ImageViewer_AVN.DataModels;
+namespace ImageViewer_AVN.DataModels.Browser;
 
 public class SavedPage
 {

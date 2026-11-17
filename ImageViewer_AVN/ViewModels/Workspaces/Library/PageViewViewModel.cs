@@ -1,20 +1,23 @@
 ﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
-using ABI.Windows.UI.Notifications;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Library;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
+using ImageViewer_AVN.Services.GameProcess;
 using ImageViewer_AVN.View.AiEnhanceWindow;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Library;
 
-public class PageViewViewModel(GalleryRepo galleryRepo, IMessenger messenger) : WorkspaceViewModel
+public class PageViewViewModel(GalleryRepo galleryRepo, IMessenger messenger, GameProcessService gameProcessService)
+    : WorkspaceViewModel
 {
     private Guid _bookId;
+    private ImageViewerBook _currentAvn;
+    private int _currentPageIndex = 0;
+
 
     // ── Display ──────────────────────────────────────────
     public string? ComicTitle { get; private set; }
@@ -71,23 +74,14 @@ public class PageViewViewModel(GalleryRepo galleryRepo, IMessenger messenger) : 
     // ── Commands ──────────────────────────────────────────
     public ICommand NavigateBackCommand => new RelayCommand(() => { messenger.Send(new NavigateToGallery(_bookId)); });
 
-    public ICommand PreviousPageCommand => new RelayCommand(() =>
+    public ICommand PreviousPageCommand => new AsyncRelayCommand(async () =>
     {
-        if (CurrentPageNumber == 0) return;
-        CurrentPageNumber--;
-        if (!galleryRepo.GalleryThumbs.TryGetValue(CurrentPageNumber, out var img)) return;
-        CurrentPageImage = img;
-        UpdateProperties();
+        if (_currentPageIndex == 0) return;
+        _currentPageIndex--;
     });
 
-    public ICommand NextPageCommand => new RelayCommand(() =>
-    {
-        if (CurrentPageNumber >= TotalPages) return;
-        CurrentPageNumber++;
-        if (!galleryRepo.GalleryThumbs.TryGetValue(CurrentPageNumber, out var img)) return;
-        CurrentPageImage = img;
-        UpdateProperties();
-    });
+    public ICommand NextPageCommand => new AsyncRelayCommand(async () => { _currentPageIndex++; });
+
 
     public ICommand ToggleFavoriteCommand => new RelayCommand(() =>
     {
@@ -113,16 +107,10 @@ public class PageViewViewModel(GalleryRepo galleryRepo, IMessenger messenger) : 
         aiEnhanceWindow.ShowDialog();
     });
 
-    public void Show(int pageNumber, CoverThumb? ct)
+    public void Show(ImageViewerBook avnBook, CoverThumb? ct)
     {
-        if (ct == null || ct.Pages == null) return;
         _bookId = ct.BookId;
+        _currentAvn = avnBook;
         ComicTitle = ct.Title;
-        CurrentPageNumber = pageNumber;
-        TotalPages = ct.Pages ?? 0;
-        if (galleryRepo.GalleryThumbs.TryGetValue(pageNumber, out var img))
-        {
-            CurrentPageImage = img;
-        }
     }
 }

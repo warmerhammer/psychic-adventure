@@ -15,21 +15,10 @@ public class ImportIntent : ObservableObject
 
     public int GameResolutionWidth { get; set; }
     public int GameResolutionHeight { get; set; }
-    
 
-    public string? SourceIcon
-    {
-        get
-        {
-            if (SourceUrl == null) return null;
-            var site = SiteModulesResolver.Resolve(SourceUrl);
-            return site switch
-            {
-                SiteModules.NHentai => "/View/Resources/Icons/nhentai.png",
-                _ => "/View/Resources/Icons/hentai_girl_icon.png"
-            };
-        }
-    }
+    public string? GameFolder { get; set; }
+
+    public VNEngine Engine { get; set; }
 
     private ImportStatus _status;
 
@@ -96,16 +85,30 @@ public class ImportIntent : ObservableObject
     {
         get
         {
-            if (TotalBytesReceived <= 0)
+            if (TotalBytes <= 0)
                 return "0 GB";
 
-            return TotalBytesReceived switch
+            return TotalBytes switch
             {
-                >= 1_073_741_824 => $"{TotalBytesReceived / 1_073_741_824d:0.##} GB",
-                >= 1_048_576 => $"{TotalBytesReceived / 1_048_576d:0.##} MB",
-                >= 1_024 => $"{TotalBytesReceived / 1_024d:0.##} KB",
-                _ => $"{TotalBytesReceived} B"
+                >= 1_073_741_824 => $"{TotalBytes / 1_073_741_824d:0.##} GB",
+                >= 1_048_576 => $"{TotalBytes / 1_048_576d:0.##} MB",
+                >= 1_024 => $"{TotalBytes / 1_024d:0.##} KB",
+                _ => $"{TotalBytes} B"
             };
+        }
+    }
+
+    private long _totalBytes;
+
+    public long TotalBytes
+    {
+        get => _totalBytes;
+        set
+        {
+            if (_totalBytes == value) return;
+            _totalBytes = value;
+            OnPropertyChanged(nameof(TotalBytes));
+            OnPropertyChanged(nameof(FileSizeText)); // notifies any UI bound to FileSizeText too
         }
     }
 
@@ -119,7 +122,6 @@ public class ImportIntent : ObservableObject
             if (_totalBytesReceived == value) return;
             _totalBytesReceived = value;
             OnPropertyChanged(nameof(TotalBytesReceived));
-            OnPropertyChanged(nameof(FileSizeText));
         }
     }
 
@@ -137,7 +139,6 @@ public class ImportIntent : ObservableObject
     }
 
     public double? Progress => TotalPages > 0 ? (double?)PagesReceived / TotalPages * 100d : 0;
-
     private IProgress<double>? _extractProgress;
 
     public IProgress<double>? ExtractProgress
@@ -155,7 +156,7 @@ public class ImportIntent : ObservableObject
 
     public double? ExtractProgressValue
     {
-        get => _extractProgressValue;
+        get => _extractProgressValue ?? 0;
         set
         {
             _extractProgressValue = value;

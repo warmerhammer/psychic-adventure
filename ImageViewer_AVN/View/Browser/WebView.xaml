@@ -13,18 +13,32 @@
     </d:UserControl.DataContext>
 
     <Grid>
-        <wv2:WebView2CompositionControl
+        <!-- <wv2:WebView2CompositionControl -->
+        <!--     x:Name="WebView2" -->
+        <!--     Focusable="True" -->
+        <!--     IsTabStop="True" -->
+        <!--     TabIndex="0" -->
+        <!--     Loaded="WebView_Loaded"> -->
+        <!--     <wv2:WebView2CompositionControl.Source> -->
+        <!--         <Binding Path="NavigateUrl" -->
+        <!--                  Mode="TwoWay" -->
+        <!--                  TargetNullValue="about:blank" -->
+        <!--                  FallbackValue="about:blank" /> -->
+        <!--     </wv2:WebView2CompositionControl.Source> -->
+        <!-- </wv2:WebView2CompositionControl> -->
+
+        <wv2:WebView2
             x:Name="WebView2"
             Focusable="True"
-            IsTabStop="True"
-            TabIndex="0"
+            KeyboardNavigation.IsTabStop="True"
+            KeyboardNavigation.TabIndex="0"
             Loaded="WebView_Loaded">
-            <wv2:WebView2CompositionControl.Source>
+            <wv2:WebView2.Source>
                 <Binding Path="NavigateUrl"
                          Mode="TwoWay"
                          TargetNullValue="about:blank"
                          FallbackValue="about:blank" />
-            </wv2:WebView2CompositionControl.Source>
-        </wv2:WebView2CompositionControl>
+            </wv2:WebView2.Source>
+        </wv2:WebView2>
     </Grid>
 </UserControl>

@@ -2,7 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Navigation;
-using ImageViewer_AVN.ViewModels.Workspaces.DownloadManager;
+using ImageViewer_AVN.ViewModels.Workspaces.ImportManager;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -28,7 +28,7 @@ public partial class DownloadManager_claude : UserControl
     {
         try
         {
-            if (DataContext is DownloadManagerViewModel vm)
+            if (DataContext is ImportManagerViewModel vm)
                 await vm.OnUnloadAsync();
         }
         catch (Exception ex)

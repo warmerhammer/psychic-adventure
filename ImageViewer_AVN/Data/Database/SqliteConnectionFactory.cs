@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Data;
+using System.IO;
 using Microsoft.Data.Sqlite;
 
 namespace ImageViewer_AVN.Data.Database;
@@ -14,7 +15,14 @@ public class SqliteConnectionFactory(string connectionString) : IDbConnectionFac
 
     public async Task<SqliteConnection> CreateOpenConnectionAsync()
     {
-        if (_connection is not null) return _connection; // return cached connection
+        if (_connection is not null && _connection.State == ConnectionState.Open)
+            return _connection; // return cached connection
+
+        if (_connection is not null && _connection.State != ConnectionState.Open)
+        {
+            await _connection.OpenAsync();
+            return _connection;
+        }
 
         _connection = new SqliteConnection(connectionString);
         await _connection.OpenAsync();

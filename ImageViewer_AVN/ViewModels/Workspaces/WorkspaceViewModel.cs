@@ -38,6 +38,11 @@ public class WorkspaceViewModel : ViewModelBase
 
     #endregion
 
+    /// <summary>Asks the hosting shell to show <paramref name="workspace"/> in the current tab (with history).</summary>
+    public event Action<WorkspaceViewModel>? NavigateToWorkspace;
+
+    protected void RequestNavigate(WorkspaceViewModel workspace) => NavigateToWorkspace?.Invoke(workspace);
+
     protected WorkspaceViewModel()
     {
         Commands.Add(new CommandViewModel("CloseCommand", CloseCommand));

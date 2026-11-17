@@ -5,13 +5,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Browser"
              xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
-             xmlns:searchBox="clr-namespace:ImageViewer_AVN.View.Components.SearchBoxWithPlaceHolderControl"
              mc:Ignorable="d"
-             FontFamily="Segue UI"
+             FontFamily="{StaticResource InkBodyFont}"
+             Foreground="{StaticResource Ink50ColorBrush}"
              TextOptions.TextFormattingMode="Display"
              TextOptions.TextRenderingMode="ClearType"
-             Background="{StaticResource Gray50ColorBrush}">
+             Background="{StaticResource Ink950ColorBrush}">
 
+    <!-- Inkwell dark theme (matches VnStoreBrowser.xaml). All colors come from Colors.xaml. -->
     <d:UserControl.DataContext>
         <vm:HomePageViewModel />
     </d:UserControl.DataContext>
@@ -24,76 +25,146 @@
                 <ResourceDictionary Source="BrowserResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
-
     </UserControl.Resources>
 
-    <Border CornerRadius="0 0 6 6">
-        <Grid MaxWidth="900" Width="Auto" MinWidth="500">
-            <StackPanel Margin="20" HorizontalAlignment="Center">
-                <TextBlock Text="Personal Browser" FontSize="36" FontWeight="Bold"
-                           Foreground="#1A1A1A"
-                           FontFamily="Segue UI"
-                           TextAlignment="Center" Margin="32 32 32 4" />
-                <TextBlock Text="ComicGallery Web Browser" FontSize="16"
-                           Foreground="{StaticResource Blue500ColorBrush}"
-                           TextAlignment="Center" Margin="32 0" />
-                <TextBlock
-                    Text="Search sites, bookmark favorites, download content directly to your library."
-                    FontSize="16"
-                    Foreground="{StaticResource Blue500ColorBrush}"
-                    TextAlignment="Center" Margin="32,0,32,32" />
+    <StackPanel MaxWidth="1280" Margin="48 56 48 48" MinWidth="500">
 
-                <Border Background="White" BorderThickness="2"
-                        Padding="12 0"
-                        CornerRadius="16" Margin="0,0,0,48"
-                        Height="56" Width="Auto"
-                        Style="{StaticResource HomePageSearchBarStyle}">
-                    <DockPanel>
-                        <searchBox:SearchBoxWithPlaceHolder x:Name="SearchBoxHome"
-                                                            PlaceholderText="Search privately"
-                                                            FontSize="16"
-                                                            Foreground="{StaticResource Gray600ColorBrush}"
-                                                            Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                            Width="Auto" Height="28"
-                                                            EnterCommand="{Binding BrowserSearchCommand}" />
-                        <Button VerticalAlignment="Center" HorizontalAlignment="Right"
-                                Style="{StaticResource SearchButtonStyle}"
-                                Command="{Binding BrowserSearchCommand}"
-                                CommandParameter="{Binding SearchQuery}"
-                                DockPanel.Dock="Right">
-                            <StaticResource ResourceKey="SearchIconRegular" />
-                        </Button>
-                    </DockPanel>
-                </Border>
+        <!-- ============ HEADER ============ -->
+        <StackPanel HorizontalAlignment="Center" Margin="0 0 0 48">
+            <Border HorizontalAlignment="Center" Padding="10" CornerRadius="14" BorderThickness="1"
+                    Background="{StaticResource Amber400Alpha10Brush}"
+                    BorderBrush="{StaticResource Amber400Alpha20Brush}">
+                <wpf:FluentIcon Icon="BookOpen" IconSize="Size32" IconVariant="Filled"
+                                Foreground="{StaticResource Amber400ColorBrush}" />
+            </Border>
+            <TextBlock Text="Visual Novel Browser" Margin="0 20 0 0" FontFamily="{StaticResource InkDisplayFont}"
+                       FontSize="40" FontWeight="SemiBold" TextAlignment="Center"
+                       Foreground="{StaticResource Ink50ColorBrush}" />
+            <TextBlock Text="Pick a source to browse visual novels and add them to your library."
+                       Margin="0 10 0 0" FontSize="15" TextAlignment="Center"
+                       Foreground="{StaticResource Ink400ColorBrush}" />
+        </StackPanel>
 
-                <StackPanel Orientation="Horizontal" Margin="0 0 0 10">
-                    <wpf:FluentIcon Icon="Bookmark" IconSize="Size32" IconVariant="Regular" Margin="5 0"
-                                    VerticalAlignment="Center" />
-                    <TextBlock Text="Saved Pages" FontSize="20" FontWeight="SemiBold"
-                               Foreground="{StaticResource Gray700ColorBrush}"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-                <StackPanel>
-
-                    <ItemsControl ItemsSource="{Binding SavedPages}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplateSelector>
-                            <vm:SavePageCardTemplateSelector
-                                SavedPageTemplate="{StaticResource SavedPageCard}"
-                                SavePageTemplate="{StaticResource SavePageCard}" />
-                        </ItemsControl.ItemTemplateSelector>
-                        <ItemsControl.ItemContainerStyle>
-                            <Style>
-                                <Setter Property="FrameworkElement.Margin" Value="16" />
-                            </Style>
-                        </ItemsControl.ItemContainerStyle>
-                    </ItemsControl>
-                </StackPanel>
+        <!-- ============ VN SOURCES ============ -->
+        <DockPanel Margin="0 0 0 20">
+            <StackPanel Orientation="Horizontal">
+                <wpf:FluentIcon Icon="Games" IconSize="Size24" Margin="0 0 10 0" VerticalAlignment="Center"
+                                Foreground="{StaticResource Amber400ColorBrush}" />
+                <TextBlock Text="Select a Site for Visual Novels" FontFamily="{StaticResource InkDisplayFont}"
+                           FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{StaticResource Ink50ColorBrush}" />
             </StackPanel>
-        </Grid>
-    </Border>
+        </DockPanel>
+
+        <ItemsControl ItemsSource="{Binding VnSources}" Margin="-10">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Command="{Binding OpenCommand}" Margin="10" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Card" MinHeight="300" CornerRadius="24" BorderThickness="1"
+                                        Background="{Binding Accent}"
+                                        BorderBrush="{StaticResource Ink800ColorBrush}">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform />
+                                    </Border.RenderTransform>
+                                    <Grid>
+                                        <!-- Artwork (the store accent shows through when there is none) -->
+                                        <Border x:Name="Art" CornerRadius="23">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill">
+                                                    <ImageBrush.RelativeTransform>
+                                                        <ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1.05"
+                                                                        ScaleY="1.05" />
+                                                    </ImageBrush.RelativeTransform>
+                                                </ImageBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <!-- Site logo (Icons.xaml), centered above the name; nothing when the source has none -->
+                                        <Image Source="{Binding Logo}" Stretch="Uniform" MaxWidth="260" MaxHeight="72"
+                                               Margin="32 32 32 110" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                        <DockPanel Margin="24">
+                                            <!-- Arrow chip: amber on hover -->
+                                            <Border x:Name="ArrowChip" DockPanel.Dock="Right"
+                                                    VerticalAlignment="Bottom"
+                                                    Width="40" Height="40" CornerRadius="20" BorderThickness="1"
+                                                    Background="{StaticResource Ink950Alpha70Brush}"
+                                                    BorderBrush="{StaticResource Ink700ColorBrush}">
+                                                <wpf:FluentIcon x:Name="ArrowIcon" Icon="ArrowRight" IconSize="Size20"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                Foreground="{StaticResource Ink50ColorBrush}" />
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Bottom" Margin="0 0 16 0">
+                                                <TextBlock x:Name="SourceName" Text="{Binding Name}"
+                                                           FontFamily="{StaticResource InkDisplayFont}" FontSize="28"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource Ink50ColorBrush}" />
+                                                <TextBlock Text="{Binding Description}" Margin="0 6 0 0" FontSize="14"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{StaticResource Ink200ColorBrush}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Card" Property="BorderBrush"
+                                                Value="{StaticResource Amber400Alpha40Brush}" />
+                                        <Setter TargetName="Card" Property="Effect"
+                                                Value="{StaticResource InkCardHoverShadow}" />
+                                        <Setter TargetName="SourceName" Property="Foreground"
+                                                Value="{StaticResource Amber400ColorBrush}" />
+                                        <Setter TargetName="ArrowChip" Property="Background"
+                                                Value="{StaticResource Amber400ColorBrush}" />
+                                        <Setter TargetName="ArrowChip" Property="BorderBrush"
+                                                Value="{StaticResource Amber400ColorBrush}" />
+                                        <Setter TargetName="ArrowIcon" Property="Foreground"
+                                                Value="{StaticResource Ink950ColorBrush}" />
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="Card"
+                                                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                     To="-4" Duration="0:0:0.3" />
+                                                    <DoubleAnimation Storyboard.TargetName="Art"
+                                                                     Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleX)"
+                                                                     To="1.1" Duration="0:0:0.7" />
+                                                    <DoubleAnimation Storyboard.TargetName="Art"
+                                                                     Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleY)"
+                                                                     To="1.1" Duration="0:0:0.7" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="Card"
+                                                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                     To="0" Duration="0:0:0.3" />
+                                                    <DoubleAnimation Storyboard.TargetName="Art"
+                                                                     Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleX)"
+                                                                     To="1.05" Duration="0:0:0.7" />
+                                                    <DoubleAnimation Storyboard.TargetName="Art"
+                                                                     Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleY)"
+                                                                     To="1.05" Duration="0:0:0.7" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
 </UserControl>

@@ -2,7 +2,7 @@
 using ImageViewer_AVN.DataModels.User;
 using Microsoft.Data.Sqlite;
 
-namespace ImageViewer_AVN.Repos.DataLayer;
+namespace ImageViewer_AVN.Repos.LocalDB;
 
 public class UserTableRepo(IDbConnectionFactory factory)
 {

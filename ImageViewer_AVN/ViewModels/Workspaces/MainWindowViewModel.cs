@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using ImageViewer_AVN.View;
 using ImageViewer_AVN.ViewModels.Workspaces.Browser;
-using ImageViewer_AVN.ViewModels.Workspaces.DownloadManager;
+using ImageViewer_AVN.ViewModels.Workspaces.ImportManager;
 using ImageViewer_AVN.ViewModels.Workspaces.Library;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,7 +12,7 @@ public class MainWindowViewModel : WorkspaceViewModel
 {
     private ObservableCollection<WorkspaceViewModel>? _workspaces;
     private readonly BrowserShellViewModel? _browserShellViewModel;
-    private readonly DownloadManagerViewModel? _downloadManagerViewModel;
+    private readonly ImportManagerViewModel? _downloadManagerViewModel;
     private readonly BoltImageGalleryViewModel? _boltImageGalleryViewModel;
     private readonly GalleryViewModel? _galleryViewModel;
     private readonly PageViewViewModel? _pageViewViewModel;
@@ -38,7 +38,7 @@ public class MainWindowViewModel : WorkspaceViewModel
         if (App.ServiceProvider == null) return;
         NavigationSidebarViewModel = App.ServiceProvider.GetService<NavigationSidebarViewModel>();
         _browserShellViewModel = App.ServiceProvider.GetService<BrowserShellViewModel>();
-        _downloadManagerViewModel = App.ServiceProvider.GetService<DownloadManagerViewModel>();
+        _downloadManagerViewModel = App.ServiceProvider.GetService<ImportManagerViewModel>();
         _boltImageGalleryViewModel = App.ServiceProvider.GetService<BoltImageGalleryViewModel>();
         _galleryViewModel = App.ServiceProvider.GetService<GalleryViewModel>();
         _pageViewViewModel = App.ServiceProvider.GetService<PageViewViewModel>();
@@ -47,16 +47,16 @@ public class MainWindowViewModel : WorkspaceViewModel
             NavigationSidebarViewModel.NavigateEvent += OnNavigate;
         if (_boltImageGalleryViewModel != null)
         {
-            _boltImageGalleryViewModel.OpenGalleryEvent += async (_, g) =>
+            _boltImageGalleryViewModel.OpenGalleryEvent += async (_, guid) =>
             {
                 if (_galleryViewModel == null) return;
-                _galleryViewModel.OpenPageEvent += (_, pageNum) =>
+                _galleryViewModel.OpenPageEvent += (_, currentGame) =>
                 {
                     if (_pageViewViewModel == null) return;
-                    _pageViewViewModel?.Show(pageNum, _galleryViewModel.CoverThumb);
+                    _pageViewViewModel?.Show(currentGame, _galleryViewModel.CoverThumb);
                     OnNavigate(this, "Page View");
                 };
-                await _galleryViewModel.Show(g);
+                await _galleryViewModel.Show(guid);
                 OnNavigate(this, "Gallery");
             };
             Workspaces.Add(_boltImageGalleryViewModel);
@@ -66,7 +66,6 @@ public class MainWindowViewModel : WorkspaceViewModel
             Workspaces.Add(_downloadManagerViewModel);
         if (_browserShellViewModel != null)
             Workspaces.Add(_browserShellViewModel);
-
 
         if (Workspaces is { Count: > 0 })
             SelectedWorkspace = Workspaces[0];

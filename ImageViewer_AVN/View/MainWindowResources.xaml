@@ -9,10 +9,10 @@
                     xmlns:browservw="clr-namespace:ImageViewer_AVN.View.Browser"
                     xmlns:importpanel="clr-namespace:ImageViewer_AVN.View.Browser.ImportToastPanelControl"
                     xmlns:downloadpanel="clr-namespace:ImageViewer_AVN.View.Browser.DownloadToastPanelControl"
-                    xmlns:downloadPage="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.DownloadManager"
                     xmlns:downloadPageVw="clr-namespace:ImageViewer_AVN.View.DownloadManager"
                     xmlns:library="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Library"
                     xmlns:localLibrary="clr-namespace:ImageViewer_AVN.View.LocalLibrary"
+                    xmlns:downloadPage="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.ImportManager"
                     mc:Ignorable="d">
 
     <!-- Local Library -->
@@ -41,6 +41,19 @@
         <browservw:SearchResults />
     </DataTemplate>
 
+    <!-- Every store browser (Steam, itch.io, F95zone) shares one view -->
+    <DataTemplate DataType="{x:Type browser:SteamVnBrowserViewModel}">
+        <browservw:VnStoreBrowser />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type browser:ItchVnBrowserViewModel}">
+        <browservw:VnStoreBrowser />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type browser:F95VnBrowserViewModel}">
+        <browservw:VnStoreBrowser />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type browser:WebViewViewModel}">
         <browservw:WebView />
     </DataTemplate>
@@ -54,7 +67,7 @@
     </DataTemplate>
 
     <!-- Download Manager-->
-    <DataTemplate DataType="{x:Type downloadPage:DownloadManagerViewModel}">
+    <DataTemplate DataType="{x:Type downloadPage:ImportManagerViewModel}">
         <downloadPageVw:DownloadManager_claude />
     </DataTemplate>
 

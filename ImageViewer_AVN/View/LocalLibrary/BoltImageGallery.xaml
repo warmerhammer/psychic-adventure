@@ -8,6 +8,7 @@
              xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              xmlns:library="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Library"
              xmlns:searchBoxWithPlaceHolderControl="clr-namespace:ImageViewer_AVN.View.Components.SearchBoxWithPlaceHolderControl"
+             xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
              mc:Ignorable="d"
              Width="Auto"
              FontFamily="Segue UI"
@@ -19,7 +20,7 @@
         <ResourceDictionary Source="BoltImageGalleryResources.xaml" />
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource BgGradient1}">
+    <Grid Background="GhostWhite">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -171,7 +172,7 @@
                                            Foreground="{StaticResource Blue600ColorBrush}"
                                            VerticalAlignment="Center"
                                            Margin="4 0 0 0"
-                                           Text="comics" />
+                                           Text="visual novel" />
                             </StackPanel>
                         </Border>
 
@@ -216,8 +217,7 @@
                         <!-- Card template -->
                         <DataTemplate>
                             <Border
-                                x:Name="CardBorder"
-                                Width="260" Height="420" Margin="8"
+                                x:Name="CardBorder" Margin="8"
                                 Background="Transparent"
                                 CornerRadius="14"
                                 BorderThickness="1"
@@ -239,18 +239,14 @@
                                             SizeChanged="Card_SizeChanged">
                                         <Grid Panel.ZIndex="1">
                                             <!-- Image Layer -->
+
                                             <Image
                                                 Source="{Binding Thumbnail}"
                                                 VerticalAlignment="Top"
+                                                Height="260"
+                                                Width="420"
                                                 Stretch="Uniform"
                                                 Margin="0" />
-
-                                            <!-- <Rectangle VerticalAlignment="Top" Height="420"> -->
-                                            <!--     <Rectangle.Fill> -->
-                                            <!--         <ImageBrush ImageSource="{Binding Thumbnail}" -->
-                                            <!--                     Stretch="Uniform" /> -->
-                                            <!--     </Rectangle.Fill> -->
-                                            <!-- </Rectangle> -->
 
                                             <!-- Gradient Overlay -->
                                             <Rectangle>
@@ -269,7 +265,7 @@
 
                                     <!-- Favorite button (NOT CURRENTLY IN USE) -->
                                     <Button Width="36" Height="36"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0 5 20 0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0 5 0 0"
                                             Background="#CC0B1220" BorderBrush="{x:Null}"
                                             Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding BookId}"
@@ -328,93 +324,107 @@
                                           Background="Transparent"
                                           ClipToBounds="True"
                                           Panel.ZIndex="10">
-                                        <StackPanel
-                                            x:Name="BottomOverlay"
-                                            Height="Auto"
-                                            HorizontalAlignment="Stretch"
-                                            Orientation="Horizontal"
-                                            Margin="0 0 0 10" VerticalAlignment="Bottom"
-                                            IsHitTestVisible="False">
-                                            <!-- Title -->
-                                            <TextBlock x:Name="TitleText" Text="{Binding Title}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       FontWeight="Bold" Foreground="White" TextWrapping="Wrap"
-                                                       MaxHeight="70"
-                                                       Margin="7 10 7 7"
-                                                       HorizontalAlignment="Left"
-                                                       VerticalAlignment="Top"
-                                                       Width="200"
-                                                       FontSize="14" />
-                                            <!-- Tags Fade In/Out -->
-                                            <ItemsControl x:Name="TagsPanel" ItemsSource="{Binding Tags}"
-                                                          Panel.ZIndex="10"
-                                                          Visibility="Collapsed"
-                                                          HorizontalAlignment="Left"
-                                                          Width="230"
-                                                          Height="Auto">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <WrapPanel />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border Background="#CC0B1220" CornerRadius="6"
-                                                                Padding="6,3"
-                                                                Margin="2">
 
-                                                            <TextBlock Text="{Binding}" Foreground="#CBD5E1"
-                                                                       FontSize="11" />
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="3*" />        <!-- title -->
+                                            <ColumnDefinition Width="2*" />        <!-- icons -->
+                                        </Grid.ColumnDefinitions>
 
-                                            <!-- Stats row -->
-                                            <DockPanel LastChildFill="False" Margin="5,0,0,7"
-                                                       Background="Transparent"
-                                                       Width="30"
-                                                       Height="80"
-                                                       VerticalAlignment="Bottom"
-                                                       HorizontalAlignment="Center"
-                                                       x:Name="DockPanelStats">
-                                                <StackPanel Orientation="Vertical" DockPanel.Dock="Top"
-                                                            VerticalAlignment="Center"
-                                                            HorizontalAlignment="Center"
-                                                            Margin="0 0 0 9">
-                                                    <!-- heart icon -->
-                                                    <fluent:FluentIcon Icon="Heart" IconSize="Size16"
-                                                                       IconVariant="Filled"
-                                                                       Foreground="{StaticResource PrimaryHighlightBrush}"
-                                                                       HorizontalAlignment="Right"
-                                                                       VerticalAlignment="Center"
-                                                                       Margin="0 0 1 2" />
-                                                    <TextBlock Text="{Binding NumFavorites}"
-                                                               Foreground="White"
-                                                               FontSize="12"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
+                                        <!-- Title -->
+                                        <TextBlock Grid.Column="0" x:Name="TitleText" Text="{Binding Title}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   FontWeight="Bold" Foreground="White" TextWrapping="Wrap"
+                                                   MaxHeight="70"
+                                                   Margin="4 8"
+                                                   HorizontalAlignment="Left"
+                                                   VerticalAlignment="Bottom"
+                                                   DockPanel.Dock="Left"
+                                                   FontSize="14" />
+                                        <!-- Tags Fade In/Out -->
+                                        <ItemsControl Grid.Column="0" x:Name="TagsPanel" ItemsSource="{Binding Tags}"
+                                                      Panel.ZIndex="10"
+                                                      Visibility="Collapsed"
+                                                      HorizontalAlignment="Left"
+                                                      Width="230"
+                                                      Height="Auto">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#CC0B1220" CornerRadius="6"
+                                                            Padding="6,3"
+                                                            Margin="2">
+
+                                                        <TextBlock Text="{Binding}" Foreground="#CBD5E1"
+                                                                   FontSize="11" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <imageViewerButton:ImageViewerButton Grid.Column="1"
+                                                                             ButtonIconData="{StaticResource CloseIconRegularGeometry}"
+                                                                             ButtonSize="11"
+                                                                             Padding="4"
+                                                                             Width="20"
+                                                                             Height="20"
+                                                                             ButtonForeground="{StaticResource Red800ColorBrush}"
+                                                                             ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                                                                             ButtonForegroundHover="{StaticResource Gray600ColorBrush}"
+                                                                             HorizontalAlignment="Right"
+                                                                             VerticalAlignment="Top"
+                                                                             Margin="0 0 12 0"
+                                                                             CornerRadius="4"
+                                                                             HoverCursor="Hand"
+                                                                             StrokeThickness="1.5"
+                                                                             DockPanel.Dock="Right"
+                                                                             CommandParameter="{Binding}"
+                                                                             Command="{Binding DataContext.OnDeleteAvn, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+
+                                        <!-- Stats row -->
+                                        <DockPanel LastChildFill="True" Margin="4 8" Grid.Column="1"
+                                                   Background="Transparent"
+                                                   VerticalAlignment="Bottom"
+                                                   HorizontalAlignment="Right"
+                                                   x:Name="DockPanelStats">
+                                            <StackPanel Orientation="Vertical" DockPanel.Dock="Right"
+                                                        VerticalAlignment="Bottom"
+                                                        HorizontalAlignment="Right"
+                                                        Margin="24 0 0 -12">
+                                                <!-- heart icon -->
+                                                <fluent:FluentIcon Icon="Heart" IconSize="Size16"
+                                                                   IconVariant="Filled"
+                                                                   Foreground="{StaticResource PrimaryHighlightBrush}"
+                                                                   HorizontalAlignment="Center"
+                                                                   Margin="0 0 1 0" />
+                                                <TextBlock Text="{Binding NumFavorites}"
+                                                           Foreground="White"
+                                                           FontSize="12"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
 
 
-                                                </StackPanel>
-                                                <StackPanel Orientation="Vertical" DockPanel.Dock="Bottom"
-                                                            VerticalAlignment="Center"
-                                                            HorizontalAlignment="Center">
-                                                    <!-- book icon -->
-                                                    <fluent:FluentIcon Icon="BookOpen" IconSize="Size16"
-                                                                       IconVariant="Regular"
-                                                                       Foreground="{StaticResource BlueAccent}"
-                                                                       HorizontalAlignment="Center"
-                                                                       VerticalAlignment="Center"
-                                                                       Margin="0 0 0 2" />
-                                                    <TextBlock Text="{Binding Pages}" Foreground="White"
-                                                               FontSize="12"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left"
+                                                        VerticalAlignment="Bottom"
+                                                        HorizontalAlignment="Left">
+                                                <!-- time played icon -->
+                                                <fluent:FluentIcon Icon="Clock" IconSize="Size16"
+                                                                   IconVariant="Regular"
+                                                                   Foreground="{StaticResource BlueAccent}"
+                                                                   HorizontalAlignment="Left"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="0 0 4 2" />
+                                                <TextBlock Text="{Binding TimePlayed}" Foreground="White"
+                                                           FontSize="12"
+                                                           HorizontalAlignment="Left"
+                                                           VerticalAlignment="Center" />
 
-                                                </StackPanel>
-                                            </DockPanel>
-                                        </StackPanel>
+                                            </StackPanel>
+                                        </DockPanel>
                                     </Grid>
 
                                     <!-- Bottom content overlay END -->
@@ -438,8 +448,6 @@
                                                               Opacity="0.25" />
                                         </Setter.Value>
                                     </Setter>
-                                    <Setter TargetName="BottomOverlay" Property="VerticalAlignment" Value="Stretch" />
-                                    <Setter TargetName="BottomOverlay" Property="Orientation" Value="Vertical" />
                                     <!-- TagsPanel -->
                                     <Setter TargetName="TagsPanel" Property="UIElement.Visibility"
                                             Value="Visible" />

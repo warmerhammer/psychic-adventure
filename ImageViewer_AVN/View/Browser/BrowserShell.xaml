@@ -11,16 +11,19 @@
              xmlns:progressRing="clr-namespace:ImageViewer_AVN.View.Components.ProgressRing"
              xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
              xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
+             xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
              mc:Ignorable="d"
              WindowChrome.IsHitTestVisibleInChrome="False"
              Padding="0 0 0 0"
              x:Name="BrowserShellRoot"
-             FontFamily="Segue UI"
+             FontFamily="{StaticResource InkBodyFont}"
+             Foreground="{StaticResource Ink50ColorBrush}"
              TextOptions.TextFormattingMode="Display"
              BorderBrush="Transparent"
              BorderThickness="0"
              TextOptions.TextRenderingMode="ClearType"
              Background="Transparent">
+    <!-- Inkwell dark theme (matches VnStoreBrowser.xaml). All colors come from Colors.xaml. -->
     <d:UserControl.DataContext>
         <vm:BrowserShellViewModel />
     </d:UserControl.DataContext>
@@ -28,7 +31,7 @@
     <UserControl.Resources>
         <ResourceDictionary Source="BrowserResources.xaml" />
     </UserControl.Resources>
-    <Border CornerRadius="0 0 6 6">
+    <Border CornerRadius="0 0 6 6" Background="{StaticResource Ink950ColorBrush}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />   <!-- Tabs -->
@@ -62,12 +65,12 @@
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
                                     <TextBlock Text="{Binding DisplayName}"
-                                               Foreground="{StaticResource Gray900ColorBrush}"
-                                               FontSize="14"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                               FontSize="13"
                                                Margin="0 0 4 0"
                                                TextTrimming="CharacterEllipsis"
-                                               FontWeight="Normal"
-                                               FontFamily="Segue UI"
+                                               FontWeight="Medium"
+                                               VerticalAlignment="Center"
                                                MaxWidth="150" />
 
                                     <imageViewerButton:ImageViewerButton
@@ -78,13 +81,12 @@
                                         ButtonSize="6"
                                         Height="20"
                                         Width="20"
-                                        Effect="{StaticResource MediumShadow}"
-                                        CornerRadius="6"
-                                        Background="{StaticResource Gray50ColorBrush}"
+                                        CornerRadius="10"
+                                        Background="Transparent"
                                         ButtonIconData="{StaticResource CloseIconRegularGeometry}"
-                                        ButtonForeground="{StaticResource Gray700ColorBrush}"
-                                        ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
-                                        ButtonBackgroundHover="{StaticResource Gray100ColorBrush}"
+                                        ButtonForeground="{StaticResource Ink400ColorBrush}"
+                                        ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
+                                        ButtonBackgroundHover="{StaticResource Ink700ColorBrush}"
                                         HoverCursor="Hand"
                                         Command="{Binding CloseCommand}"
                                         StrokeThickness="2" />
@@ -99,22 +101,22 @@
                         FluentIconVariant="Filled"
                         ButtonSize="12"
                         HoverCursor="Hand"
-                        CornerRadius="6"
+                        CornerRadius="15"
                         Margin="4 0"
-                        Width="40"
+                        Width="30"
                         Height="30"
                         VerticalAlignment="Center"
                         HorizontalAlignment="Center"
                         Command="{Binding NewTabCommand}"
-                        ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
-                        ButtonForeground="{StaticResource Gray800ColorBrush}"
-                        ButtonForegroundHover="{StaticResource Gray900ColorBrush}"
+                        ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                        ButtonForeground="{StaticResource Ink400ColorBrush}"
+                        ButtonForegroundHover="{StaticResource Amber400ColorBrush}"
                         CommandParameter="{Binding}" />
                 </StackPanel>
             </Border>
 
             <!-- Toolbar -->
-            <Grid Grid.Row="1" Background="White" Panel.ZIndex="1">
+            <Grid Grid.Row="1" Background="{StaticResource Ink900ColorBrush}" Panel.ZIndex="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -127,74 +129,103 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Button Grid.Column="0" Content="{StaticResource Home20Regular}"
-                        ToolTip="Home"
-                        Margin="24 0 10 0"
+                <Button Grid.Column="0" ToolTip="Home" Margin="20 0 6 0"
                         Command="{Binding HomeCommand}"
-                        Style="{StaticResource ToolbarButtonStyle}" />
+                        Style="{StaticResource ToolbarButtonStyle}">
+                    <fluent:FluentIcon Icon="Home" IconSize="Size20"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
 
-                <Button Grid.Column="1"
-                        Content="{StaticResource ChevronLeftIconSize20}"
+                <Button Grid.Column="1" ToolTip="Back" Margin="2 0"
                         Style="{StaticResource ToolbarButtonStyle}"
-                        Command="{Binding BackCommand}"
-                        Margin="4 0" />
+                        Command="{Binding BackCommand}">
+                    <fluent:FluentIcon Icon="ChevronLeft" IconSize="Size20"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
 
-                <Button Grid.Column="2" Content="{StaticResource ChevronRightIconSize20}"
-                        ToolTip="Forward" Margin=" 0"
+                <Button Grid.Column="2" ToolTip="Forward" Margin="2 0"
                         Style="{StaticResource ToolbarButtonStyle}"
-                        Command="{Binding ForwardCommand}" />
+                        Command="{Binding ForwardCommand}">
+                    <fluent:FluentIcon Icon="ChevronRight" IconSize="Size20"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
 
-                <Button Grid.Column="3" Content="{StaticResource ArrowClockwise20Regular}"
-                        ToolTip="Refresh" Margin="4 0"
+                <Button Grid.Column="3" ToolTip="Refresh" Margin="2 0"
                         Command="{Binding RefreshCommand}"
-                        Style="{StaticResource ToolbarButtonStyle}" />
+                        Style="{StaticResource ToolbarButtonStyle}">
+                    <fluent:FluentIcon Icon="ArrowClockwise" IconSize="Size20"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
 
-                <Border Grid.Column="4" x:Name="SearchBarBorder" Background="White"
-                        Padding="6 8"
-                        CornerRadius="8"
-                        Margin="24 8"
-                        Height="Auto"
+                <!-- Address bar: round ink field, amber border while focused -->
+                <Border Grid.Column="4" x:Name="SearchBarBorder"
+                        Padding="14 6"
+                        CornerRadius="20"
+                        Margin="20 10"
+                        BorderThickness="1"
+                        Background="{StaticResource Ink950ColorBrush}"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center">
-
-                    <searchBox:SearchBoxWithPlaceHolder PlaceholderText="Search or enter website URL..."
-                                                        x:Name="SearchBoxMain"
-                                                        FontSize="16"
-                                                        Foreground="{StaticResource Gray400ColorBrush}"
-                                                        Text="{Binding UrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                        HorizontalAlignment="Stretch"
-                                                        Width="Auto" Height="28"
-                                                        EnterCommand="{Binding OnBrowserShellSearchCommand}" />
+                    <DockPanel>
+                        <fluent:FluentIcon DockPanel.Dock="Left" Icon="Globe" IconSize="Size16" Margin="0 0 6 0"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource Ink400ColorBrush}" />
+                        <searchBox:SearchBoxWithPlaceHolder PlaceholderText="Search or enter website URL..."
+                                                            x:Name="SearchBoxMain"
+                                                            IsReadOnly="True"
+                                                            FontSize="14"
+                                                            Foreground="{StaticResource Ink400ColorBrush}"
+                                                            TextForeground="{StaticResource Ink100ColorBrush}"
+                                                            Text="{Binding UrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            HorizontalAlignment="Stretch"
+                                                            Width="Auto" Height="24"
+                                                            EnterCommand="{Binding OnBrowserShellSearchCommand}" />
+                    </DockPanel>
 
                     <Border.Style>
                         <Style TargetType="Border">
-                            <Setter Property="BorderBrush" Value="{DynamicResource Gray300ColorBrush}" />
-                            <Setter Property="BorderThickness" Value="2" />
+                            <Setter Property="BorderBrush" Value="{StaticResource Ink800ColorBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsTextBoxFocused, ElementName=SearchBoxMain}"
                                              Value="True">
-                                    <Setter Property="BorderBrush" Value="{DynamicResource Blue500ColorBrush}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha50Brush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
                 </Border>
 
-                <Grid Grid.Column="5" Margin="4 0 24 0">
+                <Grid Grid.Column="5" Margin="0 0 20 0" VerticalAlignment="Center">
+                    <progressRing:ProgressRing IsIndeterminate="True" StrokeThickness="15"
+                                               ProgressColor="{StaticResource Amber400ColorBrush}"
+                                               IndeterminateAngle="285"
+                                               Height="36"
+                                               Width="36"
+                                               Visibility="{Binding HasActiveDownloads,
+                                           Converter={StaticResource BoolToVis}}" />
+
+                    <Button ToolTip="Downloads"
+                            Command="{Binding DownloadCommand}"
+                            Style="{StaticResource DownloadButtonStyle}">
+                        <fluent:FluentIcon Icon="ArrowDownload" IconSize="Size20"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    </Button>
+
                     <Border Width="16"
                             Height="16"
                             CornerRadius="8"
-                            Background="{StaticResource Blue600ColorBrush}"
-                            BorderBrush="White"
+                            Background="{StaticResource Amber400ColorBrush}"
+                            BorderBrush="{StaticResource Ink900ColorBrush}"
                             BorderThickness="1"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Top"
-                            Margin="0,12,-3,0"
+                            Margin="0,0,-4,0"
+                            IsHitTestVisible="False"
                             x:Name="DownloadsBadge"
                             Style="{StaticResource DownloadsBadgeStyle}">
 
                         <TextBlock Text="{Binding DownloadBadgeCount}"
-                                   Foreground="{StaticResource Gray50ColorBrush}"
+                                   Foreground="{StaticResource Ink950ColorBrush}"
                                    FontSize="10"
                                    FontWeight="SemiBold"
                                    HorizontalAlignment="Center"
@@ -203,25 +234,12 @@
                                    Padding="0"
                                    LineHeight="10" />
                     </Border>
-
-                    <progressRing:ProgressRing IsIndeterminate="True" StrokeThickness="15"
-                                               ProgressColor="{StaticResource Blue500ColorBrush}"
-                                               IndeterminateAngle="285"
-                                               Height="30"
-                                               Width="30"
-                                               Visibility="{Binding HasActiveDownloads, 
-                                           Converter={StaticResource BoolToVis}}" />
-
-                    <Button Content="{StaticResource ArrowDownload20Regular}"
-                            ToolTip="Downloads"
-                            Command="{Binding DownloadCommand}"
-                            Style="{StaticResource DownloadButtonStyle}" />
                 </Grid>
 
                 <!-- Loading bar sits flush at the bottom edge of the toolbar -->
                 <ProgressBar Grid.Column="0" Grid.ColumnSpan="6"
                              x:Name="BrowserProgressBar"
-                             Height="3"
+                             Height="2"
                              Minimum="0"
                              Maximum="100"
                              Value="{Binding LoaderProgress}"
@@ -235,7 +253,7 @@
                     <ProgressBar.Style>
                         <Style TargetType="ProgressBar">
                             <Setter Property="Visibility" Value="Collapsed" />
-                            <Setter Property="Foreground" Value="{StaticResource Blue500ColorBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsLoading}" Value="True">
                                     <Setter Property="Visibility" Value="Visible" />
@@ -264,8 +282,9 @@
                                 <Rectangle x:Name="PART_Track" Fill="Transparent" />
                                 <Border x:Name="PART_Indicator"
                                         HorizontalAlignment="Left"
-                                        Background="{StaticResource Blue500ColorBrush}"
-                                        CornerRadius="0 2 2 0">
+                                        Background="{StaticResource Amber400ColorBrush}"
+                                        CornerRadius="0 2 2 0"
+                                        Effect="{StaticResource AmberGlow}">
                                     <Border.Width>
                                         <MultiBinding Converter="{StaticResource ProgressToWidthConverter}">
                                             <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" />
@@ -273,13 +292,6 @@
                                                      RelativeSource="{RelativeSource TemplatedParent}" />
                                         </MultiBinding>
                                     </Border.Width>
-                                    <!-- Glow effect on the leading edge -->
-                                    <Border.Effect>
-                                        <DropShadowEffect Color="{StaticResource Blue500}"
-                                                          BlurRadius="4"
-                                                          ShadowDepth="0"
-                                                          Opacity="0.8" />
-                                    </Border.Effect>
                                 </Border>
                             </Grid>
                         </ControlTemplate>
@@ -287,27 +299,22 @@
                 </ProgressBar>
             </Grid>
 
-            <Border Grid.Row="1" Margin="0" Padding="0 4" CornerRadius="0" BorderThickness="0 0 0 1"
-                    BorderBrush="{StaticResource Gray200ColorBrush}" Background="White"
-                    HorizontalAlignment="Stretch" Panel.ZIndex="0">
-                <Border.Effect>
-                    <DropShadowEffect Color="Black"
-                                      BlurRadius="15"
-                                      ShadowDepth="10"
-                                      Direction="270"
-                                      Opacity="0.1" />
-                </Border.Effect>
-            </Border>
+            <!-- Toolbar surface: border + soft shadow under the toolbar -->
+            <Border Grid.Row="1" Margin="0" Padding="0 4" CornerRadius="0" BorderThickness="0 1 0 1"
+                    BorderBrush="{StaticResource Ink800ColorBrush}" Background="{StaticResource Ink900ColorBrush}"
+                    HorizontalAlignment="Stretch" Panel.ZIndex="0"
+                    Effect="{StaticResource InkToolbarShadow}" />
 
             <!-- Primary Content -->
-            <Border Grid.Row="2" CornerRadius="0 0 6 6" ClipToBounds="True">
+            <Border Grid.Row="2" CornerRadius="0 0 6 6" ClipToBounds="True"
+                    Background="{StaticResource Ink950ColorBrush}">
                 <ScrollViewer Padding="0" VerticalScrollBarVisibility="Visible"
-                              Style="{StaticResource CustomImageViewerScrollViewerStyle}" ClipToBounds="True">
+                              Style="{StaticResource InkScrollViewerStyle}" ClipToBounds="True">
                     <ContentControl Content="{Binding SelectedWorkspace, Mode=TwoWay}" Margin="0" />
                 </ScrollViewer>
             </Border>
             <downloadpanel:DownloadToastPanel Grid.Row="2"
-                                              IsOpen="{Binding DataContext.IsDownloadPanelVisible, 
+                                              IsOpen="{Binding DataContext.IsDownloadPanelVisible,
                                                 RelativeSource={RelativeSource AncestorType={x:Type local:BrowserShell}}, Mode=TwoWay}"
                                               Visibility="Visible"
                                               VerticalAlignment="Top"

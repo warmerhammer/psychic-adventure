@@ -1,8 +1,7 @@
 ﻿using System.IO;
 using System.Windows.Media.Imaging;
-using ImageViewer_AVN.DataModels.Library;
 
-namespace ImageViewer_AVN.Repos.DataLayer;
+namespace ImageViewer_AVN.Repos.LocalDB;
 
 public class GalleryRepo
 {

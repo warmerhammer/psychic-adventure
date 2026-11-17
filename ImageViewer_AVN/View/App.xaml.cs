@@ -2,16 +2,19 @@
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Database;
 using ImageViewer_AVN.Repos;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
 using ImageViewer_AVN.Services.ScrapingEngine;
 using ImageViewer_AVN.ViewModels.Workspaces;
 using ImageViewer_AVN.ViewModels.Workspaces.Browser;
-using ImageViewer_AVN.ViewModels.Workspaces.DownloadManager;
 using ImageViewer_AVN.ViewModels.Workspaces.Library;
 using ImageViewer_AVN.Services;
+using ImageViewer_AVN.Services.GameProcess;
+using ImageViewer_AVN.Services.VNEngineServices;
 using ImageViewer_AVN.ViewModels.Workspaces.AiEnhanceViewModel;
+using ImageViewer_AVN.ViewModels.Workspaces.ImportManager;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RenpyService = ImageViewer_AVN.Services.VNEngineServices.RenpyService;
 
 namespace ImageViewer_AVN.View;
 
@@ -25,28 +28,35 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
-        base.OnStartup(e);
-
-        // 1. Build connection string
-        _connectionString = ConnectionStringFactory.Build();
-
-        // 2. Create the factory once
-        var connectionFactory = new SqliteConnectionFactory(_connectionString);
-
-        // 3. Init DB schema using that factory
-        await connectionFactory.CreateOpenConnectionAsync();
-
-        // 4. DI Registration
-        var serviceCollection = new ServiceCollection();
-        ConfigureServices(serviceCollection, connectionFactory);
-
-        ServiceProvider = serviceCollection.BuildServiceProvider();
-
-        var mainWindow = new MainWindow
+        try
         {
-            DataContext = ServiceProvider.GetRequiredService<MainWindowViewModel>()
-        };
-        mainWindow.Show();
+            base.OnStartup(e);
+
+            // 1. Build connection string
+            _connectionString = ConnectionStringFactory.Build();
+
+            // 2. Create the factory once
+            var connectionFactory = new SqliteConnectionFactory(_connectionString);
+
+            // 3. Init DB schema using that factory
+            await connectionFactory.CreateOpenConnectionAsync();
+
+            // 4. DI Registration
+            var serviceCollection = new ServiceCollection();
+            ConfigureServices(serviceCollection, connectionFactory);
+
+            ServiceProvider = serviceCollection.BuildServiceProvider();
+
+            var mainWindow = new MainWindow
+            {
+                DataContext = ServiceProvider.GetRequiredService<MainWindowViewModel>()
+            };
+            mainWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync("App.xaml.cs > OnStartup() Exception :: " + ex.Message);
+        }
     }
 
     private void ConfigureServices(IServiceCollection services, SqliteConnectionFactory connectionFactory)
@@ -72,12 +82,17 @@ public partial class App : Application
         services.AddSingleton<DownloadRepo>();
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton<ExtractZipService>();
+        services.AddSingleton<GameProcessService>();
+        services.AddSingleton<TyranoService>();
+        services.AddSingleton<EngineDetectorService>();
+        services.AddSingleton<IUserPromptService, WpfUserPromptService>();
+        services.AddSingleton<ISavedSceneRepo, SavedSceneRepo>();
 
         // Register ViewModels
         services.AddTransient<ImportPanelViewModel>();
         services.AddTransient<BrowserShellViewModel>();
         services.AddTransient<MainWindowViewModel>();
-        services.AddTransient<DownloadManagerViewModel>();
+        services.AddTransient<ImportManagerViewModel>();
         services.AddTransient<NavigationSidebarViewModel>();
         services.AddTransient<BoltImageGalleryViewModel>();
         services.AddTransient<GalleryViewModel>();

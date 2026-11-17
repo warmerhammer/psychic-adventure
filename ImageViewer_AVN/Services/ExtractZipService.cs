@@ -3,21 +3,22 @@ using System.IO.Compression;
 using System.Windows;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
 using ImageViewer_AVN.Services.ScrapingEngine;
 using Microsoft.Extensions.Logging;
 
 namespace ImageViewer_AVN.Services;
 
-public class ExtractZipService(ILogger<ExtractZipService> logger, GlobalContext global)
+public class ExtractZipService(ILogger<ExtractZipService> logger, GlobalContext global, ImportRepo importRepo)
 {
-    public async Task<string> ExtractAsync(
+    public async Task UnzipAsync(
         ImportIntent intent,
         CancellationToken ct = default)
     {
         try
         {
-            if (intent.DownloadedFilePath is null) return string.Empty;
+            if (intent.DownloadedFilePath is null)
+                throw new NullReferenceException("DownloadedFilePath is null");
 
             var zipPath = Path.GetFullPath(intent.DownloadedFilePath);
             using var zip = ZipFile.OpenRead(zipPath);
@@ -47,17 +48,21 @@ public class ExtractZipService(ILogger<ExtractZipService> logger, GlobalContext 
                 intent.ExtractProgress?.Report((double)++done / total);
             }
 
-            var gameFolder = zip.Entries
+            var fileName = zip.Entries
                 .Select(e => e.FullName.Split('/')[0])
                 .FirstOrDefault(s => !string.IsNullOrEmpty(s));
 
-            return gameFolder ?? string.Empty;
+            if (string.IsNullOrEmpty(fileName)) throw new Exception("File Name not found");
+
+            var gameFolder = Path.Combine(outputFolder, fileName);
+
+            intent.GameFolder = gameFolder;
+            await importRepo.UpdateImportIntent(intent);
         }
         catch (Exception e)
         {
-            await Console.Error.WriteLineAsync("RenpyService.cs > ExtractRpaFilesAsync() :: Exception : " + e.Message);
-            logger.LogError(e, "RenpyService.cs > ExtractRpaFilesAsync()");
-            return string.Empty;
+            await Console.Error.WriteLineAsync("ExtractZipService.cs > UnzipAsync() :: Exception : " + e.Message);
+            logger.LogError(e, "ExtractZipService.cs > UnzipAsync()");
         }
     }
 }

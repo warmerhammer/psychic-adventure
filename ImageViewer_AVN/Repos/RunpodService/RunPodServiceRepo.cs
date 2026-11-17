@@ -43,7 +43,8 @@ public class RunPodServiceRepo(HttpClient httpClient)
         var jobId = jobResult.GetProperty("id").GetString();
 
         // Poll for result
-        return await PollForResultAsync(jobId);
+        if (jobId == null) return "";
+        return await PollForResultAsync(jobId) ?? "";
     }
 
     private async Task<string?> PollForResultAsync(string jobId)

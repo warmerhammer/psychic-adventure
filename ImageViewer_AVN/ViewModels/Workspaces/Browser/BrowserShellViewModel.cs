@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.DataModels.DownloadManager;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
 using ImageViewer_AVN.View;
 using Commands_RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
@@ -323,16 +323,31 @@ public class BrowserShellViewModel : WorkspaceViewModel
         if (SelectedWorkspace is null) return;
         if (SelectedWorkspace.GetType() == typeof(HomePageViewModel)) return;
 
+        PushWorkspace(new HomePageViewModel());
+    }
+
+    // A workspace (e.g. HomePage -> Steam browser) asked to show another workspace in this tab.
+    private void OnNavigateToWorkspace(WorkspaceViewModel workspace)
+    {
+        if (workspace is VnStoreBrowserViewModel)
+            ImportPanelViewModel.IsVisible = false;
+
+        PushWorkspace(workspace);
+        UrlInput = workspace.SearchString;
+    }
+
+    // Adds a workspace to the current tab's history and displays it.
+    private void PushWorkspace(WorkspaceViewModel workspace)
+    {
         var currIndex = (SelectedWorkspace == null) ? 0 : Tabs.IndexOf(SelectedWorkspace);
         var currTab = _browserTabs[currIndex];
 
-        var newHomePageView = new HomePageViewModel();
-        currTab.BrowserWorkspaces.Add(newHomePageView);
+        currTab.BrowserWorkspaces.Add(workspace);
         var tmpBackWorkSpaceIdx = currTab.SelectedWorkspaceIndex;
         currTab.SelectedWorkspaceIndex = currTab.BrowserWorkspaces.Count - 1;
         currTab.BrowserWorkspaces[currTab.SelectedWorkspaceIndex].BackWorkspaceIndex = tmpBackWorkSpaceIdx;
 
-        ReplaceCurrentWorkspace(newHomePageView);
+        ReplaceCurrentWorkspace(workspace);
     }
 
     private void OnDownloadCompleted(object? sender, EventArgs e)
@@ -383,6 +398,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
             {
                 workspace.RequestClose += OnWorkspaceRequestClose;
                 workspace.BrowserSearch += OnSearch;
+                workspace.NavigateToWorkspace += OnNavigateToWorkspace;
             }
 
         if (e.OldItems == null || e.OldItems.Count == 0) return;
@@ -391,6 +407,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
             {
                 workspace.RequestClose -= OnWorkspaceRequestClose;
                 workspace.BrowserSearch -= OnSearch;
+                workspace.NavigateToWorkspace -= OnNavigateToWorkspace;
             }
         }
     }

@@ -5,7 +5,7 @@ using ImageViewer_AVN.DataModels.Browser;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
-namespace ImageViewer_AVN.Repos.DataLayer;
+namespace ImageViewer_AVN.Repos.LocalDB;
 
 public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger)
 {
@@ -25,7 +25,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
                 ".pdf" => FileTypes.Pdf,
                 ".zip" => FileTypes.Zip,
                 ".cbz" => FileTypes.Cbz,
-                _ => FileTypes.Unknown
+                _ => FileTypes.Directory
             };
 
             await SaveImportIntent(intent);
@@ -60,8 +60,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
         catch (Exception e)
         {
             logger.LogError(e,
-                "DownloadManager_claude.xaml.cs > OnWindowClosing() Exception :: {exceptionMessage}",
-                e.Message);
+                ":: \nDownloadManager_claude.xaml.cs > GetAllImportsByCreatedDate() ::");
         }
 
         return newImports;
@@ -78,8 +77,10 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
                               UpdatedAtUtc = @UpdatedAtUtc,
                               TotalPages = @TotalPages,
                               PagesReceived = @PagesReceived,
+                              TotalBytes = @TotalBytes,
+                              TotalBytesReceived = @TotalBytesReceived,
                               FailureReason = @FailureReason,
-                              TotalBytesReceived = @TotalBytesReceived
+                              GameFolder = @GameFolder
                           WHERE IntentId = @IntentId; 
                           """;
 
@@ -90,8 +91,9 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
         cmd.Parameters.AddWithValue("@TotalPages", intent.TotalPages);
         cmd.Parameters.AddWithValue("@PagesReceived", intent.PagesReceived);
         cmd.Parameters.AddWithValue("@FailureReason", (object?)intent.FailureReason ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@TotalBytes", intent.TotalBytes);
         cmd.Parameters.AddWithValue("@TotalBytesReceived", intent.TotalBytesReceived);
-
+        cmd.Parameters.AddWithValue("@GameFolder", intent.GameFolder);
         try
         {
             await cmd.ExecuteNonQueryAsync();
@@ -120,12 +122,10 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
         cmd.CommandText = """
                           INSERT INTO ImportIntents (
                               IntentId, AVNId, FileName, SourceUrl, FileType, Status,
-                              TotalPages, TotalBytesReceived, CreatedAtUtc, UpdatedAtUtc,
-                              TargetOriginalFolder, DownloadedFilePath, FailureReason
+                              TotalPages, PagesReceived, TotalBytes, TotalBytesReceived, CreatedAtUtc, UpdatedAtUtc, DownloadedFilePath, FailureReason, GameFolder
                           ) VALUES (
                               @IntentId, @AvnId, @FileName, @SourceUrl, @FileType, @Status,
-                                @TotalPages, @TotalBytesReceived, @CreatedAtUtc, @UpdatedAtUtc,
-                                @TargetOriginalFolder, @DownloadedFilePath, @FailureReason
+                                @TotalPages, @PagesReceived, @TotalBytes, @TotalBytesReceived, @CreatedAtUtc, @UpdatedAtUtc,@DownloadedFilePath, @FailureReason, @GameFolder
                           )
                           """;
 
@@ -137,12 +137,15 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
         cmd.Parameters.AddWithValue("@FileType", (int)intent.FileType);
         cmd.Parameters.AddWithValue("@Status", (int)intent.Status);
         cmd.Parameters.AddWithValue("@TotalPages", intent.TotalPages);
+        cmd.Parameters.AddWithValue("@PagesReceived", intent.PagesReceived);
+        cmd.Parameters.AddWithValue("@TotalBytes", intent.TotalBytes);
         cmd.Parameters.AddWithValue("@TotalBytesReceived", intent.TotalBytesReceived);
         cmd.Parameters.AddWithValue("@CreatedAtUtc", now);
         cmd.Parameters.AddWithValue("@UpdatedAtUtc", now);
         cmd.Parameters.AddWithValue("@TargetOriginalFolder", intent.TargetOriginalFolder);
         cmd.Parameters.AddWithValue("@DownloadedFilePath", (object?)intent.DownloadedFilePath ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@FailureReason", (object?)intent.FailureReason ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@GameFolder", intent.GameFolder);
 
         try
         {
@@ -150,11 +153,12 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
         }
         catch (Exception e)
         {
+            logger.LogError(e, $"{nameof(ImportRepo)} > SaveImportIntent()");
             await Console.Error.WriteLineAsync("ImportRepo.cs > SaveImportIntent() :: " + e.Message);
         }
     }
 
-    public bool IsTorrent(string path)
+    public static bool IsTorrent(string path)
     {
         return (LooksLikeTorrent(path));
     }
@@ -190,13 +194,16 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
             : (ImportStatus)r.GetInt32(r.GetOrdinal("Status")),
         TotalPages = r.GetInt32(r.GetOrdinal("TotalPages")),
         PagesReceived = r.GetInt32(r.GetOrdinal("PagesReceived")),
+        TotalBytes = r.GetInt64(r.GetOrdinal("TotalBytes")),
         TotalBytesReceived = r.GetInt64(r.GetOrdinal("TotalBytesReceived")),
         CreatedAtUtc = DateTime.Parse(r.GetString(r.GetOrdinal("CreatedAtUtc"))),
         UpdatedAtUtc = DateTime.Parse(r.GetString(r.GetOrdinal("UpdatedAtUtc"))),
-        TargetOriginalFolder = r.GetString(r.GetOrdinal("TargetOriginalFolder")),
         DownloadedFilePath = r.IsDBNull(r.GetOrdinal("DownloadedFilePath"))
             ? null
             : r.GetString(r.GetOrdinal("DownloadedFilePath")),
+        GameFolder = r.IsDBNull(r.GetOrdinal("GameFolder"))
+            ? null
+            : r.GetString(r.GetOrdinal("GameFolder")),
         FailureReason = r.IsDBNull(r.GetOrdinal("FailureReason"))
             ? null
             : r.GetString(r.GetOrdinal("FailureReason")),

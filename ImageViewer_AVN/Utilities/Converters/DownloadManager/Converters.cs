@@ -42,18 +42,18 @@ namespace ImageViewer_AVN.Utilities.Converters.DownloadManager
             return value switch
             {
                 ImportStatus.DownloadCompleted => (SolidColorBrush)Application.Current.TryFindResource(
-                    "TransparentColorBrush"),
-                ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
-                    "TransparentColorBrush"),
-                ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
-                    "TransparentColorBrush"),
-                ImportStatus.Extracting => (SolidColorBrush)Application.Current.TryFindResource(
-                    "TransparentColorBrush"),
-                ImportStatus.Syncing => (SolidColorBrush)Application.Current.TryFindResource(
-                    "TransparentColorBrush"),
-                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Red50ColorBrush"),
+                    "Gray100ColorBrush"),
                 ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
-                    "TransparentColorBrush"),
+                    "Gray100ColorBrush"),
+                ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
+                    "Green50ColorBrush"),
+                ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
+                    "Blue50ColorBrush"),
+                ImportStatus.Extracting => (SolidColorBrush)Application.Current.TryFindResource(
+                    "Blue50ColorBrush"),
+                ImportStatus.Syncing => (SolidColorBrush)Application.Current.TryFindResource(
+                    "Blue50ColorBrush"),
+                ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Red50ColorBrush"),
                 ImportStatus.Rejected => (SolidColorBrush)Application.Current.TryFindResource("Red50ColorBrush"),
                 _ => (SolidColorBrush)Application.Current.TryFindResource("TransparentColorBrush")
             };
@@ -69,15 +69,15 @@ namespace ImageViewer_AVN.Utilities.Converters.DownloadManager
             return value switch
             {
                 ImportStatus.DownloadCompleted => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Gray900ColorBrush"),
+                    "Gray800ColorBrush"),
                 ImportStatus.Imported => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Gray900ColorBrush"),
+                    "Green800ColorBrush"),
                 ImportStatus.Importing => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Gray600ColorBrush"),
+                    "Blue800ColorBrush"),
                 ImportStatus.Extracting => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Gray600ColorBrush"),
+                    "Blue800ColorBrush"),
                 ImportStatus.Syncing => (SolidColorBrush)Application.Current.TryFindResource(
-                    "Gray600ColorBrush"),
+                    "Blue800ColorBrush"),
                 ImportStatus.Failed => (SolidColorBrush)Application.Current.TryFindResource("Red800ColorBrush"),
                 ImportStatus.PendingImport => (SolidColorBrush)Application.Current.TryFindResource(
                     "Gray500ColorBrush"),

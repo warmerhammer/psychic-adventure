@@ -58,12 +58,13 @@
     </Window.CommandBindings>
 
 
-    <Border BorderBrush="{StaticResource Gray500ColorBrush}"
+    <!-- Inkwell dark theme (matches VnStoreBrowser.xaml). All colors come from Colors.xaml. -->
+    <Border BorderBrush="{StaticResource Ink800ColorBrush}"
             BorderThickness="1"
             CornerRadius="6"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
-            Background="{StaticResource Gray50ColorBrush}">
+            Background="{StaticResource Ink950ColorBrush}">
 
         <Grid SnapsToDevicePixels="True" x:Name="RootClipHost" HorizontalAlignment="Stretch">
             <Grid.ColumnDefinitions>
@@ -87,10 +88,10 @@
 
             <!-- ============ MAIN TOOLBAR ============ -->
             <Border Grid.Row="0"
-                    Background="{StaticResource Gray50ColorBrush}"
+                    Background="{StaticResource Ink950ColorBrush}"
                     CornerRadius="6 6 0 0"
                     BorderThickness="0 0 0 1"
-                    BorderBrush="{StaticResource Gray100ColorBrush}"
+                    BorderBrush="{StaticResource Ink800ColorBrush}"
                     Margin="0 0 0 -1"
                     Height="40"
                     VerticalAlignment="Stretch"
@@ -112,20 +113,20 @@
                             HoverCursor="Hand"
                             CornerRadius="6"
                             Command="{Binding Source={StaticResource NavSidebar}, Path=DataContext.OpenCommand}"
-                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
-                            ButtonForeground="{StaticResource Gray600ColorBrush}"
-                            ButtonForegroundHover="{StaticResource Gray800ColorBrush}" />
+                            ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                            ButtonForeground="{StaticResource Ink400ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}" />
 
                         <Border BorderThickness="0 0 1 0" Height="22"
                                 Margin="0 0 4 0"
-                                BorderBrush="{StaticResource Gray300ColorBrush}" />
+                                BorderBrush="{StaticResource Ink800ColorBrush}" />
 
 
                         <TextBlock Text="{Binding SelectedWorkspace.DisplayName, FallbackValue='Your Library'}"
                                    FontSize="12" FontWeight="SemiBold"
                                    VerticalAlignment="Center"
                                    Margin="4 0 4 0"
-                                   Foreground="{StaticResource Gray400ColorBrush}" />
+                                   Foreground="{StaticResource Ink400ColorBrush}" />
 
                     </StackPanel>
 
@@ -139,15 +140,15 @@
 
                             <fluent:SymbolIcon Symbol="Navigation" IconVariant="Filled" FontSize="15"
                                                VerticalAlignment="Center" Margin="16 0 16 0"
-                                               Foreground="{StaticResource Gray600ColorBrush}" />
+                                               Foreground="{StaticResource Ink400ColorBrush}" />
 
                             <fluent:SymbolIcon Symbol="Library" IconVariant="Regular" FontSize="15"
                                                VerticalAlignment="Stretch" Margin="24 0 24 0"
-                                               Foreground="{StaticResource Gray600ColorBrush}" />
+                                               Foreground="{StaticResource Ink400ColorBrush}" />
 
                             <Border BorderThickness="0 0 1.5 0" Height="22"
                                     Margin="0 0 0 0"
-                                    BorderBrush="{StaticResource Gray300ColorBrush}" />
+                                    BorderBrush="{StaticResource Ink800ColorBrush}" />
                         </StackPanel>
 
                         <imageViewerButton:ImageViewerButton
@@ -156,8 +157,8 @@
                             ButtonSize="10"
                             Width="50"
                             ButtonIconData="{StaticResource CloseIconRegularGeometry}"
-                            ButtonForeground="{StaticResource Gray600ColorBrush}"
-                            ButtonForegroundHover="{StaticResource Gray50ColorBrush}"
+                            ButtonForeground="{StaticResource Ink400ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
                             ButtonBackgroundHover="{StaticResource Red600ColorBrush}"
                             Command="{x:Static SystemCommands.CloseWindowCommand}"
                             StrokeThickness="1.5"
@@ -168,9 +169,9 @@
                             Margin="0 0 0 0"
                             ButtonSize="10"
                             Width="50"
-                            ButtonForeground="{StaticResource Gray600ColorBrush}"
-                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
-                            ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
+                            ButtonForeground="{StaticResource Ink400ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
                             Command="{x:Static SystemCommands.MaximizeWindowCommand}"
                             Style="{StaticResource MaxRestoreButton}"
                             StrokeThickness="1"
@@ -183,9 +184,9 @@
                             StrokeThickness="2"
                             Width="50"
                             ButtonIconData="M0,0 L12,0"
-                            ButtonForeground="{StaticResource Gray600ColorBrush}"
-                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
-                            ButtonForegroundHover="{StaticResource Gray800ColorBrush}"
+                            ButtonForeground="{StaticResource Ink400ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
                             Command="{x:Static SystemCommands.MinimizeWindowCommand}"
                             CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" />
                     </DockPanel>

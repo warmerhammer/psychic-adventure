@@ -3,7 +3,7 @@ using ImageViewer_AVN.Data.Database;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.User;
 
-namespace ImageViewer_AVN.Repos.DataLayer;
+namespace ImageViewer_AVN.Repos.LocalDB;
 
 public class UserSettingsRepo(IDbConnectionFactory factory)
 {

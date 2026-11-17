@@ -15,7 +15,7 @@ public class DownloadIntent : ObservableObject
     public double ProgressPercent => (Progress ?? 0d) * 100d;
     public string? ResultFilePath { get; private set; } = string.Empty;
     public string? SourceUrl { get; init; } = string.Empty;
-    public FileTypes? FileType { get; set; } = FileTypes.Unknown;
+    public FileTypes? FileType { get; set; } = FileTypes.Directory;
     public bool IsProgressIndeterminate => TotalBytesToReceive <= 0;
 
     private string? _timeSinceDownload = string.Empty;

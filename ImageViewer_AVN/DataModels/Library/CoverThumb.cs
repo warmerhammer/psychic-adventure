@@ -10,7 +10,7 @@ public class CoverThumb : ObservableObject
 
     public string? Title { get; init; }
 
-    public int? Pages { get; set; }
+    public TimeSpan TimePlayed { get; set; }
 
     public ImageSource? Thumbnail { get; init; }
 
@@ -31,4 +31,6 @@ public class CoverThumb : ObservableObject
     public int? Rating { get; set; }
 
     public string? DirectoryPath { get; set; }
+
+    public string? GameFolder { get; set; }
 }

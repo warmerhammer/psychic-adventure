@@ -1,11 +1,10 @@
 ﻿using System.IO;
 using ImageViewer_AVN.Data.Database;
 using ImageViewer_AVN.Data.Enums;
-using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.DataModels.DownloadManager;
 using Microsoft.Extensions.Logging;
 
-namespace ImageViewer_AVN.Repos.DataLayer;
+namespace ImageViewer_AVN.Repos.LocalDB;
 
 public class DownloadRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger)
 {
@@ -20,7 +19,7 @@ public class DownloadRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logg
                 ".pdf" => FileTypes.Pdf,
                 ".zip" => FileTypes.Zip,
                 ".cbz" => FileTypes.Cbz,
-                _ => FileTypes.Unknown
+                _ => FileTypes.Directory
             };
 
             await SaveDownloadIntent(intent);
@@ -33,7 +32,7 @@ public class DownloadRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logg
 
     private async Task SaveDownloadIntent(DownloadIntent intent)
     {
-        var db = await factory.CreateOpenConnectionAsync();
+        await using var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
 
         cmd.CommandText = """

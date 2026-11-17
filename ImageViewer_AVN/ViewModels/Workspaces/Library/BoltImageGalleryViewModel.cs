@@ -1,13 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using ImageViewer_AVN.Commands;
 using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Library;
-using ImageViewer_AVN.Repos.DataLayer;
+using ImageViewer_AVN.Repos.LocalDB;
 using ImageViewer_AVN.View;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Library;
 
@@ -36,6 +37,9 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
     // Commands
     public ICommand SetViewModeCommand => new RelayCommand(OnSetViewMode);
     public ICommand ComicClick => new RelayCommand(OnComicClick);
+    public ICommand ToggleFavoriteCommand => new RelayCommand(OnToggleFavorite);
+    public ICommand OnDeleteAvn => new AsyncRelayCommand<CoverThumb>(DeleteAvn);
+
 
     public BoltImageGalleryViewModel(AvnTableRepo avnTableRepo, IMessenger messenger)
     {
@@ -50,6 +54,14 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
 
         SearchQuery = "";
     }
+
+    private async Task DeleteAvn(CoverThumb? coverThumb)
+    {
+        if (coverThumb is null) return;
+        if (!await _avnTableRepo.DeleteAvn(coverThumb.BookId)) return;
+        await GetCoverThumbnails();
+    }
+
 
     private void OnSetViewMode(object? parameter)
     {
@@ -70,9 +82,6 @@ public class BoltImageGalleryViewModel : WorkspaceViewModel
             Logger.LogError(ex, " BoltImageGalleryViewModel.cs > OnComicClick() EXCEPTION ");
         }
     }
-
-    public ICommand ToggleFavoriteCommand => new RelayCommand(OnToggleFavorite);
-
 
     private void OnToggleFavorite(object? parameter)
     {

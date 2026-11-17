@@ -6,7 +6,24 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
+        <!-- Windows icon (Explorer, Start, taskbar, Alt+Tab). Built from View\Resources\Icons\hentai_girl_logo.png
+             with transparent corners; contains 16-256px sizes. Windows without their own Icon use it too. -->
+        <ApplicationIcon>View\Resources\AppIcon\app.ico</ApplicationIcon>
     </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Exclude .py files from C# compilation -->
+        <Compile Remove="PythonScripts\*.py"/>
+
+        <!-- Treat them as static content to copy -->
+        <Content Include="PythonScripts\*.py">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="RenpyScripts\**\*.rpy" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
 
     <ItemGroup>
         <Page Update="View\MainWindow.xaml">
@@ -60,14 +77,14 @@
             <SubType>Designer</SubType>
         </Page>
         <Page Update="View\Components\SearchBoxWithPaceHolder\SearchBoxWithPlaceHolder.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
         <Page Update="View\LocalLibrary\BoltImageGallery.xaml">
-          <Generator>MSBuild:Compile</Generator>
-          <XamlRuntime>Wpf</XamlRuntime>
-          <SubType>Designer</SubType>
+            <Generator>MSBuild:Compile</Generator>
+            <XamlRuntime>Wpf</XamlRuntime>
+            <SubType>Designer</SubType>
         </Page>
     </ItemGroup>
 
@@ -82,14 +99,15 @@
     <ItemGroup>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0"/>
         <PackageReference Include="FluentIcons.Wpf" Version="2.0.319"/>
-        <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
+        <PackageReference Include="HtmlAgilityPack" Version="1.12.4"/>
         <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0-rc.1.25451.107"/>
         <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0-rc.1.25451.107"/>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.2" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.2" />
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.2"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.2"/>
         <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650-prerelease"/>
         <PackageReference Include="NHentaiAPI" Version="1.8.0"/>
         <PackageReference Include="NodaTime.Serialization.JsonNet" Version="3.2.0"/>
+        <PackageReference Include="python" Version="3.13.13"/>
         <PackageReference Include="RestSharp" Version="112.1.0"/>
         <PackageReference Include="RestSharp.Serializers.NewtonsoftJson" Version="112.1.0"/>
         <PackageReference Include="WPF-UI" Version="2.1.0"/>
@@ -100,10 +118,19 @@
     <ItemGroup>
         <None Remove="View\Resources\Icons\hentai_girl_icon.png"/>
         <Resource Include="View\Resources\Icons\hentai_girl_icon.png"/>
+        <None Remove="View\Resources\Icons\hentai_girl_logo.png" />
+        <Resource Include="View\Resources\Icons\hentai_girl_logo.png" />
         <None Remove="View\Resources\Icons\mangadex_logo.png"/>
         <Resource Include="View\Resources\Icons\mangadex_logo.png"/>
         <None Remove="View\Resources\Icons\nhentai.png"/>
         <Resource Include="View\Resources\Icons\nhentai.png"/>
+        <None Remove="View\Resources\Icons\steamThumbnail.jpg" />
+        <Resource Include="View\Resources\Icons\steamThumbnail.jpg" />
+        <None Remove="View\Resources\Icons\F95Logo.png" />
+        <Resource Include="View\Resources\Icons\F95Logo.png" />
+        <!-- Inkwell theme fonts (SIL Open Font License): Fraunces = display, Inter = body -->
+        <None Remove="View\Resources\Fonts\*.ttf" />
+        <Resource Include="View\Resources\Fonts\*.ttf" />
     </ItemGroup>
 
     <ItemGroup>
@@ -111,6 +138,10 @@
         <Content Include="Data\Database\schema.sql">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Services\Library\"/>
     </ItemGroup>
 
 </Project>

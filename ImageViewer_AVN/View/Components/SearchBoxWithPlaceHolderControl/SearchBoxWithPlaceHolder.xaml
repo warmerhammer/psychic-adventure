@@ -11,6 +11,7 @@
     <Grid>
         <TextBox x:Name="PartTextBox"
                  Text="{Binding Text, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 IsReadOnly="{Binding IsReadOnly, ElementName=Root}"
                  VerticalContentAlignment="Center"
                  TextAlignment="Left"
                  BorderThickness="0"

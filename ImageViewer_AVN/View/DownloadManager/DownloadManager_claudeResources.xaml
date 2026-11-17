@@ -105,8 +105,8 @@
     <!-- Add Button Style -->
     <Style x:Key="AddButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Gray400ColorBrush}" />
-        <Setter Property="Width" Value="44" />
+        <Setter Property="Foreground" Value="{StaticResource Gray600ColorBrush}" />
+        <Setter Property="Width" Value="100" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Margin" Value="12 28 24 28" />
         <Setter Property="Template">
@@ -125,6 +125,7 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Background" Value="{StaticResource Blue50ColorBrush}" />
                 <Setter Property="Foreground" Value="{StaticResource Blue800ColorBrush}" />
                 <!-- <Setter Property="Cursor" Value="Hand" /> -->
@@ -138,8 +139,8 @@
         <Setter Property="Margin" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Background" Value="{StaticResource TransparentColorBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="BorderBrush" Value="#F0F0F0" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="BorderBrush" Value="{StaticResource Gray900ColorBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridRow">
@@ -195,40 +196,35 @@
     <!-- Table Row Template -->
     <DataTemplate x:Key="DownloadManagerItemTemplate"
                   DataType="{x:Type models:ImportIntent}">
-        <Grid>
+        <Grid MinHeight="48">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="36" />        <!-- fixed: icon -->
                 <ColumnDefinition Width="1.5*" />        <!-- title -->
-                <ColumnDefinition Width="0.7*" />        <!-- status -->
+                <ColumnDefinition Width="1*" />        <!-- status -->
                 <ColumnDefinition Width="3*" />        <!-- progress -->
                 <ColumnDefinition Width="0.7*" />      <!-- file size -->
                 <ColumnDefinition Width="0.7*" />      <!-- file type -->
                 <ColumnDefinition Width="1*" />        <!-- actions -->
             </Grid.ColumnDefinitions>
 
-            <!-- Source Icon -->
-            <Image Grid.Column="0" Source="{Binding SourceIcon}"
-                   Margin="12 0 0 0"
-                   Stretch="Uniform" />
-
             <!-- Title -->
-            <TextBlock Grid.Column="1" Text="{Binding FileName}"
-                       FontSize="13" FontWeight="Medium" Padding="16 2 0 2"
+            <TextBlock Grid.Column="0" Text="{Binding FileName}"
+                       FontSize="13" FontWeight="Medium" Padding="0"
                        Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
                        TextTrimming="CharacterEllipsis"
+                       HorizontalAlignment="Left"
                        TextWrapping="NoWrap"
                        VerticalAlignment="Center" />
 
             <!-- Status -->
-            <Border Grid.Column="2" CornerRadius="4"
+            <Border Grid.Column="1" CornerRadius="4"
                     Background="{Binding Status, Converter={StaticResource BadgeBg}}"
-                    Padding="8 2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    Padding="16 " HorizontalAlignment="Left" VerticalAlignment="Center">
                 <TextBlock Text="{Binding StatusLabel}" FontSize="12" FontWeight="Medium"
                            Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
             </Border>
 
             <!-- Progress -->
-            <Grid Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="8 0">
+            <Grid Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="0 0 8 0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="40" />
@@ -257,23 +253,21 @@
             </Grid>
 
             <!-- File size -->
-            <TextBlock Grid.Column="4" Text="{Binding FileSizeText}"
+            <TextBlock Grid.Column="3" Text="{Binding FileSizeText}"
                        FontSize="12" Foreground="{Binding Status, Converter={StaticResource BadgeFg}}"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center" />
 
             <!-- File type badge -->
-            <Border Grid.Column="5"
-                    Background="{Binding Status, Converter={StaticResource BadgeBg}}"
-                    CornerRadius="3" Padding="8 2"
+            <Border Grid.Column="4"
+                    CornerRadius="3" Padding="0"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="{Binding FileType}" FontSize="12" FontWeight="SemiBold"
-                           Typography.Capitals="AllSmallCaps"
+                <TextBlock Text="{Binding FileType}" FontSize="12" FontWeight="Medium"
                            Foreground="{Binding Status, Converter={StaticResource BadgeFg}}" />
             </Border>
 
             <!-- Actions -->
-            <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center"
+            <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center"
                         HorizontalAlignment="Right"
                         Margin="0 0 8 0">
 

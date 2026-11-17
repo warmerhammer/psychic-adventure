@@ -29,20 +29,20 @@ CREATE TABLE IF NOT EXISTS UserSettings
 -- ========== AVN ==========
 CREATE TABLE IF NOT EXISTS AVN
 (
-    AVNId                TEXT PRIMARY KEY, -- Guid
-    DisplayTitle         TEXT    NOT NULL, -- user-editable
+    AVNId                TEXT PRIMARY KEY,
+    DisplayTitle         TEXT    NOT NULL,
     OriginalTitle        TEXT    NOT NULL,
     SourceUrl            TEXT    NOT NULL,
-    LibraryRootPath      TEXT    NOT NULL, -- ...\Library\{AVNId}\
-    OriginalPath         TEXT    NOT NULL, -- ...\Library\{AVNId}\Original\file.cbz OR folder path
-    CoverThumbnailPath   TEXT    NULL,     -- ...\Derived\Thumbnails\cover.webp
+    GameFolder           TEXT    NOT NULL,
+    CoverThumbnailPath   TEXT    NULL,
     ExtractedFilesPath   TEXT    NULL,
     PageCount            INTEGER NOT NULL DEFAULT 0,
     GameResolutionWidth  INTEGER NULL,
     GameResolutionHeight INTEGER NULL,
-    AddedAtUtc           TEXT    NOT NULL, -- ISO-8601
+    AddedAtUtc           TEXT    NOT NULL,
     UpdatedAtUtc         TEXT    NOT Null,
     LastOpenedAtUtc      TEXT    NULL,
+    Playtime             INTEGER NOT NULL DEFAULT 0,
     IsFavorite           INTEGER NOT NULL DEFAULT 0
 );
 
@@ -52,22 +52,43 @@ CREATE INDEX IF NOT EXISTS IX_AVNs_AddedAtUtc
 CREATE INDEX IF NOT EXISTS IX_AVNs_DisplayTitle
     ON AVN (DisplayTitle);
 
--- ========== Pages ==========
-CREATE TABLE IF NOT EXISTS Pages
+-- ========== ExtractedAssets ==========
+CREATE TABLE IF NOT EXISTS ExtractedAssets
 (
-    AVNId      TEXT    NOT NULL,
-    PageIndex  INTEGER NOT NULL,
-    SourceKind INTEGER NOT NULL, -- 1=ArchiveEntry, 2=FilePath, 3=PdfPage
-    SourceRef  TEXT    NOT NULL, -- ArchiveEntryName OR AbsoluteFilePath OR "pdf:pageIndex"
-    Width      INTEGER NULL,
-    Height     INTEGER NULL,
+    ExtractedAssetsId    TEXT PRIMARY KEY,
+    GameFolder           TEXT    NOT NULL,
+    CoverThumbnailPath   TEXT    NULL,
+    ExtractedFilesPath   TEXT    NULL,
+    CacheFolder          TEXT    NULL,
+    PageCount            INTEGER NOT NULL DEFAULT 0,
+    GameResolutionWidth  INTEGER NULL,
+    GameResolutionHeight INTEGER NULL,
+    AddedAtUtc           TEXT    NOT NULL,
+    UpdatedAtUtc         TEXT    NOT Null,
+    LastOpenedAtUtc      TEXT    NULL,
+    Playtime             TEXT    NULL,
+    IsFavorite           INTEGER NOT NULL DEFAULT 0
+);
 
-    PRIMARY KEY (AVNId, PageIndex),
+-- ========== Favorite Scenes ==========
+-- One row per in-game save copied into the Image Viewer library.
+CREATE TABLE IF NOT EXISTS FavoriteScenes
+(
+    FavoriteSceneId TEXT NOT NULL PRIMARY KEY, -- FavoriteScene.Id
+    AVNId           TEXT NOT NULL,             -- FavoriteScene.GameId
+    Slot            TEXT NOT NULL,             -- "1-3", "quick-1"
+    Title           TEXT NULL,                 -- save name the player typed
+    Label           TEXT NULL,                 -- script label when saved
+    SaveFilePath    TEXT NOT NULL,             -- library copy of the .save
+    ThumbnailPath   TEXT NULL,                 -- screenshot.png from the save
+    SavedAtUtc      TEXT NOT NULL,             -- ISO 8601 ("o"), same as AVN.UpdatedAtUtc
+
     FOREIGN KEY (AVNId) REFERENCES AVN (AVNId) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS IX_Pages_AVNId
-    ON Pages (AVNId);
+-- "Scenes for this game, newest first"
+CREATE INDEX IF NOT EXISTS IX_FavoriteScenes_AVNId_SavedAtUtc
+    ON FavoriteScenes (AVNId, SavedAtUtc DESC);
 
 -- ========== Source links (URL strings only) ==========
 CREATE TABLE IF NOT EXISTS SourceLinks
@@ -97,20 +118,21 @@ CREATE TABLE IF NOT EXISTS ReadingState
 -- ========== Import Intents ==========
 CREATE TABLE IF NOT EXISTS ImportIntents
 (
-    IntentId             TEXT PRIMARY KEY, -- Guid
-    AVNId                TEXT    NOT NULL,
-    FileName             TEXT    NOT NULL,
-    SourceUrl            TEXT    NOT NULL,
-    FileType             INTEGER NOT NULL,
-    Status               INTEGER NOT NULL,
-    PagesReceived        INTEGER NOT NULL DEFAULT 0,
-    TotalPages           INTEGER NOT NULL DEFAULT 0,
-    TotalBytesReceived   INTEGER NOT NULL,
-    CreatedAtUtc         TEXT    NOT NULL,
-    UpdatedAtUtc         TEXT    NOT NULL,
-    TargetOriginalFolder TEXT    NOT NULL, -- ...\Library\{AVNId}\Original\
-    DownloadedFilePath   TEXT    NULL,     -- actual file path once known
-    FailureReason        TEXT    NULL
+    IntentId           TEXT PRIMARY KEY, -- Guid
+    AVNId              TEXT    NOT NULL,
+    FileName           TEXT    NOT NULL,
+    SourceUrl          TEXT    NOT NULL,
+    FileType           INTEGER NOT NULL,
+    Status             INTEGER NOT NULL,
+    PagesReceived      INTEGER NOT NULL DEFAULT 0,
+    TotalPages         INTEGER NOT NULL DEFAULT 0,
+    TotalBytesReceived INTEGER NOT NULL DEFAULT 0,
+    TotalBytes         INTEGER NOT NULL DEFAULT 0,
+    CreatedAtUtc       TEXT    NOT NULL,
+    UpdatedAtUtc       TEXT    NOT NULL,
+    GameFolder         TEXT    NOT NULL,
+    DownloadedFilePath TEXT    NULL,
+    FailureReason      TEXT    NULL
 );
 
 -- ========== Download Intents ==========

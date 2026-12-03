@@ -8,10 +8,28 @@ public class DownloadIntent : ObservableObject
     public Guid IntentId { get; init; }
     public string? FileName { get; init; } = string.Empty;
     public DownloadStatus DownloadStatus { get; set; } = DownloadStatus.DownloadActive;
-    public string? FileSize { get; set; } = string.Empty;
+
+    /// <summary>
+    /// True when another program does the download (the Steam client) and the app only tracks it, so there is
+    /// no WebView2 <see cref="Operation"/> and the result is a game folder rather than a file to import.
+    /// </summary>
+    public bool IsExternal { get; init; }
+
+    private string? _fileSize = string.Empty;
+
+    public string? FileSize
+    {
+        get => _fileSize;
+        set
+        {
+            if (!SetProperty(ref _fileSize, value)) return;
+            OnPropertyChanged(nameof(FileSizeText));
+            OnPropertyChanged(nameof(FileSizeWithBulletChar));
+        }
+    }
+
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
-    public string? ErrorMessage { get; set; } = string.Empty;
     public double ProgressPercent => (Progress ?? 0d) * 100d;
     public string? ResultFilePath { get; private set; } = string.Empty;
     public string? SourceUrl { get; init; } = string.Empty;
@@ -49,7 +67,21 @@ public class DownloadIntent : ObservableObject
     public long TotalBytesToReceive
     {
         get => _totalBytesToReceive;
-        set => SetProperty(ref _totalBytesToReceive, value);
+        set
+        {
+            if (!SetProperty(ref _totalBytesToReceive, value)) return;
+            OnPropertyChanged(nameof(Progress));
+            OnPropertyChanged(nameof(ProgressPercent));
+            OnPropertyChanged(nameof(IsProgressIndeterminate));
+        }
+    }
+
+    private string? _errorMessage = string.Empty;
+
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        set => SetProperty(ref _errorMessage, value);
     }
 
     private CoreWebView2DownloadState _state;
@@ -92,7 +124,7 @@ public class DownloadIntent : ObservableObject
             : (long)value;
     }
 
-    private static string ToMiBString(long? bytes)
+    internal static string ToMiBString(long? bytes)
     {
         if (bytes is null or <= 0)
             return "";

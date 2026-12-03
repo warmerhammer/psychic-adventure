@@ -180,12 +180,6 @@
     <!-- Drop shadows on the dark theme -->
     <Color x:Key="InkShadow">#000000</Color>
 
-    <!-- Store brand colors (home page source cards without artwork) -->
-    <Color x:Key="SteamAccent">#1b2838</Color>
-    <Color x:Key="ItchAccent">#fa5c5c</Color>
-    <!-- Near-black red: the F95 logo's red "ZONE" disappears on a mid red -->
-    <Color x:Key="F95Accent">#2a1414</Color>
-
     <!-- Solid brushes -->
     <SolidColorBrush x:Key="Ink50ColorBrush" Color="{StaticResource Ink50}" />
     <SolidColorBrush x:Key="Ink100ColorBrush" Color="{StaticResource Ink100}" />
@@ -201,9 +195,6 @@
     <SolidColorBrush x:Key="Amber400ColorBrush" Color="{StaticResource Amber400}" />
     <SolidColorBrush x:Key="Amber500ColorBrush" Color="{StaticResource Amber500}" />
     <SolidColorBrush x:Key="Amber600ColorBrush" Color="{StaticResource Amber600}" />
-    <SolidColorBrush x:Key="SteamAccentColorBrush" Color="{StaticResource SteamAccent}" />
-    <SolidColorBrush x:Key="ItchAccentColorBrush" Color="{StaticResource ItchAccent}" />
-    <SolidColorBrush x:Key="F95AccentColorBrush" Color="{StaticResource F95Accent}" />
 
     <!-- Translucent brushes (Tailwind "/NN" opacity) -->
     <SolidColorBrush x:Key="Amber400Alpha10Brush" Color="{StaticResource Amber400}" Opacity="0.10" />
@@ -213,6 +204,9 @@
     <SolidColorBrush x:Key="Amber400Alpha40Brush" Color="{StaticResource Amber400}" Opacity="0.40" />
     <SolidColorBrush x:Key="Amber400Alpha50Brush" Color="{StaticResource Amber400}" Opacity="0.50" />
     <SolidColorBrush x:Key="Ink950Alpha70Brush" Color="{StaticResource Ink950}" Opacity="0.70" />
+    <!-- Status badges on the dark theme (Import Manager): success / error tints -->
+    <SolidColorBrush x:Key="Green400Alpha15Brush" Color="#4ade80" Opacity="0.15" />
+    <SolidColorBrush x:Key="Red400Alpha15Brush" Color="#f15b5b" Opacity="0.15" />
 
     <!-- Gradients over artwork -->
     <!-- Card overlay: from-ink-950/95 via-ink-950/40 to-transparent (bottom to top) -->
@@ -283,11 +277,6 @@
     <LinearGradientBrush x:Key="BrowserHomePageGradient" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#f9fafb" /> <!-- gray-50 -->
         <GradientStop Color="#f3f4f6" /> <!-- gray-100 -->
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="HomePageSavedPagesBlueGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#eff6ff" /> <!-- blue-50 -->
-        <GradientStop Color="#dbeafe" /> <!-- blue-100 -->
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="SearchPageBackgroundGradient" StartPoint="0,0" EndPoint="1,1">

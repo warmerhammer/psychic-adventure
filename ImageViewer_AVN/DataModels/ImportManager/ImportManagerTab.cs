@@ -1,6 +1,6 @@
-﻿namespace ImageViewer_AVN.DataModels.DownloadManager;
+﻿namespace ImageViewer_AVN.DataModels.ImportManager;
 
-public class DownloadManagerTab
+public class ImportManagerTab
 {
     public required string Title { get; set; }
 

@@ -12,7 +12,7 @@ public class MainWindowViewModel : WorkspaceViewModel
 {
     private ObservableCollection<WorkspaceViewModel>? _workspaces;
     private readonly BrowserShellViewModel? _browserShellViewModel;
-    private readonly ImportManagerViewModel? _downloadManagerViewModel;
+    private readonly ImportManagerViewModel? _importManagerViewModel;
     private readonly BoltImageGalleryViewModel? _boltImageGalleryViewModel;
     private readonly GalleryViewModel? _galleryViewModel;
     private readonly PageViewViewModel? _pageViewViewModel;
@@ -38,7 +38,7 @@ public class MainWindowViewModel : WorkspaceViewModel
         if (App.ServiceProvider == null) return;
         NavigationSidebarViewModel = App.ServiceProvider.GetService<NavigationSidebarViewModel>();
         _browserShellViewModel = App.ServiceProvider.GetService<BrowserShellViewModel>();
-        _downloadManagerViewModel = App.ServiceProvider.GetService<ImportManagerViewModel>();
+        _importManagerViewModel = App.ServiceProvider.GetService<ImportManagerViewModel>();
         _boltImageGalleryViewModel = App.ServiceProvider.GetService<BoltImageGalleryViewModel>();
         _galleryViewModel = App.ServiceProvider.GetService<GalleryViewModel>();
         _pageViewViewModel = App.ServiceProvider.GetService<PageViewViewModel>();
@@ -62,8 +62,12 @@ public class MainWindowViewModel : WorkspaceViewModel
             Workspaces.Add(_boltImageGalleryViewModel);
         }
 
-        if (_downloadManagerViewModel != null)
-            Workspaces.Add(_downloadManagerViewModel);
+        if (_importManagerViewModel != null)
+        {
+            Workspaces.Add(_importManagerViewModel);
+            // Load imports now (not only on first visit) so Steam installs left running last session resume.
+            _ = _importManagerViewModel.InitializeAsync();
+        }
         if (_browserShellViewModel != null)
             Workspaces.Add(_browserShellViewModel);
 
@@ -82,12 +86,12 @@ public class MainWindowViewModel : WorkspaceViewModel
                         return;
                     SelectedWorkspace = _browserShellViewModel;
                     break;
-                case "Download Manager":
-                    if (SelectedWorkspace is not null && SelectedWorkspace == _downloadManagerViewModel)
+                case "Import Manager":
+                    if (SelectedWorkspace is not null && SelectedWorkspace == _importManagerViewModel)
                         return;
-                    if (_downloadManagerViewModel is null) return;
-                    SelectedWorkspace = _downloadManagerViewModel;
-                    await _downloadManagerViewModel.InitializeAsync();
+                    if (_importManagerViewModel is null) return;
+                    SelectedWorkspace = _importManagerViewModel;
+                    await _importManagerViewModel.InitializeAsync();
                     break;
                 case "Library":
                     if (SelectedWorkspace is not null && SelectedWorkspace == _boltImageGalleryViewModel)

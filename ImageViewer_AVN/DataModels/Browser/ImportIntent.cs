@@ -178,6 +178,7 @@ public class ImportIntent : ObservableObject
         { ImportStatus.PendingImport, "Ready for import" },
         { ImportStatus.Failed, "Failed" },
         { ImportStatus.Rejected, "Rejected" },
+        { ImportStatus.Downloading, "Downloading" },
     };
 
     public string StatusLabel

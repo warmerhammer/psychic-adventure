@@ -1,0 +1,194 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:downloadManager="clr-namespace:ImageViewer_AVN.Utilities.Converters.DownloadManager"
+                    xmlns:inkConverters="clr-namespace:ImageViewer_AVN.Utilities.Converters.ImportManager">
+
+    <!-- Inkwell dark theme (matches VnStoreBrowser.xaml). Every color comes from Colors.xaml. -->
+
+    <!-- ============ Converters ============ -->
+    <inkConverters:InkStatusBrushConverter x:Key="StatusBadgeBg" Part="BadgeBackground" />
+    <inkConverters:InkStatusBrushConverter x:Key="StatusBadgeFg" Part="BadgeForeground" />
+    <inkConverters:InkStatusBrushConverter x:Key="StatusBar" Part="Bar" />
+    <downloadManager:StatusToVisibilityConverter x:Key="IsCompleted" TargetStatus="Imported" />
+    <downloadManager:StatusToVisibilityConverter x:Key="IsFailed" TargetStatus="Failed" />
+    <downloadManager:StatusToVisibilityConverter x:Key="IsQueued" TargetStatus="PendingImport" />
+    <downloadManager:StatusToVisibilityConverter x:Key="IsTorrent" TargetStatus="IsTorrent" />
+    <downloadManager:StatusToVisibilityConverter x:Key="IsActive" TargetStatus="Importing" />
+    <downloadManager:StatusToVisibilityConverter x:Key="IsDownloading" TargetStatus="Downloading" />
+    <downloadManager:ProgressToWidthConverter x:Key="ProgressToWidthConverter" />
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+    <!-- ============ Buttons ============ -->
+
+    <!-- Primary: bg-amber-400 text-ink-950 rounded-full -->
+    <Style x:Key="ImAmberButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Amber400ColorBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="18 9" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="20"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Amber500ColorBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Secondary, outlined: amber text and border on hover -->
+    <Style x:Key="ImGhostButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Ink900ColorBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="18 8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="20" BorderThickness="1"
+                            BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Round icon button in a row's action column -->
+    <Style x:Key="ImRowIconButton" TargetType="Button">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Margin" Value="4 0 0 0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Ink300ColorBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="17" BorderThickness="1"
+                            BorderBrush="{TemplateBinding BorderBrush}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Remove: red on hover instead of amber -->
+    <Style x:Key="ImRowRemoveButton" TargetType="Button" BasedOn="{StaticResource ImRowIconButton}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Red400Alpha15Brush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Red400Alpha15Brush}" />
+                <Setter Property="Foreground" Value="{StaticResource Red400ColorBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ============ Status tabs (segmented control, like the store browser's Sort) ============ -->
+    <Style x:Key="ImTabItem" TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource Ink300ColorBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="14" Padding="16 6" Margin="0 0 2 0">
+                        <ContentPresenter ContentSource="Header" VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink700ColorBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                            <Setter Property="FontWeight" Value="Medium" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ============ Table ============ -->
+    <Style x:Key="ImColumnHeader" TargetType="DataGridColumnHeader">
+        <Setter Property="Foreground" Value="{StaticResource Ink400ColorBrush}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridColumnHeader">
+                    <Border Background="Transparent" Padding="20 14 8 12">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ImRow" TargetType="DataGridRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridRow">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="0 1 0 0"
+                            Padding="12 10">
+                        <DataGridCellsPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ImCell" TargetType="DataGridCell">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Padding" Value="8 0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

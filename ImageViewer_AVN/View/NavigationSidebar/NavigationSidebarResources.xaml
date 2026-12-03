@@ -6,70 +6,63 @@
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     mc:Ignorable="d">
 
+    <!-- Inkwell dark theme. All colors come from Colors.xaml. -->
+
     <CubicEase x:Key="CubicEaseOut" EasingMode="EaseOut" />
     <CubicEase x:Key="CubicEaseIn" EasingMode="EaseIn" />
 
-    <!-- Menu Item -->
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+    <!-- Library chevron: turns 90° while the item is expanded -->
+    <Style x:Key="DropdownRotateStyle" TargetType="wpf:SymbolIcon">
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform">
+            <Setter.Value>
+                <RotateTransform Angle="0" />
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation
+                                Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                To="90" Duration="0:0:0.2" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation
+                                Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                To="0" Duration="0:0:0.2" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.ExitActions>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Menu item: ink-300 text at rest, ink-800 on hover, ink-700 pill with amber text when selected
+         (same as the Import Manager tabs). -->
     <DataTemplate x:Key="NavMenuItem" DataType="{x:Type dataModels:NavMenuItem}">
-        <Border Padding="0 12 12 12" Margin="0 4"
-                CornerRadius="2"
-                BorderThickness="1"
-                BorderBrush="{Binding BorderColor}"
-                HorizontalAlignment="Stretch"
-                x:Name="NavigationSidebarBorder">
+        <Border x:Name="Row" Height="42" Margin="0 0 0 4" Padding="10 0 14 0" CornerRadius="14"
+                BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Cursor="Hand">
+            <Border.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding NavigateCommand}" />
+            </Border.InputBindings>
 
-            <Border.Resources>
-                <BooleanToVisibilityConverter x:Key="BoolToVis" />
-
-                <Style x:Key="DropdownRotateStyle" TargetType="wpf:SymbolIcon">
-                    <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-                    <Setter Property="RenderTransform">
-                        <Setter.Value>
-                            <RotateTransform Angle="0" />
-                        </Setter.Value>
-                    </Setter>
-                    <Style.Triggers>
-                        <DataTrigger
-                            Binding="{Binding IsExpanded}"
-                            Value="True">
-                            <DataTrigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation
-                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                            To="90" Duration="0:0:0.2"
-                                            EasingFunction="{x:Null}" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </DataTrigger.EnterActions>
-                            <DataTrigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation
-                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                            To="0" Duration="0:0:0.2" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </DataTrigger.ExitActions>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Resources>
-
-            <Border.Background>
-                <SolidColorBrush Color="{Binding BackgroundColor}" />
-            </Border.Background>
-
-            <DockPanel Background="Transparent" HorizontalAlignment="Stretch">
-
-                <Border Padding="12 0 4 0" Width="25">
-                    <!-- Chevron: only visible for Library, click toggles expand (and stops bubbling) -->
+            <DockPanel>
+                <!-- Chevron (Library only); clicking it toggles expand instead of navigating -->
+                <Border DockPanel.Dock="Left" Width="20" Background="Transparent">
                     <wpf:SymbolIcon x:Name="DropdownIcon"
-                                    DockPanel.Dock="Left"
                                     Symbol="ChevronRight"
                                     IconVariant="Regular"
-                                    FontSize="15"
-                                    Foreground="{StaticResource Gray500ColorBrush}"
+                                    FontSize="14"
+                                    Foreground="{StaticResource Ink500ColorBrush}"
+                                    HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     Style="{StaticResource DropdownRotateStyle}"
                                     Visibility="{Binding IsLibrary, Converter={StaticResource BoolToVis}}">
@@ -78,62 +71,37 @@
                         </wpf:SymbolIcon.InputBindings>
                     </wpf:SymbolIcon>
                 </Border>
-                <Border DockPanel.Dock="Right" Margin="12 0 0 0">
 
-                    <Border.InputBindings>
-                        <MouseBinding Gesture="LeftClick" Command="{Binding NavigateCommand}" />
-                    </Border.InputBindings>
+                <wpf:SymbolIcon x:Name="MenuItemIcon" DockPanel.Dock="Left"
+                                Symbol="{Binding Icon}" IconVariant="Regular" FontSize="18"
+                                Foreground="{StaticResource Ink400ColorBrush}"
+                                VerticalAlignment="Center" Margin="6 0 12 0" />
 
-                    <StackPanel Orientation="Horizontal" Background="Transparent" HorizontalAlignment="Stretch">
-                        <wpf:SymbolIcon Symbol="{Binding Icon}" IconVariant="Regular" FontSize="18"
-                                        Foreground="{Binding ForegroundColor}"
-                                        VerticalAlignment="Center"
-                                        Margin="0 0 12 0" />
-
-                        <TextBlock
-                            x:Name="MenuItemTitle"
-                            Text="{Binding Title, Mode=OneWay}"
-                            Style="{StaticResource Text-Sm}"
-                            FontWeight="600"
-                            VerticalAlignment="Center"
-                            HorizontalAlignment="Stretch"
-                            Margin="0 0 0 0 "
-                            Foreground="{Binding ForegroundColor}" />
-                    </StackPanel>
-                </Border>
+                <TextBlock x:Name="MenuItemTitle"
+                           Text="{Binding Title, Mode=OneWay}"
+                           FontSize="14"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource Ink300ColorBrush}" />
             </DockPanel>
-
-            <Border.Style>
-                <Style TargetType="Border">
-                    <Style.Triggers>
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}"
-                                           Value="True" />
-                                <Condition
-                                    Binding="{Binding Path=IsSelected}"
-                                    Value="False" />
-                            </MultiDataTrigger.Conditions>
-
-                            <MultiDataTrigger.EnterActions>
-                                <BeginStoryboard x:Name="HoverStoryboard">
-                                    <Storyboard>
-                                        <ColorAnimation
-                                            Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                            To="{StaticResource Gray200}"
-                                            Duration="0:0:0.2" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </MultiDataTrigger.EnterActions>
-
-                            <MultiDataTrigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="HoverStoryboard" />
-                            </MultiDataTrigger.ExitActions>
-                        </MultiDataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
         </Border>
+
+        <DataTemplate.Triggers>
+            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                <Setter TargetName="MenuItemTitle" Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+                <Setter TargetName="MenuItemIcon" Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+            </Trigger>
+            <!-- After the hover trigger, so a selected item keeps its look under the mouse -->
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{StaticResource Ink700ColorBrush}" />
+                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource Amber400Alpha20Brush}" />
+                <Setter TargetName="MenuItemTitle" Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                <Setter TargetName="MenuItemTitle" Property="FontWeight" Value="Medium" />
+                <Setter TargetName="MenuItemIcon" Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                <Setter TargetName="MenuItemIcon" Property="IconVariant" Value="Filled" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- Slide In -->

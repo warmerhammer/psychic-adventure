@@ -62,22 +62,22 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
             IsLibrary = true
         };
 
-        var downloadManager = new NavMenuItem
+        var importManager = new NavMenuItem
         {
-            Title = "Download Manager",
+            Title = "Import Manager",
             Icon = Symbol.ArrowDownload
         };
 
         // attach NavCommands
         browserPage.NavigateCommand = new RelayCommand(_ => OnNavigate(this, browserPage));
-        downloadManager.NavigateCommand = new RelayCommand(_ => OnNavigate(this, downloadManager));
+        importManager.NavigateCommand = new RelayCommand(_ => OnNavigate(this, importManager));
         localLibrary.NavigateCommand = new RelayCommand(_ => OnNavigate(this, localLibrary));
         localLibrary.IsSelected = true;
         _selectedMenuItem = localLibrary;
 
         // Add to menu
         MenuItems.Add(browserPage);
-        MenuItems.Add(downloadManager);
+        MenuItems.Add(importManager);
         MenuItems.Add(localLibrary);
     }
 

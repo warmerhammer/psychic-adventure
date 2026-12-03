@@ -7,7 +7,7 @@ using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.Repos;
 using ImageViewer_AVN.View;
-using ImageViewer_AVN.View.DownloadManager;
+using ImageViewer_AVN.View.ImportManager;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using static System.String;

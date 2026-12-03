@@ -9,6 +9,9 @@ using ImageViewer_AVN.ViewModels.Workspaces.Browser;
 using ImageViewer_AVN.ViewModels.Workspaces.Library;
 using ImageViewer_AVN.Services;
 using ImageViewer_AVN.Services.GameProcess;
+using ImageViewer_AVN.Services.Steam;
+using ImageViewer_AVN.Services.Vndb;
+using ImageViewer_AVN.Services.Catalog;
 using ImageViewer_AVN.Services.VNEngineServices;
 using ImageViewer_AVN.ViewModels.Workspaces.AiEnhanceViewModel;
 using ImageViewer_AVN.ViewModels.Workspaces.ImportManager;
@@ -52,6 +55,11 @@ public partial class App : Application
                 DataContext = ServiceProvider.GetRequiredService<MainWindowViewModel>()
             };
             mainWindow.Show();
+
+            // Keep the local VNDB, F95zone and Steam catalog mirrors (the home page) up to date in the background.
+            ServiceProvider.GetRequiredService<VndbSyncService>().Start();
+            ServiceProvider.GetRequiredService<F95SyncService>().Start();
+            ServiceProvider.GetRequiredService<SteamSyncService>().Start();
         }
         catch (Exception ex)
         {
@@ -85,8 +93,22 @@ public partial class App : Application
         services.AddSingleton<GameProcessService>();
         services.AddSingleton<TyranoService>();
         services.AddSingleton<EngineDetectorService>();
+        services.AddSingleton<SteamInstallWatcher>();
         services.AddSingleton<IUserPromptService, WpfUserPromptService>();
         services.AddSingleton<ISavedSceneRepo, SavedSceneRepo>();
+        services.AddSingleton<VndbApiClient>();
+        services.AddSingleton<VndbRepo>();
+        services.AddSingleton<VndbSyncService>();
+        services.AddSingleton<F95ZoneRepo>();
+        services.AddSingleton<F95CatalogRepo>();
+        services.AddSingleton<CatalogRepo>();
+        services.AddSingleton<F95SyncService>();
+        services.AddSingleton<SteamStoreRepo>();
+        services.AddSingleton<SteamCatalogRepo>();
+        services.AddSingleton<SteamSyncService>();
+        services.AddSingleton<StoreLinkResolver>();
+        services.AddSingleton<SavedSearchRepo>();
+        services.AddSingleton<ISearchSharingService, LocalSearchSharingService>();
 
         // Register ViewModels
         services.AddTransient<ImportPanelViewModel>();

@@ -12,5 +12,8 @@ public enum ImportStatus
     Failed = 7,
     Cancelled = 8,
     Rejected = 9,
-    IsTorrent = 10
+    IsTorrent = 10,
+
+    /// <summary>Being downloaded by another program (the Steam client); imports once it finishes.</summary>
+    Downloading = 11
 }

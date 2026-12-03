@@ -60,7 +60,7 @@ public class ImportRepo(IDbConnectionFactory factory, ILogger<ImportRepo> logger
         catch (Exception e)
         {
             logger.LogError(e,
-                ":: \nDownloadManager_claude.xaml.cs > GetAllImportsByCreatedDate() ::");
+                ":: \nImportManager_claude.xaml.cs > GetAllImportsByCreatedDate() ::");
         }
 
         return newImports;

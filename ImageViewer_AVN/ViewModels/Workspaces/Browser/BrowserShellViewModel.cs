@@ -9,6 +9,7 @@ using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.DataModels.DownloadManager;
 using ImageViewer_AVN.Repos.LocalDB;
+using ImageViewer_AVN.Services.Steam;
 using ImageViewer_AVN.View;
 using Commands_RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
@@ -155,7 +156,8 @@ public class BrowserShellViewModel : WorkspaceViewModel
         }
     }
 
-    public BrowserShellViewModel(ImportPanelViewModel importViewModel, IMessenger messenger, DownloadRepo downloadRepo)
+    public BrowserShellViewModel(ImportPanelViewModel importViewModel, IMessenger messenger, DownloadRepo downloadRepo,
+        SteamInstallWatcher steamWatcher)
     {
         DisplayName = "Browser";
 
@@ -176,6 +178,20 @@ public class BrowserShellViewModel : WorkspaceViewModel
         _downloadRepo = downloadRepo;
         DownloadPanelVm = new DownloadPanelViewModel();
         DownloadPanelVm.OnDownloadCompleted += OnDownloadCompleted;
+
+        // Steam client installs show in the same panel as browser downloads.
+        steamWatcher.InstallStarted += (_, install) =>
+        {
+            DownloadPanelVm.AddExternalDownload(install.Download);
+            IsDownloadPanelVisible = true; // confirm the click did something; Steam may open behind the app
+        };
+        steamWatcher.InstallCompleted += (_, install) => DownloadPanelVm.CompleteExternalDownload(install.Download);
+        steamWatcher.InstallFailed += (_, install) => DownloadPanelVm.FailExternalDownload(install.Download);
+        DownloadPanelVm.ExternalDownloadCancelled += (sender, _) =>
+        {
+            if (sender is DownloadIntent di) steamWatcher.StopTracking(di.IntentId, markFailed: true);
+        };
+
         BackCommand = new Commands_RelayCommand(_ => OnBack());
         ForwardCommand = new Commands_RelayCommand(_ => OnForward());
         RefreshCommand = new AsyncRelayCommand(async _ => await OnRefresh());
@@ -326,7 +342,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
         PushWorkspace(new HomePageViewModel());
     }
 
-    // A workspace (e.g. HomePage -> Steam browser) asked to show another workspace in this tab.
+    // A workspace asked to show another workspace in this tab.
     private void OnNavigateToWorkspace(WorkspaceViewModel workspace)
     {
         if (workspace is VnStoreBrowserViewModel)
@@ -357,7 +373,8 @@ public class BrowserShellViewModel : WorkspaceViewModel
         OnPropertyChanged(nameof(IsDownloadBadgeVisible));
         try
         {
-            if (sender is not DownloadIntent di) return;
+            // External (Steam) downloads are imported by the Import Manager, not the file-based import queue.
+            if (sender is not DownloadIntent { IsExternal: false } di) return;
             if (di.DownloadStatus == DownloadStatus.DownloadCompleted)
                 _ = ImportPanelViewModel.EnqueueAsync(di.IntentId);
         }

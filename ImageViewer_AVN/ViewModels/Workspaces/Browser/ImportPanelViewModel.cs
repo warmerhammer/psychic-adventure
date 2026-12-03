@@ -140,7 +140,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
         _isVisible = true;
         _headerText = "To add content to your library";
         _detailText =
-            "Navigate to a website and download your favorite manga > ComicGallery will then add it to the Download Manager tool.";
+            "Navigate to a website and download your favorite manga > ComicGallery will then add it to the Import Manager.";
         _selectedSymbol = Symbol.DocumentAdd;
         _iconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
         _importStatus = "AddContentMessage";
@@ -342,7 +342,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
 
     private void OnNavigateToDownloadManager()
     {
-        _messenger.Send(new NavigateTo("Download Manager"));
+        _messenger.Send(new NavigateTo("Import Manager"));
     }
 
     private void OnCancelCommand()
@@ -367,7 +367,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 SelectedSymbol = Symbol.DocumentAdd;
                 Header = "To add content to your library";
                 Detail =
-                    "Navigate to a website and download content. ComicGallery will add it to your Download Manager tool where you can manage all of your downloads.";
+                    "Navigate to a website and download content. ComicGallery will add it to your Import Manager where you can manage all of your imports.";
                 IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
                 CurrentImportStatus = "AddContentMessage";
                 break;
@@ -375,7 +375,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 SelectedSymbol = Symbol.BookInformation;
                 Header = "File Type is Torrent";
                 Detail =
-                    "Please navigate to the Download Manager page to manage this download.";
+                    "Please navigate to the Import Manager page to manage this download.";
                 IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
                 CurrentImportStatus = "PendingImport";
                 ShowActions = true;
@@ -386,7 +386,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
                     SelectedSymbol = Symbol.DocumentArrowUp;
                     Header = "To Import";
                     Detail =
-                        "Please navigate to the Download Manager page to manage this download.";
+                        "Please navigate to the Import Manager page to manage this download.";
                     ;
                     IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
                     CurrentImportStatus = "PendingImport";

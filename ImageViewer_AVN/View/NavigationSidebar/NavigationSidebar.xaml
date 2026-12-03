@@ -7,10 +7,13 @@
              xmlns:local="clr-namespace:ImageViewer_AVN.View"
              xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
              mc:Ignorable="d"
+             FontFamily="{StaticResource InkBodyFont}"
+             Foreground="{StaticResource Ink50ColorBrush}"
              TextOptions.TextFormattingMode="Display"
              TextOptions.TextRenderingMode="ClearType"
              HorizontalAlignment="Stretch">
 
+    <!-- Inkwell dark theme (matches VnStoreBrowser.xaml and ImportManager_claude.xaml). All colors come from Colors.xaml. -->
     <d:UserControl.DataContext>
         <vm:NavigationSidebarViewModel />
     </d:UserControl.DataContext>
@@ -19,68 +22,76 @@
         <ResourceDictionary Source="NavigationSidebarResources.xaml" />
     </UserControl.Resources>
 
-    <Border Background="Transparent"
-            BorderBrush="{StaticResource Gray200ColorBrush}" BorderThickness="0  0 0 0"
-            VerticalAlignment="Stretch" CornerRadius="5 0 0 5" HorizontalAlignment="Stretch">
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Stretch" Orientation="Vertical"
-                        Background="{StaticResource Gray50ColorBrush}" Opacity="1">
-                <Border BorderBrush="{StaticResource Gray200ColorBrush}" BorderThickness="0 0 0 1"
-                        Background="{StaticResource Gray50ColorBrush}"
-                        CornerRadius="5 0 0 0"
-                        Padding="12 12">
-                    <DockPanel HorizontalAlignment="Stretch">
-                        <TextBlock Text="Navigation" FontWeight="SemiBold"
-                                   Foreground="{StaticResource Gray800ColorBrush}"
-                                   Style="{StaticResource Text-Xl}"
-                                   VerticalAlignment="Center"
-                                   DockPanel.Dock="Left" />
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
+        <!-- ============ PANEL ============ -->
+        <Border Grid.Column="0" Width="260" VerticalAlignment="Stretch"
+                Background="{StaticResource Ink900ColorBrush}"
+                BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="0 0 1 0"
+                CornerRadius="5 0 0 5"
+                Effect="{StaticResource InkPopupShadow}">
+            <DockPanel>
+                <!-- Header: app mark + "Navigation", close button -->
+                <Border DockPanel.Dock="Top" Padding="20 18 14 18"
+                        BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="0 0 0 1">
+                    <DockPanel>
                         <imageViewerButton:ImageViewerButton
                             DockPanel.Dock="Right"
                             VerticalAlignment="Center"
-                            HorizontalAlignment="Right"
-                            ToolTip="Close Navbar"
-                            ButtonSize="11"
-                            Height="25"
-                            Width="25"
-                            Background="{StaticResource Gray50ColorBrush}"
+                            ToolTip="Close navigation"
+                            ButtonSize="10"
+                            Height="30"
+                            Width="30"
+                            Background="Transparent"
                             ButtonIconData="{StaticResource CloseIconRegularGeometry}"
-                            ButtonForeground="{StaticResource Gray600ColorBrush}"
-                            ButtonForegroundHover="{StaticResource Gray600ColorBrush}"
-                            ButtonBackgroundHover="{StaticResource Gray200ColorBrush}"
+                            ButtonForeground="{StaticResource Ink400ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
+                            ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
                             HoverCursor="Hand"
                             Command="{Binding CloseCommand}"
                             StrokeThickness="2" />
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="34" Height="34" CornerRadius="11" Padding="6" BorderThickness="1"
+                                    Background="{StaticResource Ink950ColorBrush}"
+                                    BorderBrush="{StaticResource Amber400Alpha40Brush}">
+                                <Image Source="{StaticResource CatalogMark}" Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border>
+                            <StackPanel Margin="12 0 0 0" VerticalAlignment="Center">
+                                <TextBlock Text="ImageViewer" FontFamily="{StaticResource InkDisplayFont}"
+                                           FontSize="20" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Ink50ColorBrush}" />
+                                <TextBlock Text="Navigation" FontSize="11" Margin="0 2 0 0"
+                                           Foreground="{StaticResource Ink400ColorBrush}" />
+                            </StackPanel>
+                        </StackPanel>
                     </DockPanel>
                 </Border>
 
-                <ItemsControl
-                    ItemsSource="{Binding MenuItems}"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
-                    ItemTemplate="{StaticResource NavMenuItem}"
-                    Padding="4 8">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Vertical" HorizontalAlignment="Stretch" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
-            <Border Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                    Background="{StaticResource Gray500ColorBrush}" Opacity=".1">
-                <Border.InputBindings>
-                    <MouseBinding Gesture="LeftClick" Command="{Binding CloseCommand}" />
-                </Border.InputBindings>
-            </Border>
-        </Grid>
+                <!-- Section label + menu -->
+                <StackPanel Margin="12 18 12 12">
+                    <TextBlock Text="MENU" FontSize="11" FontWeight="SemiBold" Margin="10 0 0 8"
+                               Foreground="{StaticResource Ink500ColorBrush}" />
+                    <ItemsControl ItemsSource="{Binding MenuItems}"
+                                  ItemTemplate="{StaticResource NavMenuItem}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-    </Border>
+        <!-- ============ BACKDROP: dims the page; click to close ============ -->
+        <Border Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                Background="{StaticResource Ink950Alpha70Brush}" Opacity="0.6">
+            <Border.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding CloseCommand}" />
+            </Border.InputBindings>
+        </Border>
+    </Grid>
+
     <UserControl.Style>
         <Style TargetType="{x:Type local:NavigationSidebar}">
             <Setter Property="Visibility" Value="Collapsed" />

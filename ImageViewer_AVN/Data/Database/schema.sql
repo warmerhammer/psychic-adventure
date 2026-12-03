@@ -158,3 +158,202 @@ CREATE INDEX IF NOT EXISTS IX_ImportIntents_CreatedAtUtc
 
 CREATE INDEX IF NOT EXISTS IX_ImportIntents_SourceUrl
     ON ImportIntents (SourceUrl);
+
+-- ========== VNDB catalog (local mirror, filled by VndbSyncService) ==========
+-- Data from vndb.org is under the Open Database License; credit VNDB wherever it is shown.
+-- Images and descriptions are NOT covered by that license (see vndb.org/d17#4).
+CREATE TABLE IF NOT EXISTS VndbVisualNovels
+(
+    VnId              TEXT PRIMARY KEY,           -- vndbid, e.g. "v17"
+    NumericId         INTEGER NOT NULL UNIQUE,    -- 17; used for ordering and the id > cursor
+    Title             TEXT    NOT NULL,
+    AltTitle          TEXT    NULL,
+    Description       TEXT    NULL,
+    Released          TEXT    NULL,               -- "YYYY-MM-DD", "YYYY-MM", "YYYY" or "TBA"
+    DevStatus         INTEGER NOT NULL DEFAULT 0, -- 0 finished, 1 in development, 2 cancelled
+    OriginalLanguage  TEXT    NULL,
+    Languages         TEXT    NOT NULL DEFAULT '[]', -- JSON array
+    Platforms         TEXT    NOT NULL DEFAULT '[]', -- JSON array
+    Developers        TEXT    NOT NULL DEFAULT '[]', -- JSON array of names
+    ImageUrl          TEXT    NULL,
+    ImageThumbnailUrl TEXT    NULL,
+    ImageSexual       REAL    NULL,               -- 0..2 average flag vote
+    ImageViolence     REAL    NULL,               -- 0..2
+    Rating            REAL    NULL,               -- Bayesian 10..100
+    VoteCount         INTEGER NOT NULL DEFAULT 0,
+    LengthMinutes     INTEGER NULL,
+    SyncedAtUtc       TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS IX_VndbVisualNovels_Rating
+    ON VndbVisualNovels (Rating DESC);
+
+CREATE INDEX IF NOT EXISTS IX_VndbVisualNovels_Released
+    ON VndbVisualNovels (Released DESC);
+
+CREATE INDEX IF NOT EXISTS IX_VndbVisualNovels_SyncedAtUtc
+    ON VndbVisualNovels (SyncedAtUtc);
+
+CREATE TABLE IF NOT EXISTS VndbVnTags
+(
+    VnId    TEXT    NOT NULL REFERENCES VndbVisualNovels (VnId) ON DELETE CASCADE,
+    TagId   TEXT    NOT NULL, -- e.g. "g32"
+    Name    TEXT    NOT NULL,
+    Rating  REAL    NOT NULL, -- 0 (exclusive) .. 3
+    Spoiler INTEGER NOT NULL, -- 0 none, 1 minor, 2 major
+    PRIMARY KEY (VnId, TagId)
+);
+
+CREATE INDEX IF NOT EXISTS IX_VndbVnTags_TagId
+    ON VndbVnTags (TagId);
+
+-- Key/value progress for the sync (cursor, last run times).
+CREATE TABLE IF NOT EXISTS VndbSyncState
+(
+    Key   TEXT PRIMARY KEY,
+    Value TEXT NOT NULL
+);
+
+-- Normalized title keys (title + alt title) used to match F95zone threads to VNDB entries.
+CREATE TABLE IF NOT EXISTS VndbTitleKeys
+(
+    Key  TEXT NOT NULL,
+    VnId TEXT NOT NULL REFERENCES VndbVisualNovels (VnId) ON DELETE CASCADE,
+    PRIMARY KEY (Key, VnId)
+);
+
+CREATE INDEX IF NOT EXISTS IX_VndbTitleKeys_VnId
+    ON VndbTitleKeys (VnId);
+
+-- Stores a VN has a release on, from release external links (e.g. "steam", "itch", "dlsite").
+CREATE TABLE IF NOT EXISTS VndbVnStores
+(
+    VnId  TEXT NOT NULL REFERENCES VndbVisualNovels (VnId) ON DELETE CASCADE,
+    Store TEXT NOT NULL,
+    PRIMARY KEY (VnId, Store)
+);
+
+CREATE INDEX IF NOT EXISTS IX_VndbVnStores_Store
+    ON VndbVnStores (Store);
+
+-- ========== F95zone catalog (local mirror, filled by F95SyncService) ==========
+CREATE TABLE IF NOT EXISTS F95Games
+(
+    ThreadId    INTEGER PRIMARY KEY,
+    Title       TEXT    NOT NULL,
+    NormTitle   TEXT    NOT NULL, -- CatalogKeys.Normalize(Title)
+    Creator     TEXT    NOT NULL DEFAULT '',
+    NormCreator TEXT    NOT NULL DEFAULT '',
+    Version     TEXT    NOT NULL DEFAULT '',
+    Cover       TEXT    NULL,
+    Rating      REAL    NOT NULL DEFAULT 0, -- 0..5, 0 = unrated
+    Likes       INTEGER NOT NULL DEFAULT 0,
+    Views       INTEGER NOT NULL DEFAULT 0,
+    UpdatedTs   INTEGER NOT NULL DEFAULT 0, -- unix seconds of the last update
+    VnId        TEXT    NULL,               -- matched VNDB entry (plain column: VNDB rows come and go)
+    SyncedAtUtc TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS IX_F95Games_VnId
+    ON F95Games (VnId);
+
+CREATE INDEX IF NOT EXISTS IX_F95Games_NormTitle
+    ON F95Games (NormTitle);
+
+-- Thread tags plus engine / status prefixes ("engine: ren'py", "status: completed"), lowercase.
+CREATE TABLE IF NOT EXISTS F95GameTags
+(
+    ThreadId INTEGER NOT NULL REFERENCES F95Games (ThreadId) ON DELETE CASCADE,
+    Name     TEXT    NOT NULL,
+    PRIMARY KEY (ThreadId, Name)
+);
+
+CREATE INDEX IF NOT EXISTS IX_F95GameTags_Name
+    ON F95GameTags (Name);
+
+-- ========== Steam catalog (local mirror, filled by SteamSyncService) ==========
+-- Games tagged "Visual Novel" in Steam's store search, plus Steam pages VNDB links to that the anonymous search
+-- hides (adult-only games), read one by one from /api/appdetails.
+CREATE TABLE IF NOT EXISTS SteamGames
+(
+    AppId         INTEGER PRIMARY KEY,
+    Title         TEXT    NOT NULL,
+    NormTitle     TEXT    NOT NULL,            -- CatalogKeys.Normalize(Title)
+    Developer     TEXT    NOT NULL DEFAULT '', -- from app details only; search rows don't have it
+    NormDeveloper TEXT    NOT NULL DEFAULT '',
+    Description   TEXT    NULL,                -- app details only
+    Image         TEXT    NULL,                -- search capsule (231x87) or app details header (460x215)
+    Released      TEXT    NULL,                -- "YYYY-MM-DD", "YYYY-MM" or "YYYY", like VNDB
+    ReviewPercent INTEGER NULL,                -- 0..100 positive; search rows only
+    ReviewCount   INTEGER NOT NULL DEFAULT 0,
+    ReviewSummary TEXT    NULL,                -- "Very Positive", …
+    Price         TEXT    NULL,                -- "$9.99", "Free"
+    FromSearch    INTEGER NOT NULL DEFAULT 1,  -- 1 seen in the tag search, 0 read from app details
+    VnId          TEXT    NULL,                -- matched VNDB entry (plain column: VNDB rows come and go)
+    SyncedAtUtc   TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS IX_SteamGames_VnId
+    ON SteamGames (VnId);
+
+-- Steam user tags in vote order (Rank 0 = most voted). Names keep Steam's casing.
+CREATE TABLE IF NOT EXISTS SteamGameTags
+(
+    AppId INTEGER NOT NULL REFERENCES SteamGames (AppId) ON DELETE CASCADE,
+    Name  TEXT    NOT NULL,
+    Rank  INTEGER NOT NULL,
+    PRIMARY KEY (AppId, Name)
+);
+
+CREATE INDEX IF NOT EXISTS IX_SteamGameTags_Name
+    ON SteamGameTags (Name COLLATE NOCASE);
+
+-- Apps whose details Steam had none of (removed, or not a game), so they aren't asked for every run.
+CREATE TABLE IF NOT EXISTS SteamAppMisses
+(
+    AppId        INTEGER PRIMARY KEY,
+    CheckedAtUtc TEXT NOT NULL
+);
+
+-- Steam app ids from VNDB release links (filled by VndbSyncService). Used to match Steam games to VNDB entries
+-- exactly. One app can list several VNs (bundles).
+CREATE TABLE IF NOT EXISTS VndbSteamLinks
+(
+    VnId  TEXT    NOT NULL REFERENCES VndbVisualNovels (VnId) ON DELETE CASCADE,
+    AppId INTEGER NOT NULL,
+    PRIMARY KEY (VnId, AppId)
+);
+
+CREATE INDEX IF NOT EXISTS IX_VndbSteamLinks_AppId
+    ON VndbSteamLinks (AppId);
+
+-- ========== Saved searches and search history (Searches page) ==========
+
+-- Home-page configurations the user saved, each with a title the user gave it. Saved searches are public: they're
+-- published to other users when saved (once sharing is online). Config is SearchConfig JSON; ConfigKey is
+-- SearchConfig.Key, so a configuration is saved once.
+CREATE TABLE IF NOT EXISTS SavedSearches
+(
+    Id            INTEGER PRIMARY KEY,
+    Name          TEXT    NOT NULL,
+    ConfigKey     TEXT    NOT NULL UNIQUE,
+    Config        TEXT    NOT NULL,
+    CreatedUtc    TEXT    NOT NULL,
+    LastOpenedUtc TEXT,
+    OpenCount     INTEGER NOT NULL DEFAULT 0
+);
+
+-- Every home-page search with a non-default configuration (private; never shared).
+CREATE TABLE IF NOT EXISTS SearchHistory
+(
+    Id          INTEGER PRIMARY KEY,
+    ConfigKey   TEXT NOT NULL,
+    Config      TEXT NOT NULL,
+    SearchedUtc TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS IX_SearchHistory_SearchedUtc
+    ON SearchHistory (SearchedUtc);
+
+CREATE INDEX IF NOT EXISTS IX_SearchHistory_ConfigKey
+    ON SearchHistory (ConfigKey);

@@ -6,16 +6,16 @@ using ImageViewer_AVN.ViewModels.Workspaces.ImportManager;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace ImageViewer_AVN.View.DownloadManager;
+namespace ImageViewer_AVN.View.ImportManager;
 
-public partial class DownloadManager_claude : UserControl
+public partial class ImportManager_claude : UserControl
 {
-    private readonly ILogger<DownloadManager_claude> _logger;
+    private readonly ILogger<ImportManager_claude> _logger;
 
-    public DownloadManager_claude()
+    public ImportManager_claude()
     {
         InitializeComponent();
-        _logger = App.ServiceProvider!.GetRequiredService<ILogger<DownloadManager_claude>>();
+        _logger = App.ServiceProvider!.GetRequiredService<ILogger<ImportManager_claude>>();
         Loaded += (s, e) =>
         {
             var window = Window.GetWindow(this);
@@ -34,7 +34,7 @@ public partial class DownloadManager_claude : UserControl
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "DownloadManager_claude.xaml.cs > OnWindowClosing() Exception :: {exceptionMessage}",
+                "ImportManager_claude.xaml.cs > OnWindowClosing() Exception :: {exceptionMessage}",
                 ex.Message);
         }
     }

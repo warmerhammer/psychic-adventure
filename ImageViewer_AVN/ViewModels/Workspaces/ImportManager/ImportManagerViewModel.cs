@@ -6,10 +6,11 @@ using System.Windows.Data;
 using System.Windows.Input;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
-using ImageViewer_AVN.DataModels.DownloadManager;
+using ImageViewer_AVN.DataModels.ImportManager;
 using ImageViewer_AVN.Repos.LocalDB;
 using ImageViewer_AVN.Services;
 using ImageViewer_AVN.Services.ScrapingEngine;
+using ImageViewer_AVN.Services.Steam;
 using ImageViewer_AVN.Services.VNEngineServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -28,8 +29,9 @@ public class ImportManagerViewModel : WorkspaceViewModel
     private readonly TyranoService _tyranoService;
     private readonly ILogger<ImportManagerViewModel> _logger;
     private readonly EngineDetectorService _engineDetectorService;
+    private readonly SteamInstallWatcher _steamWatcher;
 
-    public ObservableCollection<DownloadManagerTab> Tabs { get; private set; } = [];
+    public ObservableCollection<ImportManagerTab> Tabs { get; private set; } = [];
     private ObservableCollection<ImportIntent> Imports { get; } = [];
     public ICollectionView FilteredDownloads { get; }
 
@@ -47,9 +49,9 @@ public class ImportManagerViewModel : WorkspaceViewModel
         }
     }
 
-    private DownloadManagerTab? _selectedTab;
+    private ImportManagerTab? _selectedTab;
 
-    public DownloadManagerTab? SelectedTab
+    public ImportManagerTab? SelectedTab
     {
         get => _selectedTab;
         set
@@ -74,9 +76,10 @@ public class ImportManagerViewModel : WorkspaceViewModel
         GlobalContext global, RenpyService renpyService, TyranoService tyranoService,
         ExtractZipService extractZipService,
         EngineDetectorService engineDetectorService,
+        SteamInstallWatcher steamWatcher,
         ILogger<ImportManagerViewModel> logger)
     {
-        DisplayName = "Downloads";
+        DisplayName = "Import Manager";
 
         _logger = logger;
         _importRepo = importRepo;
@@ -87,6 +90,7 @@ public class ImportManagerViewModel : WorkspaceViewModel
         _renpyService = renpyService;
         _tyranoService = tyranoService;
         _engineDetectorService = engineDetectorService;
+        _steamWatcher = steamWatcher;
 
         BuildTabs();
         _selectedTab = Tabs[0];
@@ -100,6 +104,21 @@ public class ImportManagerViewModel : WorkspaceViewModel
             Application.Current.Dispatcher.Invoke(() => { FilteredDownloads.Refresh(); });
         };
 
+        // Steam client installs: listed while downloading, imported automatically once Steam finishes.
+        _steamWatcher.InstallStarted += (_, install) =>
+        {
+            if (!Imports.Any(i => i.IntentId == install.Import.IntentId))
+                InsertImportByDate(install.Import);
+            FilteredDownloads.Refresh();
+            UpdateCounts();
+        };
+        _steamWatcher.InstallCompleted += (_, install) =>
+        {
+            FilteredDownloads.Refresh();
+            _ = OnPlayCommand(install.Import);
+        };
+        _steamWatcher.InstallFailed += (_, _) => FilteredDownloads.Refresh();
+
         // Commands
         RemoveCommand = new RelayCommand(param =>
         {
@@ -110,6 +129,14 @@ public class ImportManagerViewModel : WorkspaceViewModel
         RetryCommand = new RelayCommand(param =>
         {
             if (param is not ImportIntent intent) return;
+            // A Steam install that failed before Steam finished has no folder yet: ask Steam again.
+            if (intent.GameFolder is null && SteamInstallWatcher.AppIdFrom(intent) != null)
+            {
+                _steamWatcher.Retry(intent);
+                FilteredDownloads.Refresh();
+                return;
+            }
+
             intent.PagesReceived = 0;
             _ = OnPlayCommand(intent);
         });
@@ -138,6 +165,7 @@ public class ImportManagerViewModel : WorkspaceViewModel
         {
             "Completed" => x => ((ImportIntent)x).Status == ImportStatus.Imported,
             "Queued" => x =>
+                ((ImportIntent)x).Status == ImportStatus.Downloading ||
                 ((ImportIntent)x).Status == ImportStatus.PendingImport ||
                 ((ImportIntent)x).Status == ImportStatus.IsTorrent,
             "Failed" => x => ((ImportIntent)x).Status == ImportStatus.Failed,
@@ -216,24 +244,24 @@ public class ImportManagerViewModel : WorkspaceViewModel
     {
         Tabs =
         [
-            new DownloadManagerTab
+            new ImportManagerTab
             {
                 Title = "All"
             },
 
-            new DownloadManagerTab
+            new ImportManagerTab
             {
                 Title = "Queued",
                 FilterByString = "Status =  " + (int)ImportStatus.PendingImport
             },
 
-            new DownloadManagerTab
+            new ImportManagerTab
             {
                 Title = "Completed",
                 FilterByString = "Status = " + (int)ImportStatus.Imported
             },
 
-            new DownloadManagerTab
+            new ImportManagerTab
             {
                 Title = "Failed",
                 FilterByString = "Status =  " + (int)ImportStatus.Failed + " OR Status = " +
@@ -313,6 +341,8 @@ public class ImportManagerViewModel : WorkspaceViewModel
     private async Task OnRemove(object? item)
     {
         if (item is not ImportIntent ii) return;
+        if (ii.Status == ImportStatus.Downloading)
+            _steamWatcher.StopTracking(ii.IntentId, markFailed: false); // Steam keeps installing
         Imports.Remove(ii);
         if (_importRepo.ByIntentId.TryGetValue(ii.IntentId, out var importIntent))
             await _importRepo.DeleteImportIntent(importIntent);
@@ -341,10 +371,14 @@ public class ImportManagerViewModel : WorkspaceViewModel
             {
                 foreach (var intent in newIntents)
                 {
+                    // Rows added this session (from device / Steam) are already listed.
+                    if (Imports.Any(i => i.IntentId == intent.IntentId)) continue;
                     if (intent.Status == ImportStatus.Imported)
                         intent.ExtractProgressValue = 100.0;
                     InsertImportByDate(intent);
+                    _steamWatcher.Resume(intent); // Steam install still running from the last session
                 }
+                UpdateCounts();
             });
         }
         catch (Exception e)

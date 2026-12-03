@@ -31,16 +31,6 @@
             <XamlRuntime>Wpf</XamlRuntime>
             <SubType>Designer</SubType>
         </Page>
-        <Page Update="View\Browser\SavedPageCard.xaml">
-            <Generator>MSBuild:Compile</Generator>
-            <XamlRuntime>Wpf</XamlRuntime>
-            <SubType>Designer</SubType>
-        </Page>
-        <Page Update="View\Browser\SavePageCard.xaml">
-            <Generator>MSBuild:Compile</Generator>
-            <XamlRuntime>Wpf</XamlRuntime>
-            <SubType>Designer</SubType>
-        </Page>
         <Page Update="View\Components\CloseButton\ImageViewerCloseButton.xaml">
             <Generator>MSBuild:Compile</Generator>
             <XamlRuntime>Wpf</XamlRuntime>
@@ -124,10 +114,6 @@
         <Resource Include="View\Resources\Icons\mangadex_logo.png"/>
         <None Remove="View\Resources\Icons\nhentai.png"/>
         <Resource Include="View\Resources\Icons\nhentai.png"/>
-        <None Remove="View\Resources\Icons\steamThumbnail.jpg" />
-        <Resource Include="View\Resources\Icons\steamThumbnail.jpg" />
-        <None Remove="View\Resources\Icons\F95Logo.png" />
-        <Resource Include="View\Resources\Icons\F95Logo.png" />
         <!-- Inkwell theme fonts (SIL Open Font License): Fraunces = display, Inter = body -->
         <None Remove="View\Resources\Fonts\*.ttf" />
         <Resource Include="View\Resources\Fonts\*.ttf" />

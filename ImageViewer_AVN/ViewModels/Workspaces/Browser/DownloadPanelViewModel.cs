@@ -19,6 +19,9 @@ public class DownloadPanelViewModel : WorkspaceViewModel
 
     public event EventHandler? OnDownloadCompleted;
 
+    /// <summary>The user cancelled an external (Steam) download in the panel; the sender is its DownloadIntent.</summary>
+    public event EventHandler? ExternalDownloadCancelled;
+
     private ObservableCollection<DownloadIntent> _downloadIntents;
     private ObservableCollection<DownloadIntent> _completedDownloadIntents;
 
@@ -88,6 +91,30 @@ public class DownloadPanelViewModel : WorkspaceViewModel
     {
         if (di == null) return;
         DownloadIntents.Remove(di);
+        if (di.IsExternal)
+            ExternalDownloadCancelled?.Invoke(di, EventArgs.Empty);
+    }
+
+    // ---- External downloads (Steam client): progress is pushed in by SteamInstallWatcher, not WebView2 ----
+
+    public void AddExternalDownload(DownloadIntent downloadIntent)
+    {
+        if (DownloadIntents.Contains(downloadIntent)) return;
+        _byIntentId[downloadIntent.IntentId] = downloadIntent;
+        DownloadIntents.Add(downloadIntent);
+    }
+
+    public void CompleteExternalDownload(DownloadIntent downloadIntent)
+    {
+        if (!DownloadIntents.Contains(downloadIntent)) return;
+        OnDownloadComplete(downloadIntent);
+    }
+
+    public void FailExternalDownload(DownloadIntent downloadIntent)
+    {
+        // Already removed when the user cancelled it here; otherwise show it under Completed as failed.
+        if (!DownloadIntents.Contains(downloadIntent)) return;
+        OnDownloadInterrupted(downloadIntent);
     }
 
     private void RemoveCompletedItem(DownloadIntent? downloadIntent)

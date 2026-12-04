@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using ImageViewer_AVN.Interfaces;
 using ImageViewer_AVN.ViewModels.Workspaces.Browser;
 using ImageViewer_AVN.Data.Enums;
@@ -14,6 +15,68 @@ namespace ImageViewer_AVN.View.Browser;
 public partial class WebView : IWebBrowser
 {
     private bool _wired;
+    private int _coverVersion;
+
+    /// <summary>
+    /// Set (inherited) on the window's content while WPF content is open over it, such as the navigation menu.
+    /// WebView2 is a native child window that always draws above WPF content ("airspace"), so while this is true the
+    /// page is replaced by a snapshot of itself and the live browser is hidden.
+    /// </summary>
+    public static readonly DependencyProperty IsCoveredByOverlayProperty = DependencyProperty.RegisterAttached(
+        "IsCoveredByOverlay", typeof(bool), typeof(WebView),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits, OnIsCoveredByOverlayChanged));
+
+    public static bool GetIsCoveredByOverlay(DependencyObject element) =>
+        (bool)element.GetValue(IsCoveredByOverlayProperty);
+
+    public static void SetIsCoveredByOverlay(DependencyObject element, bool value) =>
+        element.SetValue(IsCoveredByOverlayProperty, value);
+
+    private static void OnIsCoveredByOverlayChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is WebView view) view.SetCovered((bool)e.NewValue);
+    }
+
+    /// <summary>Swaps the live page for a snapshot (covered) or back.</summary>
+    private async void SetCovered(bool covered)
+    {
+        var version = ++_coverVersion;
+        if (!covered)
+        {
+            WebView2.Visibility = Visibility.Visible;
+            CoverSnapshot.Visibility = Visibility.Collapsed;
+            CoverSnapshot.Source = null;
+            return;
+        }
+
+        BitmapImage? snapshot = null;
+        try
+        {
+            if (WebView2.CoreWebView2 != null && WebView2.ActualWidth > 0 && WebView2.ActualHeight > 0)
+            {
+                using var stream = new MemoryStream();
+                await WebView2.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+                stream.Position = 0;
+                snapshot = new BitmapImage();
+                snapshot.BeginInit();
+                snapshot.CacheOption = BitmapCacheOption.OnLoad;
+                snapshot.StreamSource = stream;
+                snapshot.EndInit();
+                snapshot.Freeze();
+            }
+        }
+        catch (Exception ex)
+        {
+            // No snapshot: the area just goes blank while covered.
+            System.Diagnostics.Debug.WriteLine("WebView snapshot failed: " + ex.Message);
+        }
+
+        if (version != _coverVersion) return; // uncovered (or covered again) while capturing
+
+        CoverSnapshot.Source = snapshot;
+        CoverSnapshot.Visibility = Visibility.Visible;
+        WebView2.Visibility = Visibility.Hidden; // hides the native window; layout and page state are kept
+    }
 
     public WebView()
     {
@@ -53,6 +116,9 @@ public partial class WebView : IWebBrowser
             {
                 vm.AttachBrowser(this);
             }
+
+            // Shown while something was already open over the window (inherited values don't raise a change).
+            if (GetIsCoveredByOverlay(this)) SetCovered(true);
 
             // Initial focus attempt
             FocusWebContent();

@@ -6,6 +6,7 @@
         xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
         xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
         xmlns:local="clr-namespace:ImageViewer_AVN.View"
+        xmlns:browserVw="clr-namespace:ImageViewer_AVN.View.Browser"
         xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces"
         mc:Ignorable="d"
         SizeToContent="Manual"
@@ -28,8 +29,7 @@
                 <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
                 <ResourceDictionary Source="Components/ImageViewerIconButton/IconButton.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <local:NavigationSidebar HorizontalAlignment="Stretch"
-                                     DataContext="{Binding NavigationSidebarViewModel}"
+            <local:NavigationSidebar DataContext="{Binding NavigationSidebarViewModel}"
                                      WindowChrome.IsHitTestVisibleInChrome="True" x:Key="NavSidebar" />
         </ResourceDictionary>
     </Window.Resources>
@@ -70,11 +70,6 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
             <Grid.Clip>
                 <RectangleGeometry RadiusX="6" RadiusY="6">
                     <RectangleGeometry.Rect>
@@ -85,6 +80,24 @@
                     </RectangleGeometry.Rect>
                 </RectangleGeometry>
             </Grid.Clip>
+
+            <!-- ============ MAIN AREA: toolbar + page ============ -->
+            <!-- Moves right by the menu's width while the menu is pinned, so nothing is under it. -->
+            <Grid x:Name="MainArea">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Margin" Value="0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding NavigationSidebarViewModel.IsPinned}" Value="True">
+                                <Setter Property="Margin" Value="260 0 0 0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
 
             <!-- ============ MAIN TOOLBAR ============ -->
             <Border Grid.Row="0"
@@ -115,11 +128,13 @@
                             Command="{Binding Source={StaticResource NavSidebar}, Path=DataContext.OpenCommand}"
                             ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
                             ButtonForeground="{StaticResource Ink400ColorBrush}"
-                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}" />
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
+                            Visibility="{Binding NavigationSidebarViewModel.IsPinned, Converter={StaticResource InverseBoolToVis}}" />
 
                         <Border BorderThickness="0 0 1 0" Height="22"
                                 Margin="0 0 4 0"
-                                BorderBrush="{StaticResource Ink800ColorBrush}" />
+                                BorderBrush="{StaticResource Ink800ColorBrush}"
+                                Visibility="{Binding NavigationSidebarViewModel.IsPinned, Converter={StaticResource InverseBoolToVis}}" />
 
 
                         <TextBlock Text="{Binding SelectedWorkspace.DisplayName, FallbackValue='Your Library'}"
@@ -194,12 +209,15 @@
             </Border>
 
             <!-- ========= CONTENT ======== -->
-            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}" />
-
+            <!-- IsCoveredByOverlay: web pages show a snapshot while the menu is open over them (WebView2 draws above
+                 WPF content, so the menu would otherwise slide out behind the page). -->
+            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}"
+                              browserVw:WebView.IsCoveredByOverlay="{Binding NavigationSidebarViewModel.IsOverlayOpen}" />
+            </Grid>
 
             <!-- =========== NAV BAR =========== -->
-            <ContentPresenter Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
-                              Content="{StaticResource NavSidebar}" />
+            <!-- Last child, so it draws over the main area when it slides out unpinned. -->
+            <ContentPresenter Content="{StaticResource NavSidebar}" />
         </Grid>
     </Border>
 </Window>

@@ -28,6 +28,7 @@
             <!-- Converters -->
             <converters:EmptyToVisibilityConverter x:Key="EmptyToVisibilityConverter" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
             <converters:GreaterThanZeroVisibilityConverter x:Key="GreaterThanZeroVisibilityConverter" />
             <converters:GreaterThanZeroConverter x:Key="IsGreaterThanZero" />
             <converters:ProgressThicknessConverter x:Key="ProgressThicknessConverter" />

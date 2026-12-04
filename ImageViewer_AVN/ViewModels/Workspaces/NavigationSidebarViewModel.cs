@@ -13,19 +13,48 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
     private NavMenuItem? _selectedMenuItem;
     public new ICommand CloseCommand { get; }
     public ICommand OpenCommand { get; }
+
+    /// <summary>The thumbtack: pins the menu open beside the page, or unpins (and closes) it.</summary>
+    public ICommand TogglePinCommand { get; }
     public event EventHandler<string>? NavigateEvent;
 
     private bool _isOpen;
+    private bool _isPinned;
 
     public bool IsOpen
     {
         get => _isOpen;
         set
         {
+            if (_isOpen == value) return;
             _isOpen = value;
             OnPropertyChanged(nameof(IsOpen));
+            OnPropertyChanged(nameof(IsOverlayOpen));
         }
     }
+
+    /// <summary>
+    /// Pinned: the menu stays open in its own column and the window lays the page out beside it, so nothing is
+    /// under it. Unpinned: it slides out over the page when opened and closes after navigating.
+    /// </summary>
+    public bool IsPinned
+    {
+        get => _isPinned;
+        set
+        {
+            if (_isPinned == value) return;
+            _isPinned = value;
+            OnPropertyChanged(nameof(IsPinned));
+            OnPropertyChanged(nameof(IsOverlayOpen));
+            IsOpen = value; // pinning keeps it open; unpinning closes it
+        }
+    }
+
+    /// <summary>
+    /// The menu is open over the page (not pinned beside it). Web pages swap to a snapshot meanwhile: WebView2 is a
+    /// native window that would otherwise draw on top of the menu.
+    /// </summary>
+    public bool IsOverlayOpen => IsOpen && !IsPinned;
 
 
     public ObservableCollection<NavMenuItem> MenuItems { get; } = [];
@@ -42,6 +71,7 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         DisplayName = "Navigation Sidebar";
         CloseCommand = new RelayCommand(_ => OnClose());
         OpenCommand = new RelayCommand(_ => OnOpen());
+        TogglePinCommand = new RelayCommand(_ => IsPinned = !IsPinned);
 
         ConstructMenu();
     }
@@ -94,15 +124,11 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         OnClose();
     }
 
-    private void OnOpen()
-    {
-        IsOpen = true;
-        OnPropertyChanged(nameof(IsOpen));
-    }
+    private void OnOpen() => IsOpen = true;
 
+    // A pinned menu stays open (navigating and the backdrop don't close it).
     private void OnClose()
     {
-        IsOpen = false;
-        OnPropertyChanged(nameof(IsOpen));
+        if (!IsPinned) IsOpen = false;
     }
 }

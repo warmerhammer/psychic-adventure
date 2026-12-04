@@ -82,9 +82,10 @@ public partial class App : Application
 
             // Steam: the visual novels installed through Steam (after the library, so linked apps are known), and the
             // ownership index every card's badge reads. A finished catalog sync can change which apps are visual novels.
-            ServiceProvider!.GetRequiredService<IVnOwnershipService>();
-            var steam = ServiceProvider.GetRequiredService<SteamLibraryService>();
-            ServiceProvider.GetRequiredService<IMessenger>()
+            var services = ServiceProvider!;
+            services.GetRequiredService<IVnOwnershipService>();
+            var steam = services.GetRequiredService<SteamLibraryService>();
+            services.GetRequiredService<IMessenger>()
                 .Register<SteamLibraryService, DataModels.Browser.Catalog.CatalogUpdatedMessage>(steam, (s, message) =>
                 {
                     if (message.Completed) _ = s.ReloadCatalogAsync();
@@ -182,6 +183,7 @@ public partial class App : Application
         services.AddTransient<ImportPanelViewModel>();
         services.AddTransient<BrowserShellViewModel>();
         services.AddTransient<MainWindowViewModel>();
+        services.AddTransient<SteamSettingsViewModel>();
         services.AddTransient<ImportManagerViewModel>();
         services.AddTransient<NavigationSidebarViewModel>();
         services.AddTransient<LibraryShellViewModel>();

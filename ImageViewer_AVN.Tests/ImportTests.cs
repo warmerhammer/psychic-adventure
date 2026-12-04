@@ -362,6 +362,23 @@ public class ImportFilesTests
     [InlineData("a.torrent", null)]
     public void Lists_only_archives_and_installers(string name, ImportFileKind? kind) =>
         Assert.Equal(kind, ImportFiles.KindOf(Path.Combine(Path.GetTempPath(), name)));
+
+    [Theory]
+    [InlineData("Game-1.0-pc.zip", true)]
+    [InlineData("Game.7z", true)]
+    [InlineData("GAME.RAR", true)]
+    [InlineData("Game.7z.001", true)]
+    [InlineData("Game.part2.rar", true)]
+    [InlineData("Game.z01", true)]
+    [InlineData("Game.r00", true)]
+    [InlineData("setup.exe", false)]
+    [InlineData("tool.msi", false)]
+    [InlineData("Game.torrent", false)]
+    [InlineData("comic.cbz", false)]
+    [InlineData("manual.pdf", false)]
+    [InlineData("", false)]
+    public void Browser_downloads_only_visual_novel_archives(string name, bool allowed) =>
+        Assert.Equal(allowed, ImportFiles.IsAllowedDownload(name));
 }
 
 public class FileStabilityTests : IDisposable

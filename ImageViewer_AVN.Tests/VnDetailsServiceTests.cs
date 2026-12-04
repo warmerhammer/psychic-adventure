@@ -138,7 +138,7 @@ public class VnLinksTests
     private VnLinks Links(bool fail = false) => new((vn, site, _) =>
     {
         _lookups.Add(site);
-        if (fail) throw new HttpRequestException("offline");
+        if (fail) throw new System.Net.Http.HttpRequestException("offline");
         return Task.FromResult(_vndbLinks.GetValueOrDefault((vn, site)));
     });
 

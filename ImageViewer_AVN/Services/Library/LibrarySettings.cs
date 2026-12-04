@@ -1,31 +1,8 @@
 using System.Text.Json;
-using System.Windows;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.Services.ScrapingEngine;
 
 namespace ImageViewer_AVN.Services.Library;
-
-/// <summary>Typed access to the library settings (see <see cref="SettingsKeys"/>).</summary>
-public interface ILibrarySettings
-{
-    /// <summary>Completes once stored settings are loaded.</summary>
-    Task Ready { get; }
-
-    IReadOnlyList<string> WatchFolders { get; set; }
-    string VnSyncDirectory { get; set; }
-
-    /// <summary>Null means Read Later.</summary>
-    Guid? DefaultDestinationCollectionId { get; set; }
-
-    ImportMode ImportMode { get; set; }
-    bool KeepArchiveAfterExtract { get; set; }
-
-    /// <summary>When each watch folder was added (keys compare case-insensitively).</summary>
-    IReadOnlyDictionary<string, DateTimeOffset> WatchFoldersAddedAt { get; set; }
-
-    /// <summary>Largest total one archive may extract to.</summary>
-    long MaxExtractBytes { get; set; }
-}
 
 /// <summary><see cref="ILibrarySettings"/> over the app's settings (<see cref="GlobalContext"/>).</summary>
 public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings
@@ -100,26 +77,5 @@ public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings
             ? gb
             : SettingsKeys.DefaultMaxExtractSizeGb) * 1024L * 1024 * 1024;
         set => global.SetSetting(SettingsKeys.MaxExtractSizeGb, Math.Max(1, value / (1024L * 1024 * 1024)).ToString());
-    }
-}
-
-/// <summary>Runs work on the UI thread (so observable collections bound to the UI change there).</summary>
-public interface IUiDispatcher
-{
-    Task InvokeAsync(Action action);
-}
-
-public sealed class WpfUiDispatcher : IUiDispatcher
-{
-    public Task InvokeAsync(Action action)
-    {
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null || dispatcher.CheckAccess())
-        {
-            action();
-            return Task.CompletedTask;
-        }
-
-        return dispatcher.InvokeAsync(action).Task;
     }
 }

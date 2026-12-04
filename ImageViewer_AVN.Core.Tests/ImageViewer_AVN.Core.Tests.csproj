@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests for the app's logic that has no WPF dependency, on plain net9.0, so they also run on Linux
+    (cloud sessions, CI). The app is a WPF project, which a net9.0 project can't reference, so this
+    project compiles the app's WPF-free source files itself and links the matching test files from
+    ImageViewer_AVN.Tests. Those tests still run in ImageViewer_AVN.Tests on Windows as well.
+
+    If this project stops building because a listed app file now uses WPF, move the WPF part into its
+    own file and add that file to the Compile Remove list below (see WpfUiDispatcher.cs).
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- Run on a newer runtime when .NET 9 isn't installed (the cloud image has .NET 10 only). -->
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AppDir>..\ImageViewer_AVN\</AppDir>
+    <TestsDir>..\ImageViewer_AVN.Tests\</TestsDir>
+  </PropertyGroup>
+
+  <!-- App sources (WPF-free). -->
+  <ItemGroup>
+    <Compile Include="$(AppDir)Data\**\*.cs;
+                      $(AppDir)Interfaces\Library\**\*.cs;
+                      $(AppDir)DataModels\Library\**\*.cs;
+                      $(AppDir)Services\Library\**\*.cs;
+                      $(AppDir)Services\Import\**\*.cs"
+             Exclude="$(AppDir)**\obj\**;$(AppDir)**\bin\**"
+             LinkBase="App" />
+    <Compile Remove="$(AppDir)Services\Library\LibrarySettings.cs;
+                     $(AppDir)Services\Library\VnLauncher.cs;
+                     $(AppDir)Services\Library\WpfUiDispatcher.cs;
+                     $(AppDir)DataModels\Library\CoverThumb.cs;
+                     $(AppDir)DataModels\Library\BridgeResult.cs" />
+  </ItemGroup>
+
+  <!-- Tests shared with ImageViewer_AVN.Tests. -->
+  <ItemGroup>
+    <Compile Include="$(TestsDir)LinkPolicyTests.cs;
+                      $(TestsDir)LibraryFileFormatTests.cs;
+                      $(TestsDir)LibraryServiceTests.cs"
+             LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0-rc.1.25451.107" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.2" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
+
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+</Project>

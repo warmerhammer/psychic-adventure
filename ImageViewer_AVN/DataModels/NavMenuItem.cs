@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Windows.Input;
 using FluentIcons.Common;
 using ImageViewer_AVN.Commands;
@@ -20,7 +19,6 @@ public class NavMenuItem : ObservableObject
     {
         if (!IsLibrary) return;
         IsExpanded = !IsExpanded;
-        OnPropertyChanged(nameof(IsExpanded));
     });
 
     public Symbol Icon { get; set; }
@@ -38,45 +36,33 @@ public class NavMenuItem : ObservableObject
         }
     }
 
-    public bool IsExpanded { get; set; }
+    private bool _isExpanded;
+    private object? _expandedContent;
 
-    /// <summary>Library only: the library's folders (collections), shown under the item while it's expanded.</summary>
-    public ObservableCollection<NavFolderItem> Folders { get; } = [];
-}
-
-/// <summary>One library folder (collection) under the Library item of the navigation sidebar.</summary>
-public class NavFolderItem : ObservableObject
-{
-    private string _name = string.Empty;
-    private int _count;
-
-    public Guid Id { get; init; }
-
-    public string Name
+    /// <summary>Library only: its collections list is shown under it (it slides down and back up).</summary>
+    public bool IsExpanded
     {
-        get => _name;
+        get => _isExpanded;
         set
         {
-            if (_name == value) return;
-            _name = value;
-            OnPropertyChanged(nameof(Name));
+            if (_isExpanded == value) return;
+            _isExpanded = value;
+            OnPropertyChanged(nameof(IsExpanded));
         }
     }
 
-    /// <summary>How many visual novels are in the folder.</summary>
-    public int Count
+    /// <summary>
+    /// Library only: what is shown under the item while it's expanded, the window's LibraryShellViewModel (shown by
+    /// LibraryNav). Null for the other items.
+    /// </summary>
+    public object? ExpandedContent
     {
-        get => _count;
+        get => _expandedContent;
         set
         {
-            if (_count == value) return;
-            _count = value;
-            OnPropertyChanged(nameof(Count));
+            if (ReferenceEquals(_expandedContent, value)) return;
+            _expandedContent = value;
+            OnPropertyChanged(nameof(ExpandedContent));
         }
     }
-
-    /// <summary>Read Later (bookmark icon instead of a folder).</summary>
-    public bool IsSystem { get; init; }
-
-    public ICommand? NavigateCommand { get; set; }
 }

@@ -43,12 +43,13 @@ public class MainWindowViewModel : WorkspaceViewModel
         if (NavigationSidebarViewModel != null)
         {
             NavigationSidebarViewModel.NavigateEvent += OnNavigate;
-            NavigationSidebarViewModel.LibraryFolderRequested += (_, id) => _libraryViewModel?.ShowCollection(id);
+            NavigationSidebarViewModel.LibraryShell = _libraryViewModel; // its collections list sits in the menu
         }
         if (_libraryViewModel != null)
         {
             Workspaces.Add(_libraryViewModel);
             _libraryViewModel.OpenRequested += Open;
+            _libraryViewModel.NavRevealRequested += (_, _) => NavigationSidebarViewModel?.RevealLibrary();
         }
 
         if (_importManagerViewModel != null)

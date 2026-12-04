@@ -214,9 +214,16 @@ Tests: `ImageViewer_AVN.Tests` (xUnit). `PlaytimeTests` cover the AVN rows. `Rea
 `View/Library/LibraryShell.xaml` + `ViewModels/Workspaces/Library/LibraryShellViewModel.cs`. This page replaces the
 old cover gallery and page view; the old Saved Scenes UI went with them and can be recovered from git history.
 
-- **Left nav**: a flat, multi-select `ListBox` of collection rows plus entry rows for the expanded collections.
-  Read Later comes first, then the rest by name. Each row has a count badge, and Steam links get a Steam glyph. Row view models are
-  kept by id across rescans, so selection and expanded state survive changes made in Explorer.
+- **Collections list** (`View/Library/LibraryNav.xaml`): lives in the navigation sidebar, under the Library item, and
+  slides down when that item is expanded (`View/Components/SlideDownPanel.cs`) and back up when collapsed. The page has no
+  left nav of its own; it shows the row selected in the list. The list is bound to the window's `LibraryShellViewModel`
+  (`NavigationSidebarViewModel.LibraryShell`). Clicking a row (no Ctrl/Shift, no drag) or pressing Enter shows the Library
+  page and closes an unpinned menu; a click on a collection waits out the double-click time first, since double-click
+  renames. A rename started from the page opens the menu with the list showing (`NavRevealRequested`).
+  It is a flat, multi-select `ListBox` of collection rows plus entry rows for the expanded collections, with no scroll
+  viewer of its own (the sidebar scrolls). Read Later comes first, then the rest by name. Each row has a count badge, and
+  Steam links get a Steam glyph. Row view models are kept by id across rescans, so selection and expanded state survive
+  changes made in Explorer.
 - **Collections**: "+ New collection" and rename (F2, double-click, context menu) are inline, with validation errors
   shown under the box. Delete is offered only for an empty collection other than Read Later; otherwise the item is
   disabled and its tooltip says why.

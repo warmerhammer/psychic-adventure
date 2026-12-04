@@ -1,15 +1,18 @@
 ﻿namespace ImageViewer_AVN.DataModels.Browser.Store;
 
-/// <summary>Display model for one visual novel card in VnStoreBrowser.xaml (the home page catalog).</summary>
+/// <summary>
+/// Display model for one visual novel card (<c>VnCard</c>): the home page catalog, similar visual novels on the details
+/// page, and later the wishlist and search pickers.
+/// </summary>
 public class VnStoreItem : ObservableObject
 {
-    private bool _isReadLater;
+    private bool _isOnWishlist;
 
-    /// <summary>Whether the title is on the user's Read Later list (toggled from the card).</summary>
-    public bool IsReadLater
+    /// <summary>Whether the title is on the user's wishlist (toggled from the card or the details page).</summary>
+    public bool IsOnWishlist
     {
-        get => _isReadLater;
-        set => SetProperty(ref _isReadLater, value);
+        get => _isOnWishlist;
+        set => SetProperty(ref _isOnWishlist, value);
     }
 
     public string Title { get; init; } = "";
@@ -90,11 +93,30 @@ public class VnStoreItem : ObservableObject
     /// <summary>VNDB id ("v17") when the title is on VNDB; used to look up its store links.</summary>
     public string? VndbId { get; init; }
 
-    /// <summary>Page opened (in the app's browser) when the card is clicked.</summary>
+    /// <summary>Its F95zone thread, when it has one.</summary>
+    public long? F95ThreadId { get; init; }
+
+    /// <summary>Its Steam app, when the catalog has one.</summary>
+    public long? SteamAppId { get; init; }
+
+    /// <summary>VNDB store site ids it has a release on ("steam", "itch", "patreon", …); their URLs are looked up when needed.</summary>
+    public IReadOnlyList<string> StoreSiteIds { get; init; } = [];
+
+    /// <summary>The title's own page: its F95zone thread, else VNDB, else Steam. Used for de-duplicating results.</summary>
     public string StoreUrl { get; init; } = "";
 
-    public string ActionText { get; init; } = "Install";
-    public string ActionTooltip { get; init; } = "";
+    /// <summary>Every id the title is known by (for ownership and the wishlist).</summary>
+    public Library.VnSourceIds SourceIds => new() { Vndb = VndbId, F95 = F95ThreadId, Steam = SteamAppId };
+
+    /// <summary>The key its wishlist entry, rating and notes are stored under (VNDB id first); null when it has no id.</summary>
+    public Library.VnKey? Key => Library.VnKey.FromSources(SourceIds);
+
+    /// <summary>The catalog card it is (a VNDB entry, else its F95zone thread, else its Steam game).</summary>
+    public Services.Library.CatalogCardKey CardKey => new(VndbId, VndbId == null ? F95ThreadId : null,
+        VndbId == null && F95ThreadId == null ? SteamAppId : null);
+
+    /// <summary>What "Get" and the details page's Sources use.</summary>
+    public Services.Library.VnLinkSource LinkSource => new(VndbId, F95ThreadId, SteamAppId, StoreSiteIds);
 }
 
 /// <summary>One selectable entry in the tag dropdown or site chips. <see cref="Id"/> is what the query filters on.</summary>

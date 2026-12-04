@@ -170,6 +170,12 @@ public partial class App : Application
             sp.GetService<ILogger<SteamLibraryService>>()));
         services.AddSingleton<IVnOwnershipService, VnOwnershipService>();
 
+        // Visual novel details page (docs/ARCHITECTURE.md, "Store cards and the details page")
+        services.AddSingleton<IWishlistService, SqliteWishlistService>();
+        services.AddSingleton<IReviewService, LocalReviewService>();
+        services.AddSingleton<IRecommendationService>(_ => new CatalogRecommendationService(ConnectionStringFactory.Build()));
+        services.AddSingleton(sp => new VnLinks(sp.GetRequiredService<StoreLinkResolver>().ResolveAsync));
+
         // Import Manager
         services.AddSingleton(new FileStability());
         services.AddSingleton<ImportWatcher>();

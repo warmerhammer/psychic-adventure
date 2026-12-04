@@ -10,7 +10,14 @@ namespace ImageViewer_AVN.Services.Library;
 /// <param name="Collections">Collections holding it: local visual novels, and links to an installed Steam app.</param>
 /// <param name="IsInstalledOnSteam">The Steam app is installed.</param>
 /// <param name="HasLocalCopy">A local visual novel (a folder in the sync directory) matches.</param>
-public sealed record VnOwnership(IReadOnlyList<string> Collections, bool IsInstalledOnSteam, bool HasLocalCopy)
+/// <param name="LocalEntryId">The library entry of a matching local visual novel (what "Play" starts first).</param>
+/// <param name="InstalledSteamAppId">The installed Steam app that matches, if any.</param>
+public sealed record VnOwnership(
+    IReadOnlyList<string> Collections,
+    bool IsInstalledOnSteam,
+    bool HasLocalCopy,
+    Guid? LocalEntryId = null,
+    long? InstalledSteamAppId = null)
 {
     public static VnOwnership None { get; } = new([], false, false);
 
@@ -100,7 +107,7 @@ public sealed class VnOwnershipService : IVnOwnershipService
             {
                 if (entry.Kind == LibraryEntryKind.LocalVn)
                     Add([.. KeysOf(entry.Sidecar?.SourceIds), VnKey.Local(entry.Id).Value],
-                        new Holding(HoldingKind.Local, collection.Name, null));
+                        new Holding(HoldingKind.Local, collection.Name, null, entry.Id));
                 else if (entry.SteamAppId is { } appId)
                     Add([VnKey.Steam(appId).Value], new Holding(HoldingKind.SteamLink, collection.Name, appId));
             }
@@ -129,7 +136,9 @@ public sealed class VnOwnershipService : IVnOwnershipService
             .Select(h => h.Collection!)
             .Distinct(StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-        return new VnOwnership(collections, steamInstalled, hasLocal);
+        return new VnOwnership(collections, steamInstalled, hasLocal,
+            found.FirstOrDefault(h => h.Kind == HoldingKind.Local)?.EntryId,
+            found.FirstOrDefault(h => h.Kind == HoldingKind.SteamInstall)?.AppId);
     }
 
     /// <summary>Every key a set of source ids stands for (VNDB id, steam:, itch:, f95:).</summary>
@@ -162,7 +171,7 @@ public sealed class VnOwnershipService : IVnOwnershipService
         SteamInstall
     }
 
-    private sealed record Holding(HoldingKind Kind, string? Collection, long? AppId);
+    private sealed record Holding(HoldingKind Kind, string? Collection, long? AppId, Guid? EntryId = null);
 
     private sealed record Index(IReadOnlyDictionary<string, List<Holding>> Holdings, IReadOnlySet<long> Installed)
     {

@@ -4,6 +4,7 @@ using ImageViewer_AVN.Data.Database;
 using ImageViewer_AVN.DataModels.Browser.Catalog;
 using ImageViewer_AVN.DataModels.Browser.F95;
 using ImageViewer_AVN.DataModels.Browser.Store;
+using ImageViewer_AVN.Services.Library;
 using Microsoft.Data.Sqlite;
 using Newtonsoft.Json;
 
@@ -39,7 +40,8 @@ public record CatalogQuery(
     int? WithinDays = null,
     bool? Nsfw = null,
     int? MinScore = null,
-    int? MinEngagement = null);
+    int? MinEngagement = null,
+    IReadOnlyCollection<CatalogCardKey>? Cards = null);
 
 /// <summary>
 /// The combined catalog behind the home page: every VNDB entry plus every F95zone game and every Steam visual novel.
@@ -528,6 +530,20 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
     {
         var where = new List<string>();
 
+        if (q.Cards != null)
+        {
+            // Only these cards (similar visual novels, the wishlist): a VNDB entry, or a thread / game without one.
+            var vn = q.Cards.Where(c => c.VndbId != null).Select(c => (object)c.VndbId!).ToList();
+            var threads = q.Cards.Where(c => c.VndbId == null && c.F95ThreadId != null).Select(c => (object)c.F95ThreadId!).ToList();
+            var apps = q.Cards.Where(c => c.VndbId == null && c.F95ThreadId == null && c.SteamAppId != null)
+                .Select(c => (object)c.SteamAppId!).ToList();
+            where.Add($"""
+                       (e.VnId IN ({AddInList(cmd, "CardVn", vn)})
+                        OR (e.VnId IS NULL AND e.ThreadId IN ({AddInList(cmd, "CardF95", threads)}))
+                        OR (e.VnId IS NULL AND e.ThreadId IS NULL AND e.AppId IN ({AddInList(cmd, "CardApp", apps)})))
+                       """);
+        }
+
         if (!string.IsNullOrWhiteSpace(q.Text))
         {
             where.Add("""
@@ -654,6 +670,60 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
 
         return byId.Select(kv => new VnTagOption(kv.Key, kv.Value))
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// The cards for <paramref name="cards"/> (similar visual novels, the wishlist), in the order given. Cards the
+    /// catalog no longer has are left out.
+    /// </summary>
+    public async Task<IReadOnlyList<VnStoreItem>> GetCardsAsync(IReadOnlyList<CatalogCardKey> cards,
+        CancellationToken ct = default)
+    {
+        if (cards.Count == 0) return [];
+        var page = await SearchAsync(new CatalogQuery(null, [], [], "best", 0, cards.Count, Cards: cards), ct);
+        var byId = page.Items.GroupBy(i => i.CardKey.Id).ToDictionary(g => g.Key, g => g.First());
+        return cards.Select(c => byId.GetValueOrDefault(c.Id)).OfType<VnStoreItem>().ToList();
+    }
+
+    /// <summary>
+    /// Every tag of a card, for the details page: VNDB's spoiler-free tags (most applicable first), then F95zone's and
+    /// Steam's that VNDB doesn't have.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetAllTagsAsync(CatalogCardKey card, CancellationToken ct = default)
+    {
+        await using var db = await OpenAsync(ct);
+        var tags = new List<string>();
+        if (card.VndbId is { } vnId)
+        {
+            await using var vndb = db.CreateCommand();
+            vndb.CommandText = "SELECT Name FROM VndbVnTags WHERE VnId = @Vn AND Spoiler = 0 ORDER BY Rating DESC, Name";
+            vndb.Parameters.AddWithValue("@Vn", vnId);
+            await using var reader = await vndb.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct)) tags.Add(reader.GetString(0));
+        }
+
+        // A VNDB card shows its best-liked matched thread's and most-reviewed matched game's tags too.
+        await using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+                          SELECT COALESCE(@Thread, (SELECT ThreadId FROM F95Games WHERE VnId = @Vn ORDER BY Likes DESC LIMIT 1)),
+                                 COALESCE(@App, (SELECT AppId FROM SteamGames WHERE VnId = @Vn ORDER BY ReviewCount DESC LIMIT 1))
+                          """;
+        cmd.Parameters.AddWithValue("@Vn", Db(card.VndbId));
+        cmd.Parameters.AddWithValue("@Thread", Db(card.F95ThreadId));
+        cmd.Parameters.AddWithValue("@App", Db(card.SteamAppId));
+        int? thread = null, app = null;
+        await using (var reader = await cmd.ExecuteReaderAsync(ct))
+        {
+            if (await reader.ReadAsync(ct))
+            {
+                thread = reader.IsDBNull(0) ? null : reader.GetInt32(0);
+                app = reader.IsDBNull(1) ? null : reader.GetInt32(1);
+            }
+        }
+
+        if (thread is { } t) tags.AddRange((await GetF95TagsAsync(db, [t], ct)).GetValueOrDefault(t) ?? []);
+        if (app is { } a) tags.AddRange((await GetSteamTagsAsync(db, [a], ct)).GetValueOrDefault(a) ?? []);
+        return tags.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>How many entries each source holds, for the "building catalog" notice.</summary>
@@ -980,13 +1050,12 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
                 : "Released",
             Sources = sites,
             VndbId = r.VnId,
+            F95ThreadId = r.ThreadId,
+            SteamAppId = r.AppId,
+            StoreSiteIds = stores.ToList(),
             StoreUrl = hasF95 ? F95ZoneRepo.ThreadUrl(r.ThreadId!.Value)
                 : r.VnId != null ? $"https://vndb.org/{r.VnId}"
-                : steamUrl ?? "",
-            ActionText = hasF95 ? "Download" : "Open",
-            ActionTooltip = hasF95 ? "Open the F95zone thread to download"
-                : r.VnId != null ? "Open on VNDB"
-                : "Open on Steam"
+                : steamUrl ?? ""
         };
     }
 

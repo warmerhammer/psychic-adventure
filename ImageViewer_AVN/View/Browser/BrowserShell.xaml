@@ -204,9 +204,18 @@
                                                Visibility="{Binding HasActiveDownloads,
                                            Converter={StaticResource BoolToVis}}" />
 
-                    <Button ToolTip="Downloads"
-                            Command="{Binding DownloadCommand}"
-                            Style="{StaticResource DownloadButtonStyle}">
+                    <Button x:Name="DownloadButton" ToolTip="Downloads"
+                            Command="{Binding DownloadCommand}">
+                        <!-- Amber while something is downloading, so it shows at a glance -->
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DownloadButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasActiveDownloads}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
                         <fluent:FluentIcon Icon="ArrowDownload" IconSize="Size20"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </Button>
@@ -306,20 +315,29 @@
                     Effect="{StaticResource InkToolbarShadow}" />
 
             <!-- Primary Content -->
-            <Border Grid.Row="2" CornerRadius="0 0 6 6" ClipToBounds="True"
+            <Border x:Name="ContentHost" Grid.Row="2" CornerRadius="0 0 6 6" ClipToBounds="True"
                     Background="{StaticResource Ink950ColorBrush}">
                 <ScrollViewer Padding="0" VerticalScrollBarVisibility="Visible"
                               Style="{StaticResource InkScrollViewerStyle}" ClipToBounds="True">
                     <ContentControl Content="{Binding SelectedWorkspace, Mode=TwoWay}" Margin="0" />
                 </ScrollViewer>
             </Border>
-            <downloadpanel:DownloadToastPanel Grid.Row="2"
-                                              IsOpen="{Binding DataContext.IsDownloadPanelVisible,
-                                                RelativeSource={RelativeSource AncestorType={x:Type local:BrowserShell}}, Mode=TwoWay}"
-                                              Visibility="Visible"
-                                              VerticalAlignment="Top"
-                                              HorizontalAlignment="Right"
-                                              DataContext="{Binding DownloadPanelVm}" />
+            <!-- Downloads panel: in a popup (its own window) so it shows above web pages. WebView2 is a native window
+                 that draws over any WPF content in the page area. Placed at the top right of the page area
+                 (OnPlaceDownloadsPopup). Open while the panel is wanted and this page is on screen (UpdateDownloadsPopup). -->
+            <Popup x:Name="DownloadsPopup" Grid.Row="2"
+                   PlacementTarget="{Binding ElementName=ContentHost}"
+                   Placement="Custom"
+                   AllowsTransparency="True"
+                   StaysOpen="True"
+                   Focusable="False"
+                   Opened="OnDownloadsPopupOpened">
+                <!-- Room around the panel for its shadow -->
+                <downloadpanel:DownloadToastPanel Margin="16 0 0 16"
+                                                  IsOpen="{Binding DataContext.IsDownloadPanelVisible,
+                                                    ElementName=BrowserShellRoot, Mode=TwoWay}"
+                                                  DataContext="{Binding DownloadPanelVm}" />
+            </Popup>
 
             <importpanel:ImportToastPanel Grid.Row="2"
                                           Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"

@@ -118,9 +118,11 @@ public sealed class ImportManagerViewModel : WorkspaceViewModel
     private bool _syncingDefault;
 
     public ImportManagerViewModel(ImportQueue queue, LibraryService library, ILibrarySettings settings,
-        IImportDialogs dialogs, IMessenger? messenger = null, ILogger<ImportManagerViewModel>? logger = null)
+        IImportDialogs dialogs, IMessenger? messenger = null, ILogger<ImportManagerViewModel>? logger = null,
+        SteamSettingsViewModel? steamSettings = null)
     {
         DisplayName = "Import Manager";
+        Steam = steamSettings;
         _queue = queue;
         Library = library;
         _settings = settings;
@@ -190,6 +192,11 @@ public sealed class ImportManagerViewModel : WorkspaceViewModel
         1 => FolderLabel(WatchFolders[0]),
         _ => $"{FolderLabel(WatchFolders[0])} + {WatchFolders.Count - 1} more"
     };
+
+    /// <summary>The Steam library settings in the strip; null when built without them (tests).</summary>
+    public SteamSettingsViewModel? Steam { get; }
+
+    public bool HasSteamSettings => Steam != null;
 
     public bool IsWatchFoldersOpen
     {

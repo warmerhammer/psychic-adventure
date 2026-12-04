@@ -24,6 +24,10 @@ Two separate places, never mixed:
 | `KeepArchiveAfterExtract` | `false` sends the archive to the Recycle Bin after extracting. | `false` |
 | `WatchFoldersAddedAt` | JSON object: watch folder → when it was added. Only files that arrive after this are listed automatically. | `{}` (folders without a time are stamped "now" at startup) |
 | `MaxExtractSizeGb` | An archive whose contents exceed this is refused. | `50` |
+| `SteamLibraryEnabled` | Read the Steam library. Off hides every Steam UI; Steam links in collections still show. | `true` |
+| `SteamPath` | Steam's folder, when the registry doesn't know it. Empty means detect it. | empty |
+| `SteamAutoAddNewVns` | Newly installed Steam visual novels get a link in the default destination. | `false` |
+| `SteamAutoAddEnabledAt` | When auto-add was turned on: only installs first seen after this are added. | empty |
 
 They use the existing settings mechanism: `GlobalContext.GetSetting` / `SetSetting` over `UserSettingsRepo.Settings`.
 New settings are rows in `UserSettingValues (UserSettingsId, Key, Value)`, so adding one needs no `ALTER TABLE`.
@@ -78,16 +82,43 @@ later change of default never moves the library.
 
 ## Steam
 
-- Steam-installed games are read from the Steam library (`Services/Steam/SteamLibrary.cs`) and **never moved or
-  modified**.
-- A read-only "Steam" section lists installed Steam visual novels *(later phase)*.
-- Placing one in a collection creates a Steam link file there (`LibraryService.PlaceSteamAppAsync`). Removing it from a
-  collection deletes only the link file (`RemoveSteamLinkAsync`).
+Steam's folders are **only read, never moved or modified**. Everything is in `Services/Steam/`.
 
-## Ownership *(later phase)*
+- **Finding Steam**: `SteamLibrary.FindSteamPath()` reads `HKCU\Software\Valve\Steam` `SteamPath`, then
+  `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` `InstallPath`. The `SteamPath` setting overrides it. A path counts only if it
+  has a `steamapps` folder. Not found (or the setting off): the Steam section and badges' Steam part are hidden, quietly.
+- **Reading**: `SteamFiles` parses `steamapps/libraryfolders.vdf` (old and new formats) and every library's
+  `appmanifest_*.acf` with the small `VdfParser` (no package). An app is installed only when `StateFlags` has
+  `FullyInstalled` (4); its folder is `<library>/steamapps/common/<installdir>`. `SteamAppFilter` drops tools
+  (redistributables, Proton, Steam Linux Runtime, SteamVR).
+- **Watching**: `SteamLibraryService` watches each library's `steamapps` folder for manifest changes (debounced, 1 s)
+  and offers "Refresh Steam library". A finished catalog sync (`CatalogUpdatedMessage`) reloads which apps are visual novels.
+- **Which apps are visual novels**: an app is one if the catalog lists it (`SteamGames`, `VndbSteamLinks`), the user
+  marked it ("This is a visual novel" / "Not a visual novel", stored in `SteamVnOverrides`), or it is linked in a
+  collection (a link always counts). The rest are under "Other Steam games".
+- **Steam section**: read-only rows below the collections on the Library page (`SteamRows.cs`), with a count badge.
+  Each row says which collection it is linked in. Rows can be dragged onto a collection, or added with "Add to
+  collection" (then "Move to"); they accept no drops and can't be renamed, moved or deleted.
+- **Steam links**: placing an app writes `<Title>.url` (`URL=steam://rungameid/<appid>`, `IconFile` = the game's exe
+  when the path is Latin-1, and `[VnLibrary] Id`) through `LibraryService.PlaceSteamAppAsync`. An app is linked in at
+  most one collection: adding it elsewhere moves the link. Removing it sends only the link file to the Recycle Bin.
+  A link whose game isn't installed is grayed, says "Not installed" and offers "Install via Steam" (`steam://install/<appid>`).
+- **Auto-add** (off by default): apps first seen after the setting was turned on (`SteamSeenApps` records when each
+  app was first seen; the very first read only records) that are visual novels and not linked get a link in the
+  default destination, once. Removing that link doesn't bring it back.
+- **Settings** are in the Import Manager's settings strip (`SteamSettingsViewModel`), so they're reachable when Steam
+  isn't found.
 
-A visual novel counts as **in library** if it is a local VN in the sync directory or is installed through Steam.
-Every visual novel card in the app shows the same ownership badge, from one shared source.
+## Ownership
+
+A visual novel counts as **in library** if it is a local visual novel in the sync directory or is installed through
+Steam (a Steam link to a game that isn't installed doesn't count). `IVnOwnershipService`
+(`Services/Library/VnOwnership.cs`) answers `GetOwnership(ids)` with the collections and Steam, and raises `Changed`
+when the library or Steam changes. Ids are matched across sources through the catalog (Steam app ↔ VNDB ↔ F95 thread).
+
+Every visual novel card shows the same badge, `View/Components/VnOwnershipBadge`: bind any ids the card knows
+(`VndbId`, `SteamAppId`, `F95ThreadId`, `ItchUrl` or `VnKey`). It is hidden unless owned; the tooltip says where
+("In library: Read Later", "Installed on Steam", "Installed on Steam, in: Favorites").
 
 ## Keys
 
@@ -193,6 +224,9 @@ old cover gallery and page view; the old Saved Scenes UI went with them and can 
   The selection can span collections. Failures appear in a non-blocking message bar.
 - **Main area**: a collection shows its entries; a visual novel shows Play, Show in Explorer, Choose program… (local)
   or Remove from collection (Steam link), and where it is and what it launches.
+- **Steam section**: below the collections when Steam is available (see Steam). Its main-area pages list the apps, and
+  an app shows Play (through Steam), Add to collection / Move to, Show in Explorer (the install folder), Store page,
+  Remove from collection, and the "This is a visual novel" choice.
 
 ## Import Manager
 

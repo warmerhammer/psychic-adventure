@@ -30,10 +30,38 @@
 
         <!-- ============ PANEL ============ -->
         <Border Grid.Column="0" Width="260" VerticalAlignment="Stretch"
-                Background="{StaticResource Ink900ColorBrush}"
                 BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="0 0 1 0"
                 CornerRadius="5 0 0 5"
                 Effect="{StaticResource InkPopupShadow}">
+            <!-- Pinned: the window's own background (Ink950), so the menu reads as part of the window. Animated
+                 rather than set, so it keeps that color until the slide-out after unpinning is over. -->
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{StaticResource Ink900ColorBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource Ink950ColorBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0:0:0.25" Value="{StaticResource Ink900ColorBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.ExitActions>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <DockPanel>
                 <!-- Top row: the close button alone, in the top right corner. Fixed height so the
                      header doesn't jump up when the button collapses while pinned. -->
@@ -156,10 +184,12 @@
             </Border.InputBindings>
             <Border.Style>
                 <Style TargetType="Border">
+                    <!-- Only while the menu is open over the page: not while pinned (the page sits beside it), and not
+                         while it slides out, so unpinning doesn't flash a dimmed page. -->
+                    <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
-                        <!-- Pinned: the page sits beside the menu, nothing to dim -->
-                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                            <Setter Property="Visibility" Value="Collapsed" />
+                        <DataTrigger Binding="{Binding IsOverlayOpen}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

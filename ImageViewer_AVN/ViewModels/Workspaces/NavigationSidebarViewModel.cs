@@ -50,10 +50,14 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         set
         {
             if (_isPinned == value) return;
+            // Both fields first, then the notifications: unpinning closes the menu (it slides out), and
+            // IsOverlayOpen must never read true in between, or a web page would swap itself for a snapshot.
+            var wasOpen = _isOpen;
             _isPinned = value;
+            _isOpen = value; // pinning keeps it open; unpinning closes it
             OnPropertyChanged(nameof(IsPinned));
+            if (wasOpen != _isOpen) OnPropertyChanged(nameof(IsOpen));
             OnPropertyChanged(nameof(IsOverlayOpen));
-            IsOpen = value; // pinning keeps it open; unpinning closes it
         }
     }
 

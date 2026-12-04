@@ -3,6 +3,8 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels;
+using ImageViewer_AVN.Services.Catalog;
 using ImageViewer_AVN.DataModels.Browser.Store;
 using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
@@ -552,6 +554,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
 
     public ICommand SetViewModeCommand { get; }
     public ICommand OpenStorePageCommand { get; }
+
+    /// <summary>Right-click / middle-click on a card: its store page in a background tab.</summary>
+    public ICommand OpenInNewTabCommand { get; }
+
+    /// <summary>Right-click on a card: its store page in a new main window.</summary>
+    public ICommand OpenInNewWindowCommand { get; }
     public ICommand InstallCommand { get; }
     public ICommand ToggleReadLaterCommand { get; }
     public ICommand ShowTagsCommand { get; }
@@ -585,6 +593,8 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
             if (p is string mode) ViewMode = mode;
         });
         OpenStorePageCommand = new RelayCommand(OnOpenStorePage);
+        OpenInNewTabCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewTab));
+        OpenInNewWindowCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewWindow));
         InstallCommand = new RelayCommand(OnOpenStorePage);
         ToggleReadLaterCommand = new RelayCommand(OnToggleReadLater);
         ShowTagsCommand = new RelayCommand(ShowTags);
@@ -964,6 +974,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
         OpenUrl(item.StoreUrl);
     }
 
+    private void OpenStorePageIn(object? parameter, OpenTarget target)
+    {
+        if (parameter is not VnStoreItem item || string.IsNullOrEmpty(item.StoreUrl)) return;
+        RequestOpen(OpenRequest.ForUrl(item.StoreUrl, target));
+    }
+
     private void OpenUrl(string url)
     {
         SearchQuery = url;
@@ -986,6 +1002,30 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
         // No page found (or the lookup failed): open the card's own page (F95zone thread or VNDB page) instead.
         if (!string.IsNullOrEmpty(url)) OpenUrl(url);
         else OnOpenStorePage(item);
+    }
+
+    /// <summary>
+    /// Looks up the main image shown when hovering one of <paramref name="item"/>'s source links, the first time it's
+    /// hovered, when the catalog doesn't have one (itch.io, Steam pages known only from VNDB).
+    /// </summary>
+    public async Task LoadSourceImageAsync(VnStoreItem item, SourceLink link)
+    {
+        if (link.Image != null || link.ImageLookupStarted) return;
+        link.ImageLookupStarted = true;
+
+        try
+        {
+            var url = link.Url ?? await ResolveSourceUrlAsync(item, link);
+            var image = url == null ? null : await SourcePageImage.FindAsync(url);
+            link.Image = image;
+            link.ImageStatus = image == null ? $"No image found on {link.Name}" : "";
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync($"{GetType().Name} > LoadSourceImageAsync() :: {ex.Message}");
+            link.ImageStatus = $"Couldn't load the {link.Name} image";
+            link.ImageLookupStarted = false; // try again on the next hover
+        }
     }
 
     /// <summary>The page of <paramref name="item"/> on a source whose URL isn't known up front. Null = not found.</summary>

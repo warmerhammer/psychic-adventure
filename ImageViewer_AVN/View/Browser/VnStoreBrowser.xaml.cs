@@ -214,6 +214,14 @@ public partial class VnStoreBrowser : UserControl
         if (_vm.OpenSourceCommand.CanExecute(request)) _vm.OpenSourceCommand.Execute(request);
     }
 
+    // Hovering a source link: look up the site's main image for the popup, if the catalog doesn't have it.
+    private void OnSourceLinkToolTipOpening(object sender, ToolTipEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: SourceLink link } button || _vm == null) return;
+        if (FindAncestor<ItemsControl>(button) is not { DataContext: VnStoreItem item }) return;
+        _ = _vm.LoadSourceImageAsync(item, link);
+    }
+
     private static T? FindAncestor<T>(DependencyObject child) where T : DependencyObject
     {
         var parent = VisualTreeHelper.GetParent(child);

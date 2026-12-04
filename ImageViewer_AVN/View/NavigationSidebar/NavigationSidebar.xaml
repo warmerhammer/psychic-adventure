@@ -6,12 +6,12 @@
              xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces"
              xmlns:local="clr-namespace:ImageViewer_AVN.View"
              xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
+             xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
              mc:Ignorable="d"
              FontFamily="{StaticResource InkBodyFont}"
              Foreground="{StaticResource Ink50ColorBrush}"
              TextOptions.TextFormattingMode="Display"
-             TextOptions.TextRenderingMode="ClearType"
-             HorizontalAlignment="Stretch">
+             TextOptions.TextRenderingMode="ClearType">
 
     <!-- Inkwell dark theme (matches VnStoreBrowser.xaml and ImportManager_claude.xaml). All colors come from Colors.xaml. -->
     <d:UserControl.DataContext>
@@ -53,7 +53,51 @@
                             ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
                             HoverCursor="Hand"
                             Command="{Binding CloseCommand}"
-                            StrokeThickness="2" />
+                            StrokeThickness="2">
+                            <imageViewerButton:ImageViewerButton.Style>
+                                <Style TargetType="imageViewerButton:ImageViewerButton"
+                                       BasedOn="{StaticResource {x:Type imageViewerButton:ImageViewerButton}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </imageViewerButton:ImageViewerButton.Style>
+                        </imageViewerButton:ImageViewerButton>
+
+                        <!-- Thumbtack: pin the menu open beside the page (filled amber while pinned) -->
+                        <imageViewerIconButton:IconButton
+                            x:Name="PinButton"
+                            DockPanel.Dock="Right"
+                            VerticalAlignment="Center"
+                            Margin="0 0 2 0"
+                            Width="30"
+                            Height="30"
+                            ButtonSize="16"
+                            CornerRadius="6"
+                            HoverCursor="Hand"
+                            FluentSymbolIcon="Pin"
+                            ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
+                            AutomationProperties.Name="Keep navigation open"
+                            Command="{Binding TogglePinCommand}">
+                            <imageViewerIconButton:IconButton.Style>
+                                <Style TargetType="imageViewerIconButton:IconButton"
+                                       BasedOn="{StaticResource {x:Type imageViewerIconButton:IconButton}}">
+                                    <Setter Property="ToolTip" Value="Keep navigation open" />
+                                    <Setter Property="FluentIconVariant" Value="Regular" />
+                                    <Setter Property="ButtonForeground" Value="{StaticResource Ink400ColorBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                            <Setter Property="ToolTip" Value="Unpin navigation" />
+                                            <Setter Property="FluentIconVariant" Value="Filled" />
+                                            <Setter Property="ButtonForeground" Value="{StaticResource Amber400ColorBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </imageViewerIconButton:IconButton.Style>
+                        </imageViewerIconButton:IconButton>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="34" Height="34" CornerRadius="11" Padding="6" BorderThickness="1"
@@ -89,6 +133,16 @@
             <Border.InputBindings>
                 <MouseBinding Gesture="LeftClick" Command="{Binding CloseCommand}" />
             </Border.InputBindings>
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <!-- Pinned: the page sits beside the menu, nothing to dim -->
+                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
         </Border>
     </Grid>
 
@@ -96,6 +150,7 @@
         <Style TargetType="{x:Type local:NavigationSidebar}">
             <Setter Property="Visibility" Value="Collapsed" />
             <Setter Property="Opacity" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="RenderTransform">
                 <Setter.Value>
                     <TranslateTransform X="-20" />
@@ -116,6 +171,10 @@
                     </DataTrigger.ExitActions>
                 </DataTrigger>
 
+                <!-- PINNED: just the panel, docked at the left (the window moves the page beside it) -->
+                <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                    <Setter Property="HorizontalAlignment" Value="Left" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Style>

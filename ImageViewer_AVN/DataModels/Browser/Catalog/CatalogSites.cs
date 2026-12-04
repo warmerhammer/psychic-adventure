@@ -4,7 +4,7 @@ using System.Text;
 namespace ImageViewer_AVN.DataModels.Browser.Catalog;
 
 /// <summary>A site the home page can filter by.</summary>
-/// <param name="Id">"f95" for F95zone; otherwise VNDB's external-link site name (e.g. "steam").</param>
+/// <param name="Id">"f95" for F95zone, "vndb" for VNDB; otherwise VNDB's external-link site name ("steam", "itch").</param>
 public record CatalogSite(string Id, string Name);
 
 public static class CatalogSites
@@ -14,33 +14,29 @@ public static class CatalogSites
     /// <summary>Also a VNDB link type; the Steam mirror (SteamSyncService) adds games VNDB doesn't list.</summary>
     public const string Steam = "steam";
 
+    /// <summary>A VNDB link type: VndbSyncService records which VNs have a release on itch.io.</summary>
+    public const string Itch = "itch";
+
+    /// <summary>The title's own VNDB entry (a card has one when it came from, or matched, the VNDB mirror).</summary>
+    public const string Vndb = "vndb";
+
     /// <summary>
-    /// Sites shown as filter chips, in display order. Apart from F95zone these are VNDB release link
-    /// types (see the "extlinks" list in https://api.vndb.org/kana/schema); VndbSyncService records which
-    /// VNs have a release on each of them.
+    /// Sites shown as filter chips and as source links on the cards, in display order: F95zone, Steam, itch.io
+    /// and VNDB.
     /// </summary>
     public static readonly IReadOnlyList<CatalogSite> All =
     [
         new(F95, "F95zone"),
         new(Steam, "Steam"),
-        new("itch", "itch.io"),
-        new("dlsite", "DLsite"),
-        new("patreon", "Patreon"),
-        new("substar", "SubscribeStar"),
-        new("gog", "GOG"),
-        new("dmm", "DMM / FANZA"),
-        new("johren", "Johren"),
-        new("mg", "MangaGamer"),
-        new("jastusa", "JAST"),
-        new("denpa", "Denpasoft"),
-        new("kagura", "Kagura Games"),
-        new("nutaku", "Nutaku"),
-        new("fakku", "Fakku"),
-        new("gamejolt", "Game Jolt")
+        new(Itch, "itch.io"),
+        new(Vndb, "VNDB")
     ];
 
-    /// <summary>The VNDB link types from <see cref="All"/> (everything but F95zone).</summary>
-    public static IEnumerable<CatalogSite> VndbStores => All.Where(s => s.Id != F95);
+    /// <summary>
+    /// The sites from <see cref="All"/> that are VNDB release link types (see the "extlinks" list in
+    /// https://api.vndb.org/kana/schema): VndbSyncService records which VNs have a release on each.
+    /// </summary>
+    public static IEnumerable<CatalogSite> VndbStores => All.Where(s => s.Id is Steam or Itch);
 
     public static string NameOf(string id) => All.FirstOrDefault(s => s.Id == id)?.Name ?? id;
 }

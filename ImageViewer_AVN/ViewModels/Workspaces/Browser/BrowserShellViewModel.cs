@@ -6,20 +6,24 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Enums;
+using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.DataModels.DownloadManager;
 using ImageViewer_AVN.Repos.LocalDB;
 using ImageViewer_AVN.Services.Steam;
 using ImageViewer_AVN.View;
+using ImageViewer_AVN.ViewModels.Workspaces.Library;
 using Commands_RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
 
 public class BrowserShellViewModel : WorkspaceViewModel
 {
-    private readonly Dictionary<int, BrowserTab> _browserTabs; // Browser Tabs
+    // One BrowserTab (the tab's history) per entry in Tabs, at the same index.
+    private readonly List<BrowserTab> _browserTabs;
     private readonly IMessenger _messenger;
     private readonly DownloadRepo _downloadRepo;
+    private readonly GalleryFactory? _galleryFactory;
 
     private ObservableCollection<WorkspaceViewModel>? _tabs; // _tabs = workspaces (content within each tab)
     private WorkspaceViewModel? _selectedWorkspace;
@@ -157,21 +161,24 @@ public class BrowserShellViewModel : WorkspaceViewModel
     }
 
     public BrowserShellViewModel(ImportPanelViewModel importViewModel, IMessenger messenger, DownloadRepo downloadRepo,
-        SteamInstallWatcher steamWatcher)
+        SteamInstallWatcher steamWatcher, GalleryFactory? galleryFactory = null)
     {
         DisplayName = "Browser";
 
         _messenger = messenger;
-        _messenger.Register<BrowserLoadingState>(this,
-            (r, msg) => { Application.Current.Dispatcher.Invoke(() => ApplyLoadingState(msg)); });
+        _galleryFactory = galleryFactory;
+        _messenger.Register<BrowserLoadingState>(this, (r, msg) =>
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                // Every window has its own shell: only show loading for pages in this one.
+                if (msg.Sender != null && !Tabs.Contains(msg.Sender)) return;
+                ApplyLoadingState(msg);
+            });
+        });
         if (Tabs is { Count: > 0 })
             _selectedWorkspace = Tabs[0];
-        _browserTabs = new Dictionary<int, BrowserTab>
-        {
-            {
-                0, new BrowserTab { BrowserWorkspaces = { Tabs[0] } }
-            }
-        };
+        _browserTabs = [new BrowserTab { BrowserWorkspaces = { Tabs[0] } }];
         _isDownloadPanelVisible = false;
         ImportPanelViewModel = importViewModel;
 
@@ -226,10 +233,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
             case OmniboxIntentKind.Navigate:
                 if (SelectedWorkspace!.SearchString == intent.NavigateUri) break;
                 UrlInput = intent?.NavigateUri ?? "";
-                var webView = new WebViewViewModel(intent?.NavigateUri ?? "", _messenger);
-                webView.RegisterDownloadEvent += OnRegisterDownloadEvent;
-                webView.RegisterImportIntent += OnRegisterImportEvent;
-                webView.SourceChangeEvent += OnSourceChange;
+                var webView = CreateWebView(intent?.NavigateUri ?? "");
                 currTab.BrowserWorkspaces.Add(webView);
                 currTab.BrowserWorkspaces[newIndex].SearchString = UrlInput;
                 ImportPanelViewModel.IsVisible = true;
@@ -253,6 +257,65 @@ public class BrowserShellViewModel : WorkspaceViewModel
         currTab.BrowserWorkspaces[newIndex].BackWorkspaceIndex = currTab.SelectedWorkspaceIndex;
         currTab.SelectedWorkspaceIndex = newIndex;
     }
+
+    private WebViewViewModel CreateWebView(string url)
+    {
+        var webView = new WebViewViewModel(url, _messenger) { SearchString = url };
+        webView.RegisterDownloadEvent += OnRegisterDownloadEvent;
+        webView.RegisterImportIntent += OnRegisterImportEvent;
+        webView.SourceChangeEvent += OnSourceChange;
+        return webView;
+    }
+
+    // ---------------------------------------------------------------- opening pages in new tabs / windows
+
+    /// <summary>
+    /// Opens a page from a workspace in this shell, or another window's request: web pages and library galleries in
+    /// new tabs (next to the current one) or the current tab. New windows and the Library go up to the main window.
+    /// </summary>
+    public void Open(OpenRequest request)
+    {
+        switch (request.Target)
+        {
+            case OpenTarget.NewTab or OpenTarget.NewTabForeground:
+                var activate = request.Target == OpenTarget.NewTabForeground;
+                if (request.Url is { } url)
+                    AddTab(CreateWebView(url), activate);
+                else if (request.LibraryEntryId is { } id && _galleryFactory?.Create(id) is { } gallery)
+                    AddTab(gallery, activate);
+                break;
+            case OpenTarget.Current when request.Url is { } currentUrl:
+                OpenUrlInCurrentTab(currentUrl);
+                break;
+            case OpenTarget.Current when request.LibraryEntryId is { } entryId:
+                if (_galleryFactory?.Create(entryId) is { } currentGallery) OnNavigateToWorkspace(currentGallery);
+                break;
+            default:
+                RequestOpen(request); // new window, Library
+                break;
+        }
+    }
+
+    /// <summary>Shows <paramref name="url"/> in the current tab (the address bar's path, with history).</summary>
+    public void OpenUrlInCurrentTab(string url)
+    {
+        UrlInput = url;
+        OnBrowserShellSearch();
+    }
+
+    /// <summary>Adds a tab right after the current one; a background tab doesn't change the selection.</summary>
+    private void AddTab(WorkspaceViewModel workspace, bool activate)
+    {
+        var index = SelectedWorkspace == null ? Tabs.Count : Math.Max(0, Tabs.IndexOf(SelectedWorkspace)) + 1;
+        _browserTabs.Insert(index, new BrowserTab { BrowserWorkspaces = { workspace } });
+        Tabs.Insert(index, workspace);
+        if (!activate) return;
+
+        ImportPanelViewModel.IsVisible = workspace is WebViewViewModel;
+        SelectedWorkspace = workspace;
+    }
+
+    private void OnWorkspaceOpenRequested(OpenRequest request) => Open(request);
 
     private void OnRegisterDownloadEvent(DownloadIntent downloadIntent)
     {
@@ -401,7 +464,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
     {
         var newIndex = Tabs.Count;
         Tabs.Add(new HomePageViewModel());
-        _browserTabs.Add(newIndex, new BrowserTab { BrowserWorkspaces = { Tabs[newIndex] } });
+        _browserTabs.Add(new BrowserTab { BrowserWorkspaces = { Tabs[newIndex] } });
         SelectedWorkspace = Tabs[newIndex];
         SelectedWorkspace.SearchQuery = "";
         SelectedWorkspace.SearchString = "";
@@ -410,23 +473,25 @@ public class BrowserShellViewModel : WorkspaceViewModel
 
     private void OnWorkspacesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.NewItems != null && e.NewItems.Count != 0)
-            foreach (WorkspaceViewModel workspace in e.NewItems)
-            {
-                workspace.RequestClose += OnWorkspaceRequestClose;
-                workspace.BrowserSearch += OnSearch;
-                workspace.NavigateToWorkspace += OnNavigateToWorkspace;
-            }
-
-        if (e.OldItems == null || e.OldItems.Count == 0) return;
-        {
+        // Old items first: replacing a tab's workspace with itself (ReplaceCurrentWorkspace after a page's address
+        // changes) lists it as both old and new, and must leave it subscribed.
+        if (e.OldItems != null)
             foreach (WorkspaceViewModel workspace in e.OldItems)
             {
                 workspace.RequestClose -= OnWorkspaceRequestClose;
                 workspace.BrowserSearch -= OnSearch;
                 workspace.NavigateToWorkspace -= OnNavigateToWorkspace;
+                workspace.OpenRequested -= OnWorkspaceOpenRequested;
             }
-        }
+
+        if (e.NewItems != null)
+            foreach (WorkspaceViewModel workspace in e.NewItems)
+            {
+                workspace.RequestClose += OnWorkspaceRequestClose;
+                workspace.BrowserSearch += OnSearch;
+                workspace.NavigateToWorkspace += OnNavigateToWorkspace;
+                workspace.OpenRequested += OnWorkspaceOpenRequested;
+            }
     }
 
     private void OnWorkspaceRequestClose(object? sender, EventArgs e)
@@ -435,13 +500,17 @@ public class BrowserShellViewModel : WorkspaceViewModel
         ws.RequestClose -= OnWorkspaceRequestClose; // clean up
 
         var removeIndex = Tabs.IndexOf(ws);
+        if (removeIndex < 0) return;
+        var wasSelected = ws == SelectedWorkspace;
         Tabs.Remove(ws);
 
         if (_browserTabs.Count == 1)
-            _browserTabs[0] = new BrowserTab { BrowserWorkspaces = { Tabs[0] } };
+            _browserTabs[0] = new BrowserTab { BrowserWorkspaces = { Tabs[0] } }; // Tabs re-adds a home page
         else
-            _browserTabs.Remove(removeIndex);
+            _browserTabs.RemoveAt(removeIndex);
 
+        // Closing a background tab keeps the current one; closing the current one moves to its neighbour.
+        if (!wasSelected && SelectedWorkspace != null && Tabs.Contains(SelectedWorkspace)) return;
         var workspaceIndex = removeIndex < Tabs.Count ? removeIndex : removeIndex - 1;
         SelectedWorkspace = Tabs[workspaceIndex];
     }

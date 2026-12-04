@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.View;
 using ImageViewer_AVN.ViewModels.Workspaces.Browser;
 using ImageViewer_AVN.ViewModels.Workspaces.ImportManager;
@@ -42,7 +43,10 @@ public class MainWindowViewModel : WorkspaceViewModel
         if (NavigationSidebarViewModel != null)
             NavigationSidebarViewModel.NavigateEvent += OnNavigate;
         if (_libraryViewModel != null)
+        {
             Workspaces.Add(_libraryViewModel);
+            _libraryViewModel.OpenRequested += Open;
+        }
 
         if (_importManagerViewModel != null)
         {
@@ -51,7 +55,10 @@ public class MainWindowViewModel : WorkspaceViewModel
             _ = _importManagerViewModel.InitializeAsync();
         }
         if (_browserShellViewModel != null)
+        {
             Workspaces.Add(_browserShellViewModel);
+            _browserShellViewModel.OpenRequested += Open;
+        }
 
         if (Workspaces is { Count: > 0 })
             SelectedWorkspace = Workspaces[0];
@@ -88,6 +95,55 @@ public class MainWindowViewModel : WorkspaceViewModel
         {
             await Console.Error.WriteLineAsync("MainWindowViewModel.cs > OnNavigate() EXCEPTION :: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// Opens a page in this window (a browser tab, the Library) or in a new window: requests from this window's
+    /// workspaces, and the first page of a window opened by <see cref="App.OpenNewMainWindow"/>.
+    /// </summary>
+    public void Open(OpenRequest request)
+    {
+        switch (request.Target)
+        {
+            case OpenTarget.NewWindow:
+                App.OpenNewMainWindow(request with { Target = OpenTarget.Current });
+                break;
+
+            case OpenTarget.Library:
+                ShowPage("Library");
+                if (request.LibraryEntryId is { } id) _libraryViewModel?.ShowEntry(id);
+                break;
+
+            // A library entry here: its gallery in the Library page.
+            case OpenTarget.Current when request.LibraryEntryId is { } entryId && _libraryViewModel != null:
+                ShowPage("Library");
+                if (_libraryViewModel.ShowEntry(entryId) &&
+                    _libraryViewModel.Rows.OfType<EntryRowViewModel>().FirstOrDefault(r => r.Id == entryId) is { } row)
+                    row.OpenCommand.Execute(null);
+                break;
+
+            // A web page here: the current browser tab.
+            case OpenTarget.Current:
+                ShowPage("Browser");
+                _browserShellViewModel?.Open(request);
+                break;
+
+            // Background tabs open without leaving the page the user is on.
+            case OpenTarget.NewTab:
+                _browserShellViewModel?.Open(request);
+                break;
+
+            case OpenTarget.NewTabForeground:
+                ShowPage("Browser");
+                _browserShellViewModel?.Open(request);
+                break;
+        }
+    }
+
+    private void ShowPage(string title)
+    {
+        if (NavigationSidebarViewModel != null) NavigationSidebarViewModel.Navigate(title);
+        else OnNavigate(this, title);
     }
 
     private void OnWorkspacesChanged(object? sender, NotifyCollectionChangedEventArgs e)

@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Input;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Library;
 using ImageViewer_AVN.Interfaces.Library;
 using ImageViewer_AVN.Services.Library;
@@ -41,10 +42,14 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     private string _newCollectionName = "";
     private string? _newCollectionError;
     private bool _refreshing;
+    private readonly GalleryFactory? _galleryFactory;
+    private GalleryViewModel? _gallery;
 
     public LibraryShellViewModel(LibraryService library, IVnLauncher launcher, ILogger<LibraryShellViewModel>? logger = null,
-        CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null, SteamLibraryService? steam = null)
+        CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null, SteamLibraryService? steam = null,
+        GalleryFactory? galleryFactory = null)
     {
+        _galleryFactory = galleryFactory;
         if (messenger != null)
             CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<LibraryShellViewModel, DataModels.ShowLibraryEntry>(
                 messenger, this, (shell, message) => shell.ShowEntry(message.EntryId));
@@ -222,11 +227,63 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
         }
     }
 
+    // ---------------------------------------------------------------- gallery
+
+    /// <summary>The gallery page shown over the main area (the entry's "Open"); null = the selected row's page.</summary>
+    public GalleryViewModel? Gallery
+    {
+        get => _gallery;
+        private set
+        {
+            var old = _gallery;
+            if (!SetField(ref _gallery, value)) return;
+            if (old != null) old.OpenRequested -= OnGalleryOpenRequested;
+            if (value != null) value.OpenRequested += OnGalleryOpenRequested;
+        }
+    }
+
+    /// <summary>
+    /// Opens an entry's gallery: here (over the main area), or, through the window, in a new browser tab or window.
+    /// </summary>
+    internal void OpenEntry(EntryRowViewModel row, OpenTarget target)
+    {
+        if (target != OpenTarget.Current)
+        {
+            RequestOpen(OpenRequest.ForEntry(row.Id, target));
+            if (target is OpenTarget.NewTab) ShowMessage($"Opened “{row.Title}” in a new browser tab.", isError: false);
+            return;
+        }
+
+        if (_galleryFactory?.Create(row.Id) is not { } gallery)
+        {
+            ShowMessage($"“{row.Title}” is no longer in the library.", isError: true);
+            return;
+        }
+
+        Select(row);
+        Gallery = gallery;
+    }
+
+    /// <summary>Back to Library closes the gallery; anything else (its store page) goes to the window.</summary>
+    private void OnGalleryOpenRequested(OpenRequest request)
+    {
+        if (request is { Target: OpenTarget.Library, LibraryEntryId: { } id })
+        {
+            Gallery = null;
+            ShowEntry(id);
+            return;
+        }
+
+        RequestOpen(request);
+    }
+
     // ---------------------------------------------------------------- selection
 
     internal void OnRowSelected(LibraryNavRow row)
     {
-        if (!_refreshing) Current = row;
+        if (_refreshing) return;
+        Gallery = null;
+        Current = row;
     }
 
     /// <summary>Selects one row only (expanding its collection for an entry) and shows it.</summary>
@@ -243,6 +300,7 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
 
     public void Select(LibraryNavRow row)
     {
+        Gallery = null;
         if (row is EntryRowViewModel { CollectionRow: { } parent }) parent.IsExpanded = true;
         if (row is SteamAppRowViewModel steamApp)
         {
@@ -830,6 +888,12 @@ public sealed class EntryRowViewModel : LibraryNavRow
         ChangeExecutableCommand = new AsyncRelayCommand(() => Shell.RunActionAsync("Choosing the program",
             () => Shell.Launcher.ChooseExecutableAsync(Entry)));
         SelectCommand = new RelayCommand(() => Shell.Select(this));
+        OpenCommand = new RelayCommand(() => Shell.OpenEntry(this, OpenTarget.Current));
+        OpenInNewTabCommand = new RelayCommand(() =>
+        {
+            foreach (var row in Shell.ActionTargets(this)) Shell.OpenEntry(row, OpenTarget.NewTab);
+        });
+        OpenInNewWindowCommand = new RelayCommand(() => Shell.OpenEntry(this, OpenTarget.NewWindow));
     }
 
     public LibraryEntry Entry { get; }
@@ -898,6 +962,15 @@ public sealed class EntryRowViewModel : LibraryNavRow
     public ICommand InstallViaSteamCommand { get; }
 
     public ICommand SelectCommand { get; }
+
+    /// <summary>Shows the gallery page over the Library's main area.</summary>
+    public ICommand OpenCommand { get; }
+
+    /// <summary>Opens the gallery (of every selected entry, if this one is selected) in background browser tabs.</summary>
+    public ICommand OpenInNewTabCommand { get; }
+
+    /// <summary>Opens the gallery in a new main window.</summary>
+    public ICommand OpenInNewWindowCommand { get; }
 
     /// <summary>Only from a click on Play: never launches on its own.</summary>
     private Task PlayAsync() => Shell.RunActionAsync($"Starting “{Title}”", async () =>

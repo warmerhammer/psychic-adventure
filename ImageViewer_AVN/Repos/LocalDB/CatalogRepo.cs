@@ -39,7 +39,17 @@ public record CatalogQuery(
     int? WithinDays = null,
     bool? Nsfw = null,
     int? MinScore = null,
-    int? MinEngagement = null);
+    int? MinEngagement = null,
+    CatalogIds? Ids = null);
+
+/// <summary>
+/// Source ids of one title, for <see cref="CatalogRepo.FindAsync"/>. A card matches when any id is on it, directly or
+/// through the VNDB entry an F95zone thread or Steam game is matched to.
+/// </summary>
+public record CatalogIds(string? VndbId, long? F95ThreadId, long? SteamAppId)
+{
+    public bool IsEmpty => string.IsNullOrWhiteSpace(VndbId) && F95ThreadId == null && SteamAppId == null;
+}
 
 /// <summary>
 /// The combined catalog behind the home page: every VNDB entry plus every F95zone game and every Steam visual novel.
@@ -472,6 +482,14 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
         return new VnStorePage(items, total, (q.Page + 1) * q.PageSize < total);
     }
 
+    /// <summary>The catalog card for one title (see <see cref="CatalogIds"/>); null when the catalog doesn't have it.</summary>
+    public async Task<VnStoreItem?> FindAsync(CatalogIds ids, CancellationToken ct = default)
+    {
+        if (ids.IsEmpty) return null;
+        var page = await SearchAsync(new CatalogQuery(null, [], [], "best", 0, 1, Ids: ids), ct);
+        return page.Items.FirstOrDefault();
+    }
+
     /// <summary>
     /// SQL that is true when the tag <paramref name="column"/> contains the whole word "sex" or "sexual"
     /// ("Sexual Content", "vaginal sex", "Double Penetration (Group Sex)"). Not matched: "No Sexual Content",
@@ -524,6 +542,7 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
         }
     }
 
+
     private static string BuildWhere(SqliteCommand cmd, CatalogQuery q, NsfwTags? nsfw)
     {
         var where = new List<string>();
@@ -544,7 +563,8 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
             if (q.Sites.Contains(CatalogSites.F95)) any.Add("e.ThreadId IS NOT NULL");
             // Steam: a game from the Steam mirror, or a VNDB release linking to Steam (below).
             if (q.Sites.Contains(CatalogSites.Steam)) any.Add("e.AppId IS NOT NULL");
-            var stores = q.Sites.Where(s => s != CatalogSites.F95).ToList();
+            if (q.Sites.Contains(CatalogSites.Vndb)) any.Add("e.VnId IS NOT NULL");
+            var stores = q.Sites.Where(s => s is not (CatalogSites.F95 or CatalogSites.Vndb)).ToList();
             if (stores.Count > 0)
                 any.Add($"""
                          EXISTS (SELECT 1 FROM VndbVnStores st WHERE st.VnId = e.VnId
@@ -562,6 +582,20 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
             // Local dates, like the cards (F95zone timestamps are converted with 'localtime' above).
             cmd.Parameters.AddWithValue("@Since", DateTime.Today.AddDays(-days).ToString("yyyy-MM-dd"));
             cmd.Parameters.AddWithValue("@Today", DateTime.Today.ToString("yyyy-MM-dd"));
+        }
+
+        if (q.Ids is { IsEmpty: false } ids)
+        {
+            // Absent ids are NULL parameters, and comparisons with NULL are never true.
+            where.Add("""
+                      (e.VnId = @IdVn OR e.ThreadId = @IdF95 OR e.AppId = @IdSteam
+                       OR e.VnId IN (SELECT fi.VnId FROM F95Games fi WHERE fi.ThreadId = @IdF95)
+                       OR e.VnId IN (SELECT si.VnId FROM SteamGames si WHERE si.AppId = @IdSteam))
+                      """);
+            cmd.Parameters.AddWithValue("@IdVn",
+                string.IsNullOrWhiteSpace(ids.VndbId) ? DBNull.Value : ids.VndbId.Trim().ToLowerInvariant());
+            cmd.Parameters.AddWithValue("@IdF95", (object?)ids.F95ThreadId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@IdSteam", (object?)ids.SteamAppId ?? DBNull.Value);
         }
 
         if (q.MinScore is { } minScore)
@@ -868,21 +902,6 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
         int? AppId, string? STitle, string? SDeveloper, string? SDescription, string? SImage, string? SReleased,
         int? SReviewPercent, int SReviewCount, string? SReviewSummary, string? SPrice);
 
-    /// <summary>
-    /// A site link's user rating, for its tooltip. Only F95zone and Steam ratings are mirrored; other stores
-    /// (itch.io, DLsite, …) have none here.
-    /// </summary>
-    private static string SiteRatingText(CatalogSite site, Row r, bool hasF95, bool hasSteam) => site.Id switch
-    {
-        CatalogSites.F95 when hasF95 => r.FRating > 0
-            ? $"F95zone user rating: ★{r.FRating:0.0} / 5 ({r.FLikes:N0} likes)"
-            : $"F95zone user rating: not rated yet ({r.FLikes:N0} likes)",
-        CatalogSites.Steam when hasSteam && r.SReviewCount > 0 && r.SReviewPercent is { } pct =>
-            $"Steam user reviews: {r.SReviewSummary ?? "Rated"}, {pct}% positive of {r.SReviewCount:N0}",
-        CatalogSites.Steam when hasSteam => "Steam user reviews: none yet",
-        _ => $"No {site.Name} user rating available"
-    };
-
     /// <param name="pinnedTags">Shown first and never cut (selected and sexual-content tags); see
     /// <see cref="GetPinnedTagsAsync"/>.</param>
     private static VnStoreItem ToItem(Row r, List<string> vnTags, List<string> f95Tags, List<string> steamTags,
@@ -906,24 +925,30 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
                 : $"Steam {r.SReviewCount:N0} reviews");
         if (hasF95) reviews.Add((r.FRating > 0 ? $"F95zone ★{r.FRating:0.0} · " : "F95zone ") + $"{r.FLikes:N0} likes");
 
-        // Only real hosts; VNDB is a database, not a place to get the game. F95zone and Steam URLs are known up
-        // front; other store URLs are looked up on click.
+        // F95zone, Steam, itch.io and VNDB. F95zone, Steam (mirrored games) and VNDB URLs and main images are known
+        // up front; an itch.io page (and a Steam page known only from VNDB) is looked up on hover or click.
+        var hasVndb = r.VnId != null;
         var sites = CatalogSites.All
             .Where(s => s.Id switch
             {
                 CatalogSites.F95 => hasF95,
                 CatalogSites.Steam => hasSteam || stores.Contains(s.Id),
+                CatalogSites.Vndb => hasVndb,
                 _ => stores.Contains(s.Id)
             })
             .Select((s, i) => new SourceLink(s.Id, s.Name, s.Id switch
             {
                 CatalogSites.F95 => F95ZoneRepo.ThreadUrl(r.ThreadId!.Value),
                 CatalogSites.Steam => steamUrl,
+                CatalogSites.Vndb => $"https://vndb.org/{r.VnId}",
                 _ => null
-            }, i == 0)
+            }, i == 0, s.Id switch
             {
-                ToolTip = $"{SiteRatingText(s, r, hasF95, hasSteam)}\nClick to open on {s.Name}"
-            })
+                CatalogSites.F95 => r.FCover,
+                CatalogSites.Steam when hasSteam => r.SImage,
+                CatalogSites.Vndb => r.VImage,
+                _ => null
+            }))
             .ToList();
 
         // The title's top tags (VNDB, topped up from F95zone and Steam to 10), after the pinned ones.

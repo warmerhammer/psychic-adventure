@@ -6,17 +6,13 @@ using ImageViewer_AVN.Commands;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.DataModels.DownloadManager;
+using ImageViewer_AVN.Services.Import;
 using Microsoft.Web.WebView2.Core;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
 
 public class DownloadPanelViewModel : WorkspaceViewModel
 {
-    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".cbz", ".zip", ".pdf", ".torrent"
-    };
-
     public event EventHandler? OnDownloadCompleted;
 
     /// <summary>The user cancelled an external (Steam) download in the panel; the sender is its DownloadIntent.</summary>
@@ -141,9 +137,9 @@ public class DownloadPanelViewModel : WorkspaceViewModel
         var ext = Path.GetExtension(downloadIntent.FileName) ?? string.Empty;
         DownloadIntents.Add(downloadIntent);
 
-        if (AllowedExtensions.Contains(ext)) return;
+        if (downloadIntent.IsExternal || ImportFiles.IsAllowedDownload(downloadIntent.FileName ?? "")) return;
         downloadIntent.State = CoreWebView2DownloadState.Interrupted;
-        downloadIntent.ErrorMessage = $"Download blocked: {ext} is a potentially unsafe file type.";
+        downloadIntent.ErrorMessage = $"Download blocked: only visual novel archives (.zip, .7z, .rar) can be downloaded here, not {ext} files.";
         OnPropertyChanged(nameof(DownloadIntents));
     }
 

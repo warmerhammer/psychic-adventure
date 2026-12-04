@@ -34,7 +34,11 @@
             </ContextMenu>
 
             <ContextMenu x:Key="EntryMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
-                <MenuItem Header="Play" Command="{Binding PlayCommand}" FontWeight="SemiBold" />
+                <MenuItem Header="Open" Command="{Binding OpenCommand}" FontWeight="SemiBold" />
+                <MenuItem Header="Open in new tab" Command="{Binding OpenInNewTabCommand}" />
+                <MenuItem Header="Open in new window" Command="{Binding OpenInNewWindowCommand}" />
+                <Separator />
+                <MenuItem Header="Play" Command="{Binding PlayCommand}" />
                 <MenuItem Header="Install via Steam" Command="{Binding InstallViaSteamCommand}"
                           Visibility="{Binding IsNotInstalled, Converter={StaticResource BoolToVis}}" />
                 <MenuItem Header="Show in Explorer" Command="{Binding ShowInExplorerCommand}"
@@ -406,6 +410,8 @@
                                     Command="{Binding InstallViaSteamCommand}"
                                     ToolTip="Opens Steam's install dialog for this game"
                                     Visibility="{Binding IsNotInstalled, Converter={StaticResource BoolToVis}}" />
+                            <Button Style="{StaticResource LibButton}" Content="Open gallery" Margin="0 0 8 8"
+                                    Command="{Binding OpenCommand}" />
                             <Button Style="{StaticResource LibButton}" Content="Show in Explorer" Margin="0 0 8 8"
                                     Command="{Binding ShowInExplorerCommand}"
                                     IsEnabled="{Binding CanShowInExplorer}" />
@@ -734,6 +740,20 @@
 
             <ContentControl Grid.Row="1" Content="{Binding Current}" Focusable="False"
                             ContentTemplateSelector="{StaticResource PageTemplateSelector}" />
+
+            <!-- An entry's gallery ("Open"), over the main area until Back to Library or another row is chosen.
+                 The GalleryViewModel template comes from MainWindowResources. -->
+            <ContentControl Grid.Row="1" Content="{Binding Gallery}" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Gallery}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
         </Grid>
     </Grid>
 

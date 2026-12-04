@@ -23,6 +23,17 @@
         <converters:MultiplyConverter x:Key="Multiply" />
         <converters:EqualityMultiConverter x:Key="EqualityMulti" />
 
+        <!-- Right-click menu of a store card. The card's Tag holds this page's view model (a context menu isn't in
+             the visual tree, so it can't reach the UserControl itself); its DataContext is the card's VnStoreItem. -->
+        <ContextMenu x:Key="StoreCardMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
+            <MenuItem Header="Open" FontWeight="SemiBold" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Open in new tab" InputGestureText="Middle-click" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Open in new window" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenInNewWindowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        </ContextMenu>
+
         <!-- ============ Header controls ============ -->
 
         <!-- Filters toggle: ink-900 at rest, solid amber-400 when open -->
@@ -583,7 +594,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Source link on a card ("F95zone · Steam · itch.io"): amber text, underlined on hover -->
+        <!-- Source link on a card ("F95zone · Steam · itch.io · VNDB"): amber text, underlined on hover -->
         <Style x:Key="SourceLinkButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
             <Setter Property="FontSize" Value="11" />
@@ -610,9 +621,29 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="Separator" Text=" · " FontSize="11"
                            Foreground="{StaticResource Ink500ColorBrush}" />
+                <!-- Hover: the title's main image on that site (looked up on first hover if not in the catalog) -->
                 <Button Style="{StaticResource SourceLinkButton}" Content="{Binding Name}"
-                        ToolTip="{Binding ToolTip}"
-                        Click="OnSourceLinkClick" />
+                        Click="OnSourceLinkClick"
+                        ToolTipOpening="OnSourceLinkToolTipOpening"
+                        ToolTipService.InitialShowDelay="250"
+                        ToolTipService.ShowDuration="60000"
+                        ToolTipService.Placement="Top">
+                    <Button.ToolTip>
+                        <ToolTip Background="{StaticResource Ink900ColorBrush}"
+                                 BorderBrush="{StaticResource Ink700ColorBrush}"
+                                 BorderThickness="1" Padding="4">
+                            <StackPanel MaxWidth="360">
+                                <Image Source="{Binding Image, TargetNullValue={x:Null}}"
+                                       MaxWidth="360" MaxHeight="260" Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Visibility="{Binding Image, Converter={StaticResource NotEmptyStringToVis}}" />
+                                <TextBlock Text="{Binding ImageStatus}" FontSize="12" Margin="8 6"
+                                           Foreground="{StaticResource Ink300ColorBrush}"
+                                           Visibility="{Binding ImageStatus, Converter={StaticResource NotEmptyStringToVis}}" />
+                            </StackPanel>
+                        </ToolTip>
+                    </Button.ToolTip>
+                </Button>
             </StackPanel>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsFirst}" Value="True">
@@ -1263,10 +1294,15 @@
 
                 <Border x:Name="Hero" DataContext="{Binding FeaturedItem}" CornerRadius="24" BorderThickness="1"
                         BorderBrush="{StaticResource Ink800ColorBrush}" Background="{StaticResource Ink900ColorBrush}"
-                        Cursor="Hand">
+                        Cursor="Hand"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        ContextMenu="{StaticResource StoreCardMenu}">
                     <Border.InputBindings>
                         <MouseBinding Gesture="LeftClick"
                                       Command="{Binding DataContext.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      CommandParameter="{Binding}" />
+                        <MouseBinding Gesture="MiddleClick"
+                                      Command="{Binding DataContext.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       CommandParameter="{Binding}" />
                     </Border.InputBindings>
                     <Border.Triggers>
@@ -1485,13 +1521,18 @@
                     <DataTemplate>
                         <Border x:Name="Card" Margin="10" CornerRadius="16" BorderThickness="1"
                                 Background="{StaticResource Ink900ColorBrush}"
-                                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
+                                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand"
+                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                ContextMenu="{StaticResource StoreCardMenu}">
                             <Border.RenderTransform>
                                 <TranslateTransform />
                             </Border.RenderTransform>
                             <Border.InputBindings>
                                 <MouseBinding Gesture="LeftClick"
                                               Command="{Binding DataContext.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              CommandParameter="{Binding}" />
+                                <MouseBinding Gesture="MiddleClick"
+                                              Command="{Binding DataContext.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                               CommandParameter="{Binding}" />
                             </Border.InputBindings>
 
@@ -1738,10 +1779,15 @@
                     <DataTemplate>
                         <Border x:Name="Row" Margin="0 0 0 16" Padding="16" CornerRadius="16" BorderThickness="1"
                                 Background="{StaticResource Ink900ColorBrush}"
-                                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
+                                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand"
+                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                ContextMenu="{StaticResource StoreCardMenu}">
                             <Border.InputBindings>
                                 <MouseBinding Gesture="LeftClick"
                                               Command="{Binding DataContext.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              CommandParameter="{Binding}" />
+                                <MouseBinding Gesture="MiddleClick"
+                                              Command="{Binding DataContext.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                               CommandParameter="{Binding}" />
                             </Border.InputBindings>
                             <Grid>

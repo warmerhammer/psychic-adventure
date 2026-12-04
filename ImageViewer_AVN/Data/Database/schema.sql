@@ -400,3 +400,22 @@ CREATE TABLE IF NOT EXISTS ImportHistory
 
 CREATE INDEX IF NOT EXISTS IX_ImportHistory_AtUtc
     ON ImportHistory (AtUtc);
+
+-- ========== Steam library (SteamLibraryService) ==========
+
+-- The user's choice for one installed Steam app: "This is a visual novel" (1) or unmarked although the catalog
+-- matched it (0). No row: the catalog decides.
+CREATE TABLE IF NOT EXISTS SteamVnOverrides
+(
+    AppId      INTEGER PRIMARY KEY,
+    IsVn       INTEGER NOT NULL,
+    UpdatedUtc TEXT    NOT NULL
+);
+
+-- Steam apps seen installed, with when they were first seen. "Automatically add newly installed Steam VNs" adds an
+-- app once, when it's first seen after the setting was turned on.
+CREATE TABLE IF NOT EXISTS SteamSeenApps
+(
+    AppId        INTEGER PRIMARY KEY,
+    FirstSeenUtc TEXT    NOT NULL
+);

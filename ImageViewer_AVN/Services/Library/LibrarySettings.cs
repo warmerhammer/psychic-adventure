@@ -1,11 +1,12 @@
 using System.Text.Json;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.Services.ScrapingEngine;
+using ImageViewer_AVN.Services.Steam;
 
 namespace ImageViewer_AVN.Services.Library;
 
-/// <summary><see cref="ILibrarySettings"/> over the app's settings (<see cref="GlobalContext"/>).</summary>
-public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings
+/// <summary><see cref="ILibrarySettings"/> and <see cref="ISteamSettings"/> over the app's settings (<see cref="GlobalContext"/>).</summary>
+public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings, ISteamSettings
 {
     public Task Ready => global.Initialization;
 
@@ -78,4 +79,36 @@ public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings
             : SettingsKeys.DefaultMaxExtractSizeGb) * 1024L * 1024 * 1024;
         set => global.SetSetting(SettingsKeys.MaxExtractSizeGb, Math.Max(1, value / (1024L * 1024 * 1024)).ToString());
     }
+
+    // ---- Steam (ISteamSettings)
+
+    public bool SteamLibraryEnabled
+    {
+        get => !bool.TryParse(global.GetSetting(SettingsKeys.SteamLibraryEnabled), out var on) || on;
+        set => global.SetSetting(SettingsKeys.SteamLibraryEnabled, value ? "true" : "false");
+    }
+
+    public string? SteamPathOverride
+    {
+        get => global.GetSetting(SettingsKeys.SteamPath) is { Length: > 0 } path ? path : null;
+        set => global.SetSetting(SettingsKeys.SteamPath, value?.Trim() ?? "");
+    }
+
+    public bool AutoAddNewSteamVns
+    {
+        get => bool.TryParse(global.GetSetting(SettingsKeys.SteamAutoAddNewVns), out var on) && on;
+        set
+        {
+            if (value == AutoAddNewSteamVns) return;
+            global.SetSetting(SettingsKeys.SteamAutoAddEnabledAt,
+                value ? DateTimeOffset.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "");
+            global.SetSetting(SettingsKeys.SteamAutoAddNewVns, value ? "true" : "false");
+        }
+    }
+
+    public DateTimeOffset? AutoAddEnabledAt =>
+        AutoAddNewSteamVns && DateTimeOffset.TryParse(global.GetSetting(SettingsKeys.SteamAutoAddEnabledAt),
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var at)
+            ? at
+            : null;
 }

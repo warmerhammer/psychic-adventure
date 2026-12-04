@@ -128,6 +128,8 @@
                     <ColumnDefinition Width="1.3*" MinWidth="200" />
                     <ColumnDefinition Width="24" />
                     <ColumnDefinition Width="1.1*" MinWidth="180" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="1.1*" MinWidth="180" />
                 </Grid.ColumnDefinitions>
 
                 <!-- Sync directory -->
@@ -265,6 +267,131 @@
                               SelectedValuePath="Id" SelectedValue="{Binding DefaultDestinationId, Mode=TwoWay}"
                               AutomationProperties.Name="Default destination"
                               ToolTip="The collection new downloads are set to import into" />
+                </StackPanel>
+
+                <!-- Steam library: here rather than on the Library page, so it's reachable when Steam isn't found -->
+                <Border Grid.Column="5" Width="24" Visibility="{Binding HasSteamSettings, Converter={StaticResource BoolToVis}}" />
+                <StackPanel Grid.Column="6" Visibility="{Binding HasSteamSettings, Converter={StaticResource BoolToVis}}">
+                  <StackPanel DataContext="{Binding Steam}">
+                    <TextBlock Style="{StaticResource ImFieldLabel}" Text="STEAM" />
+                    <Grid>
+                        <ToggleButton x:Name="SteamToggle" Height="32" Cursor="Hand" HorizontalAlignment="Stretch"
+                                      IsChecked="{Binding IsOpen, Mode=TwoWay}"
+                                      AutomationProperties.Name="Steam library settings"
+                                      ToolTip="Visual novels installed through Steam. Click to change the Steam settings.">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="Bd" CornerRadius="8" BorderThickness="1" Padding="10 0"
+                                            Background="{StaticResource Ink950ColorBrush}" BorderBrush="{StaticResource Ink800ColorBrush}">
+                                        <DockPanel>
+                                            <fluent:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronDown" FontSize="12"
+                                                               VerticalAlignment="Center" Foreground="{StaticResource Ink400ColorBrush}" />
+                                            <fluent:SymbolIcon Symbol="Games" FontSize="14" Margin="0 0 8 0" VerticalAlignment="Center"
+                                                               Foreground="{StaticResource Ink400ColorBrush}" />
+                                            <TextBlock Text="{Binding Summary}" FontSize="12.5" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" Foreground="{StaticResource Ink200ColorBrush}" />
+                                        </DockPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+
+                        <Popup IsOpen="{Binding IsOpen, Mode=TwoWay}" StaysOpen="False"
+                               PlacementTarget="{Binding ElementName=SteamToggle}" Placement="Bottom" VerticalOffset="6"
+                               AllowsTransparency="True" PopupAnimation="Fade">
+                            <Border Width="420" CornerRadius="12" BorderThickness="1" Padding="14 12" Margin="0 0 16 16"
+                                    Background="{StaticResource Ink900ColorBrush}" BorderBrush="{StaticResource Ink700ColorBrush}">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.5" Color="Black" />
+                                </Border.Effect>
+                                <Border.Resources>
+                                    <Style x:Key="ImCheck" TargetType="CheckBox">
+                                        <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+                                        <Setter Property="FontSize" Value="13" />
+                                        <Setter Property="Cursor" Value="Hand" />
+                                        <Setter Property="Margin" Value="0 0 0 10" />
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="CheckBox">
+                                                    <DockPanel Background="Transparent">
+                                                        <Border x:Name="Box" DockPanel.Dock="Left" Width="18" Height="18" CornerRadius="5"
+                                                                BorderThickness="1" Margin="0 1 10 0" VerticalAlignment="Top"
+                                                                Background="{StaticResource Ink950ColorBrush}"
+                                                                BorderBrush="{StaticResource Ink600ColorBrush}">
+                                                            <fluent:SymbolIcon x:Name="Mark" Symbol="Checkmark" FontSize="12"
+                                                                               Visibility="Collapsed"
+                                                                               Foreground="{StaticResource Ink950ColorBrush}" />
+                                                        </Border>
+                                                        <ContentPresenter VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsChecked" Value="True">
+                                                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Amber400ColorBrush}" />
+                                                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+                                                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsEnabled" Value="False">
+                                                            <Setter Property="Opacity" Value="0.5" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Border.Resources>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12" Margin="0 0 0 12"
+                                               Foreground="{StaticResource Ink400ColorBrush}" />
+
+                                    <CheckBox Style="{StaticResource ImCheck}" IsChecked="{Binding SteamLibraryEnabled}">
+                                        <TextBlock Text="Enable Steam library" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                    <CheckBox Style="{StaticResource ImCheck}" IsChecked="{Binding AutoAddNewSteamVns}"
+                                              IsEnabled="{Binding SteamLibraryEnabled}">
+                                        <TextBlock TextWrapping="Wrap"
+                                                   Text="Automatically add newly installed Steam visual novels to the default destination" />
+                                    </CheckBox>
+
+                                    <TextBlock Style="{StaticResource ImFieldLabel}" Text="STEAM FOLDER" Margin="0 4 0 4" />
+                                    <Border Padding="10 6" CornerRadius="8" Background="{StaticResource Ink950ColorBrush}">
+                                        <TextBlock Text="{Binding SteamPathText}" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding SteamPathText}" Foreground="{StaticResource Ink100ColorBrush}" />
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal" Margin="0 8 0 0">
+                                        <Button Style="{StaticResource ImSmallButton}" Content="Change…"
+                                                Command="{Binding ChooseSteamPathCommand}"
+                                                ToolTip="Choose Steam's folder when it isn't found automatically" />
+                                        <Button Style="{StaticResource ImLinkButton}" Content="Use detected" Margin="10 0 0 0"
+                                                Command="{Binding UseDetectedSteamPathCommand}"
+                                                Visibility="{Binding HasSteamPathOverride, Converter={StaticResource BoolToVis}}"
+                                                ToolTip="Forget the chosen folder and use the one Steam registered" />
+                                        <Button Style="{StaticResource ImSmallButton}" Margin="10 0 0 0"
+                                                Content="Refresh Steam library" Command="{Binding RefreshCommand}"
+                                                IsEnabled="{Binding SteamLibraryEnabled}" />
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12" Margin="0 10 0 0"
+                                               Foreground="{StaticResource Red300ColorBrush}"
+                                               Visibility="{Binding Error, Converter={StaticResource NotEmptyStringToVis}}" />
+                                    <TextBlock Text="Steam's folders are only read, never changed." TextWrapping="Wrap"
+                                               FontSize="11.5" Margin="0 10 0 0" Foreground="{StaticResource Ink500ColorBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                  </StackPanel>
                 </StackPanel>
             </Grid>
         </Border>

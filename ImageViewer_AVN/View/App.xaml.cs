@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Database;
 using ImageViewer_AVN.Repos;
@@ -80,8 +80,20 @@ public partial class App : Application
         {
             await library.StartAsync();
 
+            // Steam: the visual novels installed through Steam (after the library, so linked apps are known), and the
+            // ownership index every card's badge reads. A finished catalog sync can change which apps are visual novels.
+            var services = ServiceProvider!;
+            services.GetRequiredService<IVnOwnershipService>();
+            var steam = services.GetRequiredService<SteamLibraryService>();
+            services.GetRequiredService<IMessenger>()
+                .Register<SteamLibraryService, DataModels.Browser.Catalog.CatalogUpdatedMessage>(steam, (s, message) =>
+                {
+                    if (message.Completed) _ = s.ReloadCatalogAsync();
+                });
+            await steam.StartAsync();
+
             // The Import Manager watches for downloads from startup, not only once its page is opened.
-            var queue = ServiceProvider!.GetRequiredService<ImportQueue>();
+            var queue = ServiceProvider.GetRequiredService<ImportQueue>();
             ServiceProvider.GetRequiredService<IMessenger>()
                 .Register<ImportQueue, QueueImportFile>(queue, (q, message) => _ = q.AddFileAsync(message.Path));
             await queue.StartAsync();
@@ -170,6 +182,21 @@ public partial class App : Application
         services.AddSingleton<IVnLauncher, VnLauncher>();
         services.AddSingleton<GalleryFactory>();
 
+        // Steam library and ownership (docs/ARCHITECTURE.md, "Steam" and "Ownership")
+        services.AddSingleton<ISteamSettings>(sp => (LibrarySettings)sp.GetRequiredService<ILibrarySettings>());
+        services.AddSingleton<SqliteSteamLibraryStore>();
+        services.AddSingleton<ISteamLibraryStore>(sp => sp.GetRequiredService<SqliteSteamLibraryStore>());
+        services.AddSingleton<ISteamVnCatalog>(sp => sp.GetRequiredService<SqliteSteamLibraryStore>());
+        services.AddSingleton(sp => new SteamLibraryService(
+            sp.GetRequiredService<ISteamSettings>(),
+            sp.GetRequiredService<ISteamLibraryStore>(),
+            sp.GetRequiredService<ISteamVnCatalog>(),
+            sp.GetRequiredService<LibraryService>(),
+            sp.GetRequiredService<IUiDispatcher>(),
+            SteamLibrary.FindSteamPath,
+            sp.GetService<ILogger<SteamLibraryService>>()));
+        services.AddSingleton<IVnOwnershipService, VnOwnershipService>();
+
         // Import Manager
         services.AddSingleton(new FileStability());
         services.AddSingleton<ImportWatcher>();
@@ -183,6 +210,7 @@ public partial class App : Application
         services.AddTransient<ImportPanelViewModel>();
         services.AddTransient<BrowserShellViewModel>();
         services.AddTransient<MainWindowViewModel>();
+        services.AddTransient<SteamSettingsViewModel>();
         services.AddTransient<ImportManagerViewModel>();
         services.AddTransient<NavigationSidebarViewModel>();
         services.AddTransient<LibraryShellViewModel>();

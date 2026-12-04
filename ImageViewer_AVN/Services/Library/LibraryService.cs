@@ -323,9 +323,10 @@ public sealed class LibraryService : IDisposable
 
     /// <summary>
     /// Puts an installed Steam app in a collection by writing a Steam link there. An app already linked elsewhere is
-    /// moved instead (a visual novel lives in at most one collection). The game itself is never touched.
+    /// moved instead (a visual novel lives in at most one collection). The game itself is never touched. A new link
+    /// gets <paramref name="iconFile"/> (the game's program) as its icon when given, so Explorer shows the game's icon.
     /// </summary>
-    public async Task<LibraryEntry> PlaceSteamAppAsync(long appId, string title, Guid collectionId)
+    public async Task<LibraryEntry> PlaceSteamAppAsync(long appId, string title, Guid collectionId, string? iconFile = null)
     {
         var id = await RunAsync(() =>
         {
@@ -341,8 +342,14 @@ public sealed class LibraryService : IDisposable
             var path = LibraryNames.UniquePath(to.Path, LibraryNames.Sanitize(title), ".url");
             var newId = Guid.NewGuid();
             Suppress(path);
-            HiddenFile.WriteAllBytes(path,
-                InternetShortcut.Create(InternetShortcut.SteamRunUrl(appId)).WithLibraryId(newId).ToBytes(), hidden: false);
+            var shortcut = InternetShortcut.Create(InternetShortcut.SteamRunUrl(appId));
+            // Shortcuts are written in Latin-1 (as Windows writes them); a path it can't hold would point nowhere,
+            // so such a link goes without an icon.
+            if (!string.IsNullOrWhiteSpace(iconFile) && iconFile.All(c => c <= '\u00FF'))
+                shortcut = shortcut
+                    .WithValue(InternetShortcut.ShortcutSection, "IconFile", iconFile)
+                    .WithValue(InternetShortcut.ShortcutSection, "IconIndex", "0");
+            HiddenFile.WriteAllBytes(path, shortcut.WithLibraryId(newId).ToBytes(), hidden: false);
             return newId;
         });
         return FindEntry(id)!;

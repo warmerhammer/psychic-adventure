@@ -32,7 +32,16 @@ internal sealed class FakeLauncher : IVnLauncher
         return Task.FromResult(true);
     }
 
+    public List<long> LaunchedSteamApps { get; } = [];
+
     public Task<bool> ChooseExecutableAsync(LibraryEntry entry) => Task.FromResult(false);
+
+    public Task LaunchSteamAppAsync(long appId)
+    {
+        LaunchedSteamApps.Add(appId);
+        return Task.CompletedTask;
+    }
+
     public bool IsRunning(Guid entryId) => Running.Contains(entryId);
 }
 

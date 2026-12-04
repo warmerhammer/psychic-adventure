@@ -41,7 +41,7 @@
             </wv2:WebView2.Source>
         </wv2:WebView2>
 
-        <!-- Stands in for the page while something WPF is open over it (see WebView.IsCoveredByOverlay). -->
+        <!-- Stands in for the page while something WPF is open over it (see SetCovered in WebView.xaml.cs). -->
         <Image x:Name="CoverSnapshot" Stretch="Fill" Visibility="Collapsed" IsHitTestVisible="False" />
     </Grid>
 </UserControl>

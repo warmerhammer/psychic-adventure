@@ -65,7 +65,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
             }
 
             if (_tabs.Count == 0)
-                _tabs.Add(new HomePageViewModel());
+                _tabs.Add(new HomePageViewModel { DisplayName = "Home" }); // the browser's first tab
 
             return _tabs;
         }
@@ -402,7 +402,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
         if (SelectedWorkspace is null) return;
         if (SelectedWorkspace.GetType() == typeof(HomePageViewModel)) return;
 
-        PushWorkspace(new HomePageViewModel());
+        PushWorkspace(new HomePageViewModel { DisplayName = "Home" });
     }
 
     // A workspace asked to show another workspace in this tab.

@@ -51,6 +51,9 @@ public record CatalogIds(string? VndbId, long? F95ThreadId, long? SteamAppId)
     public bool IsEmpty => string.IsNullOrWhiteSpace(VndbId) && F95ThreadId == null && SteamAppId == null;
 }
 
+/// <summary>A title's tag: the name shown and the name as stored, which <see cref="CatalogQuery.TagNames"/> takes.</summary>
+public record CatalogTag(string Name, string QueryName);
+
 /// <summary>
 /// The combined catalog behind the home page: every VNDB entry plus every F95zone game and every Steam visual novel.
 /// F95zone threads and Steam games that match a VNDB entry are merged into that entry's card (see
@@ -491,6 +494,86 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
     }
 
     /// <summary>
+    /// Every tag of one title from all three sites, for the gallery: VNDB's non-spoiler tags (highest rated first), then
+    /// Steam's (by rank), then F95zone's. The same name from two sites is listed once. A title is found by its own ids
+    /// and through its VNDB entry (F95zone threads and Steam games matched to it).
+    /// </summary>
+    public async Task<List<CatalogTag>> GetAllTagsAsync(string? vndbId, long? f95ThreadId, long? steamAppId,
+        CancellationToken ct = default)
+    {
+        var vn = string.IsNullOrWhiteSpace(vndbId) ? null : vndbId.Trim().ToLowerInvariant();
+        if (vn == null && f95ThreadId == null && steamAppId == null) return [];
+
+        await using var db = await OpenAsync(ct);
+        await using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+                          SELECT Name, 0 AS Src, -Rating AS Ord FROM VndbVnTags WHERE VnId = @Vn AND Spoiler = 0
+                          UNION ALL
+                          SELECT Name, 1, Rank FROM SteamGameTags
+                          WHERE AppId = @App OR AppId IN (SELECT AppId FROM SteamGames WHERE VnId = @Vn)
+                          UNION ALL
+                          SELECT Name, 2, 0 FROM F95GameTags
+                          WHERE ThreadId = @Thread OR ThreadId IN (SELECT ThreadId FROM F95Games WHERE VnId = @Vn)
+                          ORDER BY Src, Ord, Name
+                          """;
+        cmd.Parameters.AddWithValue("@Vn", Db(vn));
+        cmd.Parameters.AddWithValue("@App", Db(steamAppId));
+        cmd.Parameters.AddWithValue("@Thread", Db(f95ThreadId));
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<CatalogTag>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var name = reader.GetString(0);
+            var display = reader.GetInt32(1) == 2 ? F95DisplayName(name) : name;
+            if (seen.Add(display)) result.Add(new CatalogTag(display, name));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Titles like this one, for the gallery: the most popular titles that share its strongest tags (first its top two
+    /// together, then each of its top three alone), never the title itself.
+    /// </summary>
+    /// <param name="tags">The title's tags, strongest first (see <see cref="GetAllTagsAsync"/>).</param>
+    /// <param name="self">The title's own card, to leave out; null when the catalog doesn't have it.</param>
+    public async Task<List<VnStoreItem>> GetRecommendedAsync(IReadOnlyList<CatalogTag> tags, VnStoreItem? self,
+        int count = 12, CancellationToken ct = default)
+    {
+        // Engine and status tags (F95zone) say nothing about what a visual novel is about.
+        var names = tags.Select(t => t.QueryName)
+            .Where(n => !n.StartsWith("engine:", StringComparison.OrdinalIgnoreCase)
+                        && !n.StartsWith("status:", StringComparison.OrdinalIgnoreCase))
+            .Take(3).ToList();
+        if (names.Count == 0) return [];
+
+        var rounds = new List<string[]>();
+        if (names.Count >= 2) rounds.Add([names[0], names[1]]);
+        rounds.AddRange(names.Select(n => new[] { n }));
+
+        var result = new List<VnStoreItem>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (self != null) seen.Add(Key(self));
+        foreach (var round in rounds)
+        {
+            if (result.Count >= count) break;
+            var page = await SearchAsync(new CatalogQuery(null, round, [], "best", 0, count + 1), ct);
+            foreach (var item in page.Items)
+            {
+                if (result.Count >= count) break;
+                if (seen.Add(Key(item))) result.Add(item);
+            }
+        }
+
+        return result;
+
+        static string Key(VnStoreItem item) =>
+            item.VndbId ?? (string.IsNullOrEmpty(item.StoreUrl) ? item.Title : item.StoreUrl);
+    }
+
+    /// <summary>
     /// SQL that is true when the tag <paramref name="column"/> contains the whole word "sex" or "sexual"
     /// ("Sexual Content", "vaginal sex", "Double Penetration (Group Sex)"). Not matched: "No Sexual Content",
     /// "Non-sexual Cosplay" and orientation tags like "Bisexual Protagonist" or "Homosexual Hero".
@@ -925,8 +1008,9 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
                 : $"Steam {r.SReviewCount:N0} reviews");
         if (hasF95) reviews.Add((r.FRating > 0 ? $"F95zone ★{r.FRating:0.0} · " : "F95zone ") + $"{r.FLikes:N0} likes");
 
-        // F95zone, Steam, itch.io and VNDB. F95zone, Steam (mirrored games) and VNDB URLs and main images are known
-        // up front; an itch.io page (and a Steam page known only from VNDB) is looked up on hover or click.
+        // F95zone, Steam, itch.io, Patreon, SubscribeStar and VNDB. F95zone, Steam (mirrored games) and VNDB URLs and
+        // main images are known up front; the other pages (and a Steam page known only from VNDB) are looked up from
+        // VNDB's release links on hover or click.
         var hasVndb = r.VnId != null;
         var sites = CatalogSites.All
             .Where(s => s.Id switch

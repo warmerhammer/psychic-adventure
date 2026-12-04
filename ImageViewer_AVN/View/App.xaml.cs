@@ -80,6 +80,9 @@ public partial class App : Application
         {
             await library.StartAsync();
 
+            // One AVN row per library entry (play time, saved scenes), kept up to date with the library.
+            ServiceProvider!.GetRequiredService<LibraryAvnSync>().Start();
+
             // Steam: the visual novels installed through Steam (after the library, so linked apps are known), and the
             // ownership index every card's badge reads. A finished catalog sync can change which apps are visual novels.
             var services = ServiceProvider!;
@@ -179,6 +182,7 @@ public partial class App : Application
         services.AddSingleton<IRecycleBin, WindowsRecycleBin>();
         services.AddSingleton<LibraryService>();
         services.AddSingleton<IExecutablePicker, WpfExecutablePicker>();
+        services.AddSingleton<LibraryAvnSync>();
         services.AddSingleton<IVnLauncher, VnLauncher>();
         services.AddSingleton<GalleryFactory>();
 

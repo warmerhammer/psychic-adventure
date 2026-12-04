@@ -146,6 +146,8 @@ Every external link goes through `Services/Library/LinkPolicy.cs`:
   (the app's SQLite database), **keyed by `VnKey`**, behind interfaces in
   `Interfaces/Library/ILibraryMetadataRepos.cs` (`IVnNotesRepo`, `IVnRatingsRepo`, `IVnReviewsRepo`, `IWishlistRepo`,
   `IImportHistoryRepo`) so a backend can replace them later. Implementations are a later phase.
+- Exception: **play time** (and the saved scenes tied to it) lives in the existing `AVN` table, one row per library
+  entry with **`AVNId` = the entry's id** (see "Play time and saved scenes" below).
 
 ## Opening a visual novel
 
@@ -191,7 +193,20 @@ Phase 2 additions:
 - `RemoveSteamLinkAsync` sends the `.url` to the Recycle Bin through `IRecycleBin` (`SHFileOperation` with undo).
   Local VNs are never deleted from the app.
 
-Tests: `ImageViewer_AVN.Tests` (xUnit). `RealGameLaunchTests` launch real games and are skipped unless
+### Play time and saved scenes
+
+- `LibraryAvnSync` keeps one `AVN` row per library entry (`AVNId` = entry id, `GameFolder` = the entry's folder or
+  `.url`): rows are created for new entries, follow renames and moves, and are deleted when the entry leaves the
+  library. It runs at startup and after every `LibraryService.Changed`. It deletes only rows whose folder is inside the
+  sync directory, and never when the sync directory is missing or the scan is empty. Older import rows are untouched.
+- `VnLauncher` starts a local VN's `.exe` through `VnProcessService.StartVn(entryId, exe)`: the session is added to
+  `AVN.Playtime` (seconds) and `LastOpenedAtUtc` on exit, and Ren'Py saves are captured as saved scenes
+  (`FavoritesBridge`, with the player's consent). `VnProcessService` tracks one VN at a time; a second VN started
+  meanwhile (and HTML VNs) launches untracked. Steam links keep their play time in Steam.
+- `VnTableRepo.SyncLibraryAvnsAsync` runs on its own connection: `SqliteConnectionFactory` shares one connection
+  among all repos, so a transaction there would catch other commands.
+
+Tests: `ImageViewer_AVN.Tests` (xUnit). `PlaytimeTests` cover the AVN rows. `RealGameLaunchTests` launch real games and are skipped unless
 `VNLIB_REAL_GAMES` points at a games folder. They write nothing into it and close the games again.
 
 ## Library page

@@ -17,18 +17,26 @@ public static class CatalogSites
     /// <summary>A VNDB link type: VndbSyncService records which VNs have a release on itch.io.</summary>
     public const string Itch = "itch";
 
+    /// <summary>VNDB link type for the developer's Patreon page (StoreLinkResolver also accepts Patreon posts).</summary>
+    public const string Patreon = "patreon";
+
+    /// <summary>VNDB link type for the developer's SubscribeStar page.</summary>
+    public const string SubscribeStar = "substar";
+
     /// <summary>The title's own VNDB entry (a card has one when it came from, or matched, the VNDB mirror).</summary>
     public const string Vndb = "vndb";
 
     /// <summary>
-    /// Sites shown as filter chips and as source links on the cards, in display order: F95zone, Steam, itch.io
-    /// and VNDB.
+    /// Sites shown as filter chips and as source links on the cards, in display order: F95zone, Steam, itch.io,
+    /// Patreon, SubscribeStar and VNDB.
     /// </summary>
     public static readonly IReadOnlyList<CatalogSite> All =
     [
         new(F95, "F95zone"),
         new(Steam, "Steam"),
         new(Itch, "itch.io"),
+        new(Patreon, "Patreon"),
+        new(SubscribeStar, "SubscribeStar"),
         new(Vndb, "VNDB")
     ];
 
@@ -36,7 +44,8 @@ public static class CatalogSites
     /// The sites from <see cref="All"/> that are VNDB release link types (see the "extlinks" list in
     /// https://api.vndb.org/kana/schema): VndbSyncService records which VNs have a release on each.
     /// </summary>
-    public static IEnumerable<CatalogSite> VndbStores => All.Where(s => s.Id is Steam or Itch);
+    public static IEnumerable<CatalogSite> VndbStores =>
+        All.Where(s => s.Id is Steam or Itch or Patreon or SubscribeStar);
 
     public static string NameOf(string id) => All.FirstOrDefault(s => s.Id == id)?.Name ?? id;
 }

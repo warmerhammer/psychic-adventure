@@ -7,6 +7,9 @@ using CommunityToolkit.Mvvm.Input;
 using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Library;
 using ImageViewer_AVN.Interfaces.Library;
+using ImageViewer_AVN.Repos.LocalDB;
+using ImageViewer_AVN.Services.GameProcess;
+using PlaytimeText_ = ImageViewer_AVN.DataModels.Library.PlaytimeText;
 using ImageViewer_AVN.Services.Library;
 using ImageViewer_AVN.Services.Steam;
 using Microsoft.Extensions.Logging;
@@ -43,13 +46,20 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     private string? _newCollectionError;
     private bool _refreshing;
     private readonly GalleryFactory? _galleryFactory;
+    private readonly VnTableRepo? _avnRepo;
     private GalleryViewModel? _gallery;
 
     public LibraryShellViewModel(LibraryService library, IVnLauncher launcher, ILogger<LibraryShellViewModel>? logger = null,
         CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null, SteamLibraryService? steam = null,
-        GalleryFactory? galleryFactory = null)
+        GalleryFactory? galleryFactory = null, VnTableRepo? avnRepo = null, VnProcessService? sessions = null)
     {
         _galleryFactory = galleryFactory;
+        _avnRepo = avnRepo;
+
+        // A session that ends updates the play time shown. Weak: the service outlives this window's view model.
+        if (sessions != null)
+            System.Windows.WeakEventManager<VnProcessService, EventArgs>.AddHandler(sessions, nameof(VnProcessService.VnExited),
+                OnVnExited);
         if (messenger != null)
             CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<LibraryShellViewModel, DataModels.ShowLibraryEntry>(
                 messenger, this, (shell, message) => shell.ShowEntry(message.EntryId));
@@ -101,7 +111,37 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     public LibraryNavRow? Current
     {
         get => _current;
-        set => SetField(ref _current, value);
+        set
+        {
+            if (SetField(ref _current, value) && value is EntryRowViewModel entry) _ = LoadPlayStatsAsync(entry);
+        }
+    }
+
+    // ---------------------------------------------------------------- play time (AVN table)
+
+    /// <summary>Reads an entry's play time and last session from its AVN row, for the entry page.</summary>
+    internal async Task LoadPlayStatsAsync(EntryRowViewModel entry)
+    {
+        if (_avnRepo == null) return;
+        try
+        {
+            var stats = await _avnRepo.GetPlayStatsAsync(entry.Id);
+            entry.SetPlayStats(stats);
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Reading the play time of {Title} failed", entry.Title);
+        }
+    }
+
+    private void OnVnExited(object? sender, EventArgs e)
+    {
+        // Raised on a thread-pool thread once the session's play time is being saved.
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(500); // let the UPDATE land
+            if (Current is EntryRowViewModel entry) await LoadPlayStatsAsync(entry);
+        });
     }
 
     public IReadOnlyList<EntryRowViewModel> SelectedEntries =>
@@ -294,6 +334,14 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
         var row = Collections.SelectMany(c => c.Entries).FirstOrDefault(e => e.Id == entryId);
         if (row == null) return false;
         row.CollectionRow!.IsExpanded = true;
+        Select(row);
+        return true;
+    }
+
+    /// <summary>Selects a collection (a folder clicked in the navigation sidebar). False when it's gone.</summary>
+    public bool ShowCollection(Guid collectionId)
+    {
+        if (Collections.FirstOrDefault(c => c.Id == collectionId) is not { } row) return false;
         Select(row);
         return true;
     }
@@ -898,6 +946,29 @@ public sealed class EntryRowViewModel : LibraryNavRow
 
     public LibraryEntry Entry { get; }
     public override Guid Id => Entry.Id;
+
+    private string _playtimeText = "";
+    private string? _lastPlayedText;
+
+    /// <summary>Total play time from the AVN table ("12 h 34 m", "Not played yet"); Steam keeps its own.</summary>
+    public string PlaytimeText
+    {
+        get => IsSteamLink ? "Tracked in Steam" : _playtimeText;
+        private set => SetProperty(ref _playtimeText, value);
+    }
+
+    /// <summary>"Today", "3 days ago", a date; null when never played (or a Steam link).</summary>
+    public string? LastPlayedText
+    {
+        get => IsSteamLink ? null : _lastPlayedText;
+        private set => SetProperty(ref _lastPlayedText, value);
+    }
+
+    internal void SetPlayStats(VnPlayStats? stats)
+    {
+        PlaytimeText = PlaytimeText_.Format(stats?.Playtime);
+        LastPlayedText = PlaytimeText_.FormatLastPlayed(stats?.LastPlayedUtc);
+    }
     public override int Level => 2;
 
     public string Title => Entry.Title;

@@ -6,7 +6,6 @@
         xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
         xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
         xmlns:local="clr-namespace:ImageViewer_AVN.View"
-        xmlns:browserVw="clr-namespace:ImageViewer_AVN.View.Browser"
         xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces"
         mc:Ignorable="d"
         SizeToContent="Manual"
@@ -82,18 +81,43 @@
             </Grid.Clip>
 
             <!-- ============ MAIN AREA: toolbar + page ============ -->
-            <!-- Moves right by the menu's width while the menu is pinned, so nothing is under it. -->
-            <Grid x:Name="MainArea">
+            <!-- Moves right by the menu's width while the menu is pinned, so nothing is under it. When unpinned it
+                 waits for the menu's slide-out (SlideOut, 0.25s) before taking the space back: a web page (a native
+                 window, drawn above WPF) would otherwise cover the menu while it slides out. -->
+            <Grid x:Name="MainArea" Margin="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Grid.Style>
                     <Style TargetType="Grid">
-                        <Setter Property="Margin" Value="0" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding NavigationSidebarViewModel.IsPinned}" Value="True">
-                                <Setter Property="Margin" Value="260 0 0 0" />
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ThicknessAnimation Storyboard.TargetProperty="Margin"
+                                                                To="260 0 0 0" Duration="0:0:0.1">
+                                                <ThicknessAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseIn" />
+                                                </ThicknessAnimation.EasingFunction>
+                                            </ThicknessAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                                <DataTrigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ThicknessAnimation Storyboard.TargetProperty="Margin"
+                                                                BeginTime="0:0:0.25"
+                                                                To="0" Duration="0:0:0.15">
+                                                <ThicknessAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </ThicknessAnimation.EasingFunction>
+                                            </ThicknessAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.ExitActions>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -137,7 +161,9 @@
                                 Visibility="{Binding NavigationSidebarViewModel.IsPinned, Converter={StaticResource InverseBoolToVis}}" />
 
 
+                        <!-- Hidden while the menu is pinned: the menu already shows which section is open. -->
                         <TextBlock Text="{Binding SelectedWorkspace.DisplayName, FallbackValue='Your Library'}"
+                                   Visibility="{Binding NavigationSidebarViewModel.IsPinned, Converter={StaticResource InverseBoolToVis}}"
                                    FontSize="12" FontWeight="SemiBold"
                                    VerticalAlignment="Center"
                                    Margin="4 0 4 0"
@@ -209,10 +235,9 @@
             </Border>
 
             <!-- ========= CONTENT ======== -->
-            <!-- IsCoveredByOverlay: web pages show a snapshot while the menu is open over them (WebView2 draws above
-                 WPF content, so the menu would otherwise slide out behind the page). -->
-            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}"
-                              browserVw:WebView.IsCoveredByOverlay="{Binding NavigationSidebarViewModel.IsOverlayOpen}" />
+            <!-- Web pages (WebView.xaml.cs) watch the menu and show a snapshot while it's open over them: WebView2
+                 draws above WPF content, so the menu would otherwise slide out behind the page. -->
+            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}" />
             </Grid>
 
             <!-- =========== NAV BAR =========== -->

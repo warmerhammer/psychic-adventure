@@ -1,9 +1,11 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using ImageViewer_AVN.Interfaces;
+using ImageViewer_AVN.ViewModels.Workspaces;
 using ImageViewer_AVN.ViewModels.Workspaces.Browser;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Browser;
@@ -16,25 +18,36 @@ public partial class WebView : IWebBrowser
 {
     private bool _wired;
     private int _coverVersion;
+    private NavigationSidebarViewModel? _menu;
 
-    /// <summary>
-    /// Set (inherited) on the window's content while WPF content is open over it, such as the navigation menu.
-    /// WebView2 is a native child window that always draws above WPF content ("airspace"), so while this is true the
-    /// page is replaced by a snapshot of itself and the live browser is hidden.
-    /// </summary>
-    public static readonly DependencyProperty IsCoveredByOverlayProperty = DependencyProperty.RegisterAttached(
-        "IsCoveredByOverlay", typeof(bool), typeof(WebView),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits, OnIsCoveredByOverlayChanged));
+    /// <summary>How long to wait for the snapshot before hiding the page anyway.</summary>
+    private static readonly TimeSpan SnapshotWait = TimeSpan.FromMilliseconds(120);
 
-    public static bool GetIsCoveredByOverlay(DependencyObject element) =>
-        (bool)element.GetValue(IsCoveredByOverlayProperty);
+    // ---------------------------------------------------------------- navigation menu over the page
+    // WebView2 is a native child window, which always draws above WPF content ("airspace"): without this the menu
+    // would slide out behind the page. While the menu is open over the page (not pinned beside it), the page is
+    // replaced by a snapshot of itself and the live browser is hidden.
 
-    public static void SetIsCoveredByOverlay(DependencyObject element, bool value) =>
-        element.SetValue(IsCoveredByOverlayProperty, value);
-
-    private static void OnIsCoveredByOverlayChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    /// <summary>Watches the navigation menu of the window this page is in.</summary>
+    private void AttachToMenu()
     {
-        if (d is WebView view) view.SetCovered((bool)e.NewValue);
+        DetachFromMenu();
+        _menu = (Window.GetWindow(this)?.DataContext as MainWindowViewModel)?.NavigationSidebarViewModel;
+        if (_menu == null) return;
+        _menu.PropertyChanged += OnMenuPropertyChanged;
+        if (_menu.IsOverlayOpen) SetCovered(true);
+    }
+
+    private void DetachFromMenu()
+    {
+        if (_menu != null) _menu.PropertyChanged -= OnMenuPropertyChanged;
+        _menu = null;
+    }
+
+    private void OnMenuPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(NavigationSidebarViewModel.IsOverlayOpen))
+            SetCovered(_menu?.IsOverlayOpen == true);
     }
 
     /// <summary>Swaps the live page for a snapshot (covered) or back.</summary>
@@ -49,33 +62,42 @@ public partial class WebView : IWebBrowser
             return;
         }
 
-        BitmapImage? snapshot = null;
+        // Capture while the page is still shown, but don't let the menu sit behind it for long: hide the page after
+        // a short wait even if the snapshot isn't ready, and show the snapshot when it is.
+        var capture = CaptureSnapshotAsync();
+        await Task.WhenAny(capture, Task.Delay(SnapshotWait));
+        if (version != _coverVersion) return; // uncovered (or covered again) meanwhile
+
+        WebView2.Visibility = Visibility.Hidden; // hides the native window; layout and page state are kept
+        CoverSnapshot.Visibility = Visibility.Visible;
+
+        var snapshot = await capture;
+        if (version == _coverVersion) CoverSnapshot.Source = snapshot;
+    }
+
+    private async Task<BitmapImage?> CaptureSnapshotAsync()
+    {
         try
         {
-            if (WebView2.CoreWebView2 != null && WebView2.ActualWidth > 0 && WebView2.ActualHeight > 0)
-            {
-                using var stream = new MemoryStream();
-                await WebView2.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
-                stream.Position = 0;
-                snapshot = new BitmapImage();
-                snapshot.BeginInit();
-                snapshot.CacheOption = BitmapCacheOption.OnLoad;
-                snapshot.StreamSource = stream;
-                snapshot.EndInit();
-                snapshot.Freeze();
-            }
+            if (WebView2.CoreWebView2 == null || WebView2.ActualWidth <= 0 || WebView2.ActualHeight <= 0) return null;
+
+            using var stream = new MemoryStream();
+            await WebView2.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+            stream.Position = 0;
+            var snapshot = new BitmapImage();
+            snapshot.BeginInit();
+            snapshot.CacheOption = BitmapCacheOption.OnLoad;
+            snapshot.StreamSource = stream;
+            snapshot.EndInit();
+            snapshot.Freeze();
+            return snapshot;
         }
         catch (Exception ex)
         {
-            // No snapshot: the area just goes blank while covered.
+            // No snapshot: the page area stays blank while covered.
             System.Diagnostics.Debug.WriteLine("WebView snapshot failed: " + ex.Message);
+            return null;
         }
-
-        if (version != _coverVersion) return; // uncovered (or covered again) while capturing
-
-        CoverSnapshot.Source = snapshot;
-        CoverSnapshot.Visibility = Visibility.Visible;
-        WebView2.Visibility = Visibility.Hidden; // hides the native window; layout and page state are kept
     }
 
     public WebView()
@@ -89,6 +111,9 @@ public partial class WebView : IWebBrowser
     {
         try
         {
+            // Every time it's shown (switching tabs or pages recreates or reloads it), not only the first.
+            AttachToMenu();
+
             if (_wired) return;
             _wired = true;
 
@@ -116,9 +141,6 @@ public partial class WebView : IWebBrowser
             {
                 vm.AttachBrowser(this);
             }
-
-            // Shown while something was already open over the window (inherited values don't raise a change).
-            if (GetIsCoveredByOverlay(this)) SetCovered(true);
 
             // Initial focus attempt
             FocusWebContent();
@@ -199,6 +221,9 @@ public partial class WebView : IWebBrowser
 
     private void WebView_Unloaded(object sender, RoutedEventArgs e)
     {
+        DetachFromMenu();
+        SetCovered(false);
+
         // Optional but recommended: detach to avoid leaks if you create/destroy tabs
         if (WebView2.CoreWebView2 is null) return;
 

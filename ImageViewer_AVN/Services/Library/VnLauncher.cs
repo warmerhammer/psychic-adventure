@@ -5,6 +5,7 @@ using System.Windows;
 using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.Library;
 using ImageViewer_AVN.Interfaces.Library;
+using ImageViewer_AVN.Services.GameProcess;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -15,17 +16,26 @@ namespace ImageViewer_AVN.Services.Library;
 /// double-clicked in Explorer). A local visual novel runs the sidecar's executableRelativePath with the executable's
 /// folder as the working directory; without one, the user picks the program (with the best guess preselected) and the
 /// choice is saved to the sidecar, so they are asked once.
+/// <para>
+/// With a <see cref="VnProcessService"/>, a local visual novel's program is started through it, under the entry's AVN
+/// row (kept by <see cref="LibraryAvnSync"/>): the session's play time is added to the row when it exits, and Ren'Py
+/// saves are captured as saved scenes (if the player allows it). It runs one visual novel at a time; a second one is
+/// started untracked.
+/// </para>
 /// </summary>
 public sealed class VnLauncher(
     LibraryService library,
     IExecutablePicker picker,
-    ILogger<VnLauncher>? logger = null) : IVnLauncher
+    ILogger<VnLauncher>? logger = null,
+    VnProcessService? sessions = null,
+    LibraryAvnSync? avnSync = null) : IVnLauncher
 {
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
     private readonly ConcurrentDictionary<Guid, Process> _running = new();
 
     public bool IsRunning(Guid entryId)
     {
+        if (sessions?.CurrentVnId == entryId) return true;
         if (!_running.TryGetValue(entryId, out var process)) return false;
         try
         {
@@ -57,6 +67,7 @@ public sealed class VnLauncher(
         }
 
         ct.ThrowIfCancellationRequested();
+        if (await TryStartTrackedAsync(entry, exe)) return true;
         Start(entry.Id, exe);
         return true;
     }
@@ -80,6 +91,27 @@ public sealed class VnLauncher(
             throw new InvalidOperationException("Choose a program inside the visual novel's own folder.");
 
         await library.SetExecutableAsync(entry.Id, Path.GetRelativePath(entry.Path, full), DetectEngine(full)?.ToString());
+        return true;
+    }
+
+    /// <summary>
+    /// Starts a local visual novel's program through <see cref="VnProcessService"/> (play time, saved scenes). False
+    /// when that isn't possible (no service, an HTML visual novel, or another visual novel is already tracked), so the
+    /// caller starts it the plain way.
+    /// </summary>
+    private async Task<bool> TryStartTrackedAsync(LibraryEntry entry, string exe)
+    {
+        if (sessions == null || avnSync == null) return false;
+        if (!exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return false;
+        if (sessions.IsRunning)
+        {
+            _logger.LogInformation("{Title} started without play time tracking: another visual novel is running",
+                entry.Title);
+            return false;
+        }
+
+        await avnSync.EnsureAsync(library.FindEntry(entry.Id) ?? entry); // the row must exist and have today's folder
+        await sessions.StartVn(entry.Id, exe);
         return true;
     }
 

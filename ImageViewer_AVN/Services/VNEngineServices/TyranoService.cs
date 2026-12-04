@@ -10,7 +10,7 @@ namespace ImageViewer_AVN.Services.VNEngineServices;
 public class TyranoService(
     ILogger<RenpyService> logger,
     ImportRepo importRepo,
-    AvnTableRepo avnRepo
+    VnTableRepo avnRepo
 ) : VnEngineService(logger)
 {
     public override async Task ExtractFilesAsync(

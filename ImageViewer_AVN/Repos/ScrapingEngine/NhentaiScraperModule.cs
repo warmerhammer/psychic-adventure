@@ -130,7 +130,7 @@ public class NhentaiScraperModule(
 
     // ─── Public entry points ──────────────────────────────────────────────────
 
-    public override ImageViewerBook? GetBook()
+    public override VisualNovel? GetBook()
     {
         if (IsGalleryUrl())
         {
@@ -141,7 +141,7 @@ public class NhentaiScraperModule(
 
             try
             {
-                var book = gallery.Deserialize<ImageViewerBook>();
+                var book = gallery.Deserialize<VisualNovel>();
                 if (book is null) return null;
                 book.SourceUrl = url;
                 book.CoverThumbnailPath = GetCoverThumb(gallery);

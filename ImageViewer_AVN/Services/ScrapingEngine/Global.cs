@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Runtime.InteropServices.JavaScript;
+using ImageViewer_AVN.Data.Enums;
 using ImageViewer_AVN.DataModels.User;
 using ImageViewer_AVN.Interfaces.ScrapingEngine;
 using ImageViewer_AVN.Repos.LocalDB;
@@ -48,7 +49,9 @@ public class GlobalContext : IGlobal
         if (!_userSettingsRepo.Settings.TryGetValue(key, out var currentValue)) return;
         if (currentValue == value) return;
         _userSettingsRepo.Settings[key] = value;
-        _ = _userSettingsRepo.UpdateUserSettingsById();
+        _ = SettingsKeys.Defaults.ContainsKey(key)
+            ? _userSettingsRepo.SaveValueAsync(key)
+            : _userSettingsRepo.UpdateUserSettingsById();
     }
 
 

@@ -272,7 +272,7 @@ public class HomePageViewModel : VnStoreBrowserViewModel
         {
             if (_f95Sync is { NeedsVerification: true })
             {
-                NoticeText = "F95zone needs you to finish its security check (or log in) before its games can be added.";
+                NoticeText = "F95zone needs you to finish its security check (or log in) before its visual novels can be added.";
                 NoticeActionText = "Connect F95zone";
                 NoticeActionCommand ??= new AsyncRelayCommand(ConnectF95Async);
                 return;
@@ -295,7 +295,7 @@ public class HomePageViewModel : VnStoreBrowserViewModel
 
             var (vndb, f95, steam) = await _catalog.CountSourcesAsync();
             NoticeText = $"Building the catalog in the background: {vndb:N0} VNDB entries, {f95:N0} F95zone " +
-                         $"games and {steam:N0} Steam games so far. The first sync can take a while; results fill " +
+                         $"visual novels and {steam:N0} Steam visual novels so far. The first sync can take a while; results fill " +
                          "in as it goes.";
         }
         catch (Exception ex)

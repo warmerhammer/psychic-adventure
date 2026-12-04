@@ -9,8 +9,10 @@
         <!-- Windows icon (Explorer, Start, taskbar, Alt+Tab). Built from View\Resources\Icons\hentai_girl_logo.png
              with transparent corners; contains 16-256px sizes. Windows without their own Icon use it too. -->
         <ApplicationIcon>View\Resources\AppIcon\app.ico</ApplicationIcon>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
     </PropertyGroup>
 
+   
     <ItemGroup>
         <!-- Exclude .py files from C# compilation -->
         <Compile Remove="PythonScripts\*.py"/>
@@ -71,11 +73,6 @@
             <XamlRuntime>Wpf</XamlRuntime>
             <SubType>Designer</SubType>
         </Page>
-        <Page Update="View\LocalLibrary\BoltImageGallery.xaml">
-            <Generator>MSBuild:Compile</Generator>
-            <XamlRuntime>Wpf</XamlRuntime>
-            <SubType>Designer</SubType>
-        </Page>
     </ItemGroup>
 
     <ItemGroup>
@@ -100,6 +97,7 @@
         <PackageReference Include="python" Version="3.13.13"/>
         <PackageReference Include="RestSharp" Version="112.1.0"/>
         <PackageReference Include="RestSharp.Serializers.NewtonsoftJson" Version="112.1.0"/>
+        <PackageReference Include="SharpCompress" Version="0.50.12"/>
         <PackageReference Include="WPF-UI" Version="2.1.0"/>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2"/>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.2"/>
@@ -108,15 +106,15 @@
     <ItemGroup>
         <None Remove="View\Resources\Icons\hentai_girl_icon.png"/>
         <Resource Include="View\Resources\Icons\hentai_girl_icon.png"/>
-        <None Remove="View\Resources\Icons\hentai_girl_logo.png" />
-        <Resource Include="View\Resources\Icons\hentai_girl_logo.png" />
+        <None Remove="View\Resources\Icons\hentai_girl_logo.png"/>
+        <Resource Include="View\Resources\Icons\hentai_girl_logo.png"/>
         <None Remove="View\Resources\Icons\mangadex_logo.png"/>
         <Resource Include="View\Resources\Icons\mangadex_logo.png"/>
         <None Remove="View\Resources\Icons\nhentai.png"/>
         <Resource Include="View\Resources\Icons\nhentai.png"/>
         <!-- Inkwell theme fonts (SIL Open Font License): Fraunces = display, Inter = body -->
-        <None Remove="View\Resources\Fonts\*.ttf" />
-        <Resource Include="View\Resources\Fonts\*.ttf" />
+        <None Remove="View\Resources\Fonts\*.ttf"/>
+        <Resource Include="View\Resources\Fonts\*.ttf"/>
     </ItemGroup>
 
     <ItemGroup>

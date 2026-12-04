@@ -263,7 +263,7 @@ public sealed class FavoritesBridge : IDisposable
         }, ct);
 
         if (!result.Ok)
-            throw new InvalidOperationException(result.Error ?? "The game could not load the saved scene.");
+            throw new InvalidOperationException(result.Error ?? "The visual novel could not load the saved scene.");
     }
 
     private sealed class BridgeResult
@@ -303,7 +303,7 @@ public sealed class FavoritesBridge : IDisposable
             {
             }
 
-            throw new TimeoutException("The game did not respond. Is it running with Saved Scenes enabled?");
+            throw new TimeoutException("The visual novel did not respond. Is it running with Saved Scenes enabled?");
         }
     }
 

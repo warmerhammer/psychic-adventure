@@ -8,7 +8,7 @@ using NHentaiAPI.Models.Books;
 
 namespace ImageViewer_AVN.DataModels;
 
-public class ImageViewerBook
+public class VisualNovel
 {
     public bool Ignore { get; init; } = false;
 

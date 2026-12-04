@@ -11,21 +11,13 @@
                     xmlns:downloadpanel="clr-namespace:ImageViewer_AVN.View.Browser.DownloadToastPanelControl"
                     xmlns:importManagerVw="clr-namespace:ImageViewer_AVN.View.ImportManager"
                     xmlns:library="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Library"
-                    xmlns:localLibrary="clr-namespace:ImageViewer_AVN.View.LocalLibrary"
+                    xmlns:libraryVw="clr-namespace:ImageViewer_AVN.View.Library"
                     xmlns:downloadPage="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.ImportManager"
                     mc:Ignorable="d">
 
-    <!-- Local Library -->
-    <DataTemplate DataType="{x:Type library:BoltImageGalleryViewModel}">
-        <localLibrary:BoltImageGallery />
-    </DataTemplate>
-
-    <DataTemplate DataType="{x:Type library:GalleryViewModel}">
-        <localLibrary:Gallery />
-    </DataTemplate>
-
-    <DataTemplate DataType="{x:Type library:PageViewViewModel}">
-        <localLibrary:PageView />
+    <!-- Library: collections in the visual novel sync directory -->
+    <DataTemplate DataType="{x:Type library:LibraryShellViewModel}">
+        <libraryVw:LibraryShell />
     </DataTemplate>
 
     <!-- Browser VMs -->

@@ -313,6 +313,8 @@ public class ImportPanelViewModel : WorkspaceViewModel
                 : ImportStatus.PendingImport;
             _mostRecentlyProcessedIntent = intent;
             await Task.Run(() => { _importRepo.AddImportIntent(intent); }, ct);
+            // The Import Manager lists it (even when its folder isn't a watch folder).
+            _messenger.Send(new QueueImportFile(intent.DownloadedFilePath));
             ct.ThrowIfCancellationRequested();
             UpdateImportPanel(intent.Status, intent.DownloadedFilePath);
         }
@@ -397,7 +399,7 @@ public class ImportPanelViewModel : WorkspaceViewModel
                     SelectedSymbol = Symbol.BookInformation;
                     IconColor = (SolidColorBrush)Application.Current?.Resources["Blue500ColorBrush"]!;
                     Header = "Content already exists in your library";
-                    Detail = "This comic is already in your library. Do you want to overwrite it?";
+                    Detail = "This visual novel is already in your library. Do you want to overwrite it?";
                     CurrentImportStatus = "Rejected";
                     ShowActions = true;
                 }

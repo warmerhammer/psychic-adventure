@@ -23,7 +23,7 @@ public class WebViewViewModel : WorkspaceViewModel
 
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".cbz", ".zip", ".pdf", ".torrent"
+        ".cbz", ".zip", ".7z", ".rar", ".pdf", ".torrent"
     };
 
     private IWebBrowser? _browser;

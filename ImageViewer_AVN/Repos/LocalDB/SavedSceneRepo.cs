@@ -16,7 +16,7 @@ public static class SavedSceneLibrary
 
 /// <summary>
 /// Stores saved-scene records. Swap JsonSavedSceneRepo for an implementation on the same
-/// database as AvnTableRepo when you're ready; nothing else needs to change.
+/// database as VnTableRepo when you're ready; nothing else needs to change.
 /// </summary>
 public interface ISavedSceneRepo
 {

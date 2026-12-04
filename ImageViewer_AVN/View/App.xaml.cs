@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Database;
 using ImageViewer_AVN.Repos;
@@ -9,6 +9,10 @@ using ImageViewer_AVN.ViewModels.Workspaces.Browser;
 using ImageViewer_AVN.ViewModels.Workspaces.Library;
 using ImageViewer_AVN.Services;
 using ImageViewer_AVN.Services.GameProcess;
+using ImageViewer_AVN.Services.Library;
+using ImageViewer_AVN.Services.Import;
+using ImageViewer_AVN.DataModels;
+using ImageViewer_AVN.Interfaces.Library;
 using ImageViewer_AVN.Services.Steam;
 using ImageViewer_AVN.Services.Vndb;
 using ImageViewer_AVN.Services.Catalog;
@@ -60,10 +64,31 @@ public partial class App : Application
             ServiceProvider.GetRequiredService<VndbSyncService>().Start();
             ServiceProvider.GetRequiredService<F95SyncService>().Start();
             ServiceProvider.GetRequiredService<SteamSyncService>().Start();
+
+            // Scan the visual novel sync directory (creating Read Later if missing) and watch it for changes.
+            _ = StartLibraryAsync(ServiceProvider.GetRequiredService<LibraryService>());
         }
         catch (Exception ex)
         {
             await Console.Error.WriteLineAsync("App.xaml.cs > OnStartup() Exception :: " + ex.Message);
+        }
+    }
+
+    private static async Task StartLibraryAsync(LibraryService library)
+    {
+        try
+        {
+            await library.StartAsync();
+
+            // The Import Manager watches for downloads from startup, not only once its page is opened.
+            var queue = ServiceProvider!.GetRequiredService<ImportQueue>();
+            ServiceProvider.GetRequiredService<IMessenger>()
+                .Register<ImportQueue, QueueImportFile>(queue, (q, message) => _ = q.AddFileAsync(message.Path));
+            await queue.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync("App.xaml.cs > StartLibraryAsync() Exception :: " + ex.Message);
         }
     }
 
@@ -82,7 +107,7 @@ public partial class App : Application
         services.AddSingleton<GlobalContext>();
         services.AddSingleton<UserSettingsRepo>();
         services.AddSingleton<UserTableRepo>();
-        services.AddSingleton<AvnTableRepo>();
+        services.AddSingleton<VnTableRepo>();
         services.AddSingleton<ImportRepo>();
         services.AddSingleton<GalleryRepo>();
         services.AddSingleton<RenpyService>();
@@ -90,7 +115,7 @@ public partial class App : Application
         services.AddSingleton<DownloadRepo>();
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
         services.AddSingleton<ExtractZipService>();
-        services.AddSingleton<GameProcessService>();
+        services.AddSingleton<VnProcessService>();
         services.AddSingleton<TyranoService>();
         services.AddSingleton<EngineDetectorService>();
         services.AddSingleton<SteamInstallWatcher>();
@@ -110,15 +135,30 @@ public partial class App : Application
         services.AddSingleton<SavedSearchRepo>();
         services.AddSingleton<ISearchSharingService, LocalSearchSharingService>();
 
+        // Visual novel library (docs/ARCHITECTURE.md)
+        services.AddSingleton<ILibrarySettings, LibrarySettings>();
+        services.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
+        services.AddSingleton<IRecycleBin, WindowsRecycleBin>();
+        services.AddSingleton<LibraryService>();
+        services.AddSingleton<IExecutablePicker, WpfExecutablePicker>();
+        services.AddSingleton<IVnLauncher, VnLauncher>();
+
+        // Import Manager
+        services.AddSingleton(new FileStability());
+        services.AddSingleton<ImportWatcher>();
+        services.AddSingleton<IImportStore, SqliteImportStore>();
+        services.AddSingleton<IImportHistoryRepo>(sp => sp.GetRequiredService<IImportStore>());
+        services.AddSingleton<ArchiveImporter>();
+        services.AddSingleton<ImportQueue>();
+        services.AddSingleton<IImportDialogs, WpfImportDialogs>();
+
         // Register ViewModels
         services.AddTransient<ImportPanelViewModel>();
         services.AddTransient<BrowserShellViewModel>();
         services.AddTransient<MainWindowViewModel>();
         services.AddTransient<ImportManagerViewModel>();
         services.AddTransient<NavigationSidebarViewModel>();
-        services.AddTransient<BoltImageGalleryViewModel>();
-        services.AddTransient<GalleryViewModel>();
-        services.AddTransient<PageViewViewModel>();
+        services.AddTransient<LibraryShellViewModel>();
 
         // Register Views
         services.AddSingleton<MainWindow>();

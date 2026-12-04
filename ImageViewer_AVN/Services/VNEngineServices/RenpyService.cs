@@ -13,8 +13,8 @@ namespace ImageViewer_AVN.Services.VNEngineServices;
 public partial class RenpyService(
     ILogger<RenpyService> logger,
     ImportRepo importRepo,
-    AvnTableRepo avnRepo,
-    GameProcessService gameService) : VnEngineService(logger)
+    VnTableRepo avnRepo,
+    VnProcessService gameService) : VnEngineService(logger)
 {
     private record ProcessResult(int ExitCode, string StdOut, string StdErr);
 
@@ -65,7 +65,7 @@ public partial class RenpyService(
     {
         try
         {
-            await gameService.StartGame(gameId);
+            await gameService.StartVn(gameId);
         }
         catch (Exception ex)
         {

@@ -12,9 +12,9 @@ namespace ImageViewer_AVN.Services.GameProcess;
 /// every save they make with the game's own Save screen is copied into the Image Viewer library,
 /// and those scenes can be loaded again from the app.
 /// </summary>
-public class GameProcessService(
-    ILogger<GameProcessService> logger,
-    AvnTableRepo avnRepo,
+public class VnProcessService(
+    ILogger<VnProcessService> logger,
+    VnTableRepo avnRepo,
     ISavedSceneRepo savedScenes,
     IUserPromptService prompts) : IDisposable
 {
@@ -27,11 +27,11 @@ public class GameProcessService(
 
     private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(60);
 
-    public event EventHandler? GameExited;
+    public event EventHandler? VnExited;
 
     private Process? _process;
     private FavoritesBridge? _bridge;
-    private ImageViewerBook? _currentGame;
+    private VisualNovel? _currentGame;
     private Guid _currentGameId;
     private DateTime _startTime;
 
@@ -42,10 +42,10 @@ public class GameProcessService(
 
     // ---------------------------------------------------------------- launch
 
-    public async Task StartGame(Guid gameId)
+    public async Task StartVn(Guid gameId)
     {
         if (IsRunning)
-            throw new InvalidOperationException("A game is already running.");
+            throw new InvalidOperationException("A visual novel is already running.");
 
         try
         {
@@ -54,10 +54,10 @@ public class GameProcessService(
 
             var gameFolder = game.GameFolder;
             if (!Directory.Exists(gameFolder))
-                throw new DirectoryNotFoundException($"Game folder not found: {gameFolder}");
+                throw new DirectoryNotFoundException($"Visual novel folder not found: {gameFolder}");
 
-            var exe = FindGameExecutable(gameFolder)
-                      ?? throw new FileNotFoundException($"No game executable found in {gameFolder}");
+            var exe = FindVnExecutable(gameFolder)
+                      ?? throw new FileNotFoundException($"No executable found in {gameFolder}");
 
             _currentGame = game;
             _currentGameId = gameId;
@@ -91,11 +91,11 @@ public class GameProcessService(
             },
             EnableRaisingEvents = true
         };
-        process.Exited += OnGameExited;
+        process.Exited += OnVnExited;
 
         if (!process.Start())
         {
-            process.Exited -= OnGameExited;
+            process.Exited -= OnVnExited;
             process.Dispose();
             throw new InvalidOperationException($"Failed to start {exe}");
         }
@@ -108,7 +108,7 @@ public class GameProcessService(
     /// Ren'Py distributions ship &lt;name&gt;.exe next to &lt;name&gt;.py (plus a legacy &lt;name&gt;-32.exe on
     /// older builds), so prefer the exe matching the launcher script over whatever sorts first.
     /// </summary>
-    private static string? FindGameExecutable(string gameFolder)
+    private static string? FindVnExecutable(string gameFolder)
     {
         var exes = Directory.GetFiles(gameFolder, "*.exe", SearchOption.TopDirectoryOnly)
             .Where(e => !Path.GetFileNameWithoutExtension(e).EndsWith("-32", StringComparison.OrdinalIgnoreCase))
@@ -188,12 +188,12 @@ public class GameProcessService(
     public async Task LoadSceneAsync(FavoriteScene scene, CancellationToken ct = default)
     {
         if (!IsRunning)
-            await StartGame(scene.GameId);
+            await StartVn(scene.GameId);
         else if (scene.GameId != _currentGameId)
-            throw new InvalidOperationException("Close the running game before loading a scene from another game.");
+            throw new InvalidOperationException("Close the running visual novel before loading a scene from another one.");
 
         var bridge = _bridge
-                     ?? throw new InvalidOperationException("Saved Scenes isn't enabled for this game.");
+                     ?? throw new InvalidOperationException("Saved Scenes isn't enabled for this visual novel.");
 
         // Generous timeout: a cold launch has to get through Ren'Py startup before the hook answers.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -203,7 +203,7 @@ public class GameProcessService(
 
     // ---------------------------------------------------------------- exit / cleanup
 
-    private void OnGameExited(object? sender, EventArgs e)
+    private void OnVnExited(object? sender, EventArgs e)
     {
         var game = _currentGame;
         var playtime = DateTime.UtcNow - _startTime;
@@ -216,10 +216,10 @@ public class GameProcessService(
             _ = SavePlaytimeAsync(game);
         }
 
-        GameExited?.Invoke(this, EventArgs.Empty);
+        VnExited?.Invoke(this, EventArgs.Empty);
     }
 
-    private async Task SavePlaytimeAsync(ImageViewerBook game)
+    private async Task SavePlaytimeAsync(VisualNovel game)
     {
         try
         {
@@ -240,7 +240,7 @@ public class GameProcessService(
 
         if (_process is not null)
         {
-            _process.Exited -= OnGameExited;
+            _process.Exited -= OnVnExited;
             _process.Dispose();
             _process = null;
         }

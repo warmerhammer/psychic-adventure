@@ -6,7 +6,7 @@ using ImageViewer_AVN.Repos.ScrapingEngine;
 
 namespace ImageViewer_AVN.Services.ScrapingEngine;
 
-public class ScrapingEngine(AvnTableRepo avnTableRepo, ImportRepo importRepo, GlobalContext global)
+public class ScrapingEngine(VnTableRepo vnTableRepo, ImportRepo importRepo, GlobalContext global)
 {
     private readonly Queue<string> _queue = new();
     public event EventHandler<EventArgs>? ImportStatusUpdated;
@@ -110,7 +110,7 @@ public class ScrapingEngine(AvnTableRepo avnTableRepo, ImportRepo importRepo, Gl
         };
         await downloader.DownloadAll(pageUrls, intent.PagesReceived); // throws exception if fails
         book.FilePath = outDir;
-        await avnTableRepo.SaveNewAvn(book);
+        await vnTableRepo.SaveNewAvn(book);
 
         Console.WriteLine($"  Saved to: {outDir}");
         intent.Status = ImportStatus.DownloadCompleted;

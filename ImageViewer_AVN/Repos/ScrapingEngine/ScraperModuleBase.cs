@@ -12,7 +12,7 @@ public abstract class ScraperModuleBase
     {
     }
 
-    public virtual ImageViewerBook? GetBook()
+    public virtual VisualNovel? GetBook()
     {
         return null;
     }

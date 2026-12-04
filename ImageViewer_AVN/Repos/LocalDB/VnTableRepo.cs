@@ -13,14 +13,14 @@ using Microsoft.Extensions.Logging;
 
 namespace ImageViewer_AVN.Repos.LocalDB;
 
-public class AvnTableRepo(IDbConnectionFactory factory)
+public class VnTableRepo(IDbConnectionFactory factory)
 {
     private readonly IDictionary<Guid, CoverThumb> ByBookId =
         new Dictionary<Guid, CoverThumb>();
 
-    private static ILogger<AvnTableRepo> Logger => App.ServiceProvider!.GetRequiredService<ILogger<AvnTableRepo>>();
+    private static ILogger<VnTableRepo> Logger => App.ServiceProvider!.GetRequiredService<ILogger<VnTableRepo>>();
 
-    public async Task SaveNewAvn(ImageViewerBook book)
+    public async Task SaveNewAvn(VisualNovel book)
     {
         var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
@@ -99,7 +99,7 @@ public class AvnTableRepo(IDbConnectionFactory factory)
         }
         catch (Exception e)
         {
-            await Console.Error.WriteLineAsync("AvnTableRepo.cs > SaveNewAvnFromImportIntent() :: " + e.Message);
+            await Console.Error.WriteLineAsync("VnTableRepo.cs > SaveNewAvnFromImportIntent() :: " + e.Message);
             return false;
         }
 
@@ -107,7 +107,7 @@ public class AvnTableRepo(IDbConnectionFactory factory)
     }
 
     /// <summary>Updates an existing AVN row. Returns false if no row has that AVNId.</summary>
-    public async Task<bool> UpdateAvn(ImageViewerBook ivb)
+    public async Task<bool> UpdateAvn(VisualNovel ivb)
     {
         await using var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
@@ -147,12 +147,12 @@ public class AvnTableRepo(IDbConnectionFactory factory)
         }
         catch (Exception e)
         {
-            await Console.Error.WriteLineAsync("AvnTableRepo.cs > UpdateAvn() :: " + e.Message);
+            await Console.Error.WriteLineAsync("VnTableRepo.cs > UpdateAvn() :: " + e.Message);
             return false;
         }
     }
 
-    public async Task<ImageViewerBook?> GetAvnById(Guid avnId)
+    public async Task<VisualNovel?> GetAvnById(Guid avnId)
     {
         var db = await factory.CreateOpenConnectionAsync();
         await using var cmd = db.CreateCommand();
@@ -168,8 +168,8 @@ public class AvnTableRepo(IDbConnectionFactory factory)
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, " AvnTableRepo.cs > GetAvnById() :: ");
-            await Console.Error.WriteLineAsync("AvnTableRepo.cs > GetAVnyById() :: EXCEPTION : " + ex.Message);
+            Logger.LogError(ex, " VnTableRepo.cs > GetAvnById() :: ");
+            await Console.Error.WriteLineAsync("VnTableRepo.cs > GetAVnyById() :: EXCEPTION : " + ex.Message);
         }
 
         return null;
@@ -201,7 +201,7 @@ public class AvnTableRepo(IDbConnectionFactory factory)
         }
         catch (Exception ex)
         {
-            await Console.Error.WriteLineAsync("AvnTableRepo.cs > GetCoverThumbs() :: " + ex.Message);
+            await Console.Error.WriteLineAsync("VnTableRepo.cs > GetCoverThumbs() :: " + ex.Message);
             return [];
         }
     }
@@ -223,7 +223,7 @@ public class AvnTableRepo(IDbConnectionFactory factory)
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, " AvnTableRepo.cs GetCoverThumbById() EXCEPTION ");
+            Logger.LogError(ex, " VnTableRepo.cs GetCoverThumbById() EXCEPTION ");
         }
 
         return null;
@@ -244,8 +244,8 @@ public class AvnTableRepo(IDbConnectionFactory factory)
         }
         catch (Exception ex)
         {
-            await Console.Error.WriteLineAsync("AvnTableRepo.cs > DeleteAVN() :: " + ex.Message);
-            Logger.LogError(ex, "AvnTableRepo.cs > DeleteAVN() :: ");
+            await Console.Error.WriteLineAsync("VnTableRepo.cs > DeleteAVN() :: " + ex.Message);
+            Logger.LogError(ex, "VnTableRepo.cs > DeleteAVN() :: ");
             return false;
         }
     }
@@ -263,7 +263,7 @@ public class AvnTableRepo(IDbConnectionFactory factory)
         await stream.CopyToAsync(fileStream);
     }
 
-    private static ImageViewerBook MapAvnRow(SqliteDataReader r) => new()
+    private static VisualNovel MapAvnRow(SqliteDataReader r) => new()
     {
         Id = Guid.Parse(r.GetString(r.GetOrdinal("AVNId"))),
         Title = r.GetString(r.GetOrdinal("DisplayTitle")),

@@ -26,6 +26,17 @@ CREATE TABLE IF NOT EXISTS UserSettings
         ) REFERENCES User (UserId) ON DELETE CASCADE
 );
 
+-- Settings added after UserSettings, one row per key (no ALTER TABLE needed for new settings). Keys are listed in
+-- SettingsKeys.cs; values are strings (lists as JSON arrays).
+CREATE TABLE IF NOT EXISTS UserSettingValues
+(
+    UserSettingsId TEXT NOT NULL,
+    Key            TEXT NOT NULL,
+    Value          TEXT NOT NULL,
+    PRIMARY KEY (UserSettingsId, Key),
+    FOREIGN KEY (UserSettingsId) REFERENCES UserSettings (UserSettingsId) ON DELETE CASCADE
+);
+
 -- ========== AVN ==========
 CREATE TABLE IF NOT EXISTS AVN
 (
@@ -357,3 +368,35 @@ CREATE INDEX IF NOT EXISTS IX_SearchHistory_SearchedUtc
 
 CREATE INDEX IF NOT EXISTS IX_SearchHistory_ConfigKey
     ON SearchHistory (ConfigKey);
+
+-- ========== Import Manager (docs/ARCHITECTURE.md, "Import Manager") ==========
+
+-- Files the Import Manager no longer lists: dismissed by the user, or already imported. Keyed by path, size and
+-- modified time, so a new download to the same path (an update) is listed again.
+CREATE TABLE IF NOT EXISTS ImportSeenFiles
+(
+    Path          TEXT    NOT NULL COLLATE NOCASE,
+    Size          INTEGER NOT NULL,
+    ModifiedTicks INTEGER NOT NULL,
+    Reason        TEXT    NOT NULL, -- 'dismissed' or 'imported'
+    SeenUtc       TEXT    NOT NULL,
+    PRIMARY KEY (Path, Size, ModifiedTicks)
+);
+
+-- Visual novels imported through the Import Manager (the History tab).
+CREATE TABLE IF NOT EXISTS ImportHistory
+(
+    Id              TEXT PRIMARY KEY, -- Guid
+    VnKey           TEXT NULL,
+    LibraryEntryId  TEXT NULL,        -- the entry's id (its sidecar id)
+    Title           TEXT NOT NULL,
+    SourcePath      TEXT NOT NULL,
+    DestinationPath TEXT NULL,
+    Engine          TEXT NULL,
+    Outcome         INTEGER NOT NULL, -- ImportOutcome
+    FailureReason   TEXT NULL,
+    AtUtc           TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS IX_ImportHistory_AtUtc
+    ON ImportHistory (AtUtc);

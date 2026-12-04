@@ -1,390 +1,688 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
-using System.Windows;
-using System.Windows.Data;
 using System.Windows.Input;
-using ImageViewer_AVN.Data.Enums;
-using ImageViewer_AVN.DataModels.Browser;
-using ImageViewer_AVN.DataModels.ImportManager;
-using ImageViewer_AVN.Repos.LocalDB;
-using ImageViewer_AVN.Services;
-using ImageViewer_AVN.Services.ScrapingEngine;
-using ImageViewer_AVN.Services.Steam;
-using ImageViewer_AVN.Services.VNEngineServices;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using ImageViewer_AVN.DataModels;
+using ImageViewer_AVN.Interfaces.Library;
+using ImageViewer_AVN.Services.Import;
+using ImageViewer_AVN.Services.Library;
 using Microsoft.Extensions.Logging;
-using Microsoft.Win32;
-using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
-using RenpyService = ImageViewer_AVN.Services.VNEngineServices.RenpyService;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.ImportManager;
 
-public class ImportManagerViewModel : WorkspaceViewModel
+/// <summary>Folder and file pickers, replaceable in tests.</summary>
+public interface IImportDialogs
 {
-    private readonly ImportRepo _importRepo;
-    private readonly ScrapingEngine _scrapingEngine;
-    private readonly GlobalContext _globalContext;
-    private readonly RenpyService _renpyService;
-    private readonly ExtractZipService _extractZipService;
-    private readonly TyranoService _tyranoService;
-    private readonly ILogger<ImportManagerViewModel> _logger;
-    private readonly EngineDetectorService _engineDetectorService;
-    private readonly SteamInstallWatcher _steamWatcher;
+    string? PickFolder(string title, string? initialFolder);
+    string? PickArchive(string? initialFolder);
+}
 
-    public ObservableCollection<ImportManagerTab> Tabs { get; private set; } = [];
-    private ObservableCollection<ImportIntent> Imports { get; } = [];
-    public ICollectionView FilteredDownloads { get; }
-
-    public int TotalCount => Imports.Count;
-
-    private string _defaultDownloadDirectory;
-
-    public string DefaultDownloadDirectory
+public sealed class WpfImportDialogs : IImportDialogs
+{
+    public string? PickFolder(string title, string? initialFolder)
     {
-        get => _defaultDownloadDirectory;
-        set
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = title };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder)) dialog.InitialDirectory = initialFolder;
+        return dialog.ShowDialog() == true ? dialog.FolderName : null;
+    }
+
+    public string? PickArchive(string? initialFolder)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            _defaultDownloadDirectory = value;
-            OnPropertyChanged(nameof(DefaultDownloadDirectory));
+            Title = "Choose an archive to import",
+            Filter = "Archives (*.zip;*.7z;*.rar)|*.zip;*.7z;*.rar",
+            CheckFileExists = true
+        };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder)) dialog.InitialDirectory = initialFolder;
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+}
+
+/// <summary>A choice in a destination dropdown: a collection, or "+ New collection…".</summary>
+public sealed record DestinationOption(Guid Id, string Name, bool IsNewCollection = false)
+{
+    public static readonly DestinationOption NewCollection = new(NewCollectionId, "+ New collection…", true);
+
+    /// <summary>The id the "+ New collection…" choice carries, so a row's DestinationId can select it.</summary>
+    public static Guid NewCollectionId { get; } = new("7f1d4c3e-0000-4000-8000-00000000c0de");
+
+    public override string ToString() => Name;
+}
+
+/// <summary>One imported visual novel in the History tab.</summary>
+public sealed class ImportHistoryRow(ImportHistoryRecord record, ImportManagerViewModel owner) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    public ImportHistoryRecord Record { get; } = record;
+    public string Title => Record.Title.Length > 0 ? Record.Title : Path.GetFileName(Record.DestinationPath ?? Record.SourcePath);
+    public string ImportedAtText => Record.At.LocalDateTime.ToString("g");
+    public string Engine => Record.Engine is null or "Unknown" ? "—" : VnDetector.DisplayName(Record.Engine);
+    public string SourceName => Path.GetFileName(Record.SourcePath);
+
+    /// <summary>The collection it's in now (it may have been moved since), or where it was imported to.</summary>
+    public string DestinationName
+    {
+        get
+        {
+            var entry = Record.LibraryEntryId is { } id ? owner.Library.FindEntry(id) : null;
+            var collection = entry != null ? owner.Library.Collections.FirstOrDefault(c => c.Id == entry.CollectionId) : null;
+            return collection?.Name ?? Path.GetFileName(Path.GetDirectoryName(Record.DestinationPath ?? "")) ?? "—";
         }
     }
 
-    private ImportManagerTab? _selectedTab;
+    /// <summary>Where the visual novel is now; null when it's no longer in the library.</summary>
+    public string? CurrentPath => Record.LibraryEntryId is { } id ? owner.Library.FindEntry(id)?.Path : null;
 
-    public ImportManagerTab? SelectedTab
-    {
-        get => _selectedTab;
-        set
-        {
-            if (_selectedTab == value) return;
-            _selectedTab = value;
-            OnSelectedTabChanged(_selectedTab!.Title);
-            OnPropertyChanged(nameof(SelectedTab));
-        }
-    }
+    public bool IsInLibrary => CurrentPath != null;
 
-    public ICommand RemoveCommand { get; }
-    public ICommand RetryCommand { get; }
-    public ICommand PlayCommand { get; }
-    public ICommand TabCloseCommand { get; }
-    public ICommand AddToManagerCommand { get; }
-    public ICommand SelectDefaultDirectoryCommand { get; }
-    public ICommand ViewInLibraryCommand { get; }
-    public ICommand NewTabCommand { get; }
+    public ICommand ShowInLibraryCommand => new RelayCommand(() => owner.ShowInLibrary(this));
+    public ICommand OpenFolderCommand => new RelayCommand(() => owner.OpenFolder(this));
 
-    public ImportManagerViewModel(ImportRepo importRepo, ScrapingEngine scrapingEngine,
-        GlobalContext global, RenpyService renpyService, TyranoService tyranoService,
-        ExtractZipService extractZipService,
-        EngineDetectorService engineDetectorService,
-        SteamInstallWatcher steamWatcher,
-        ILogger<ImportManagerViewModel> logger)
+    public void Refresh() => OnPropertyChanged(string.Empty);
+
+}
+
+/// <summary>
+/// The Import Manager page: settings (sync directory, watch folders, default destination), the New tab (downloads
+/// waiting to be imported, with per-row destinations and bulk actions) and the History tab.
+/// </summary>
+public sealed class ImportManagerViewModel : WorkspaceViewModel
+{
+    private static readonly TimeSpan InfoMessageDuration = TimeSpan.FromSeconds(8);
+
+    private readonly ImportQueue _queue;
+    private readonly ILibrarySettings _settings;
+    private readonly IImportDialogs _dialogs;
+    private readonly IMessenger? _messenger;
+    private readonly ILogger _logger;
+    private readonly DispatcherTimer? _messageTimer;
+    private readonly Dictionary<Guid, Guid?> _lastDestination = [];
+
+    private int _selectedTabIndex;
+    private bool _isWatchFoldersOpen;
+    private string? _message;
+    private bool _messageIsError;
+    private bool _isCreatingCollection;
+    private string _newCollectionName = "";
+    private string? _newCollectionError;
+    private Action<Guid>? _afterNewCollection;
+    private Action? _cancelNewCollection;
+    private int _selectedCount;
+    private bool _syncingDefault;
+
+    public ImportManagerViewModel(ImportQueue queue, LibraryService library, ILibrarySettings settings,
+        IImportDialogs dialogs, IMessenger? messenger = null, ILogger<ImportManagerViewModel>? logger = null)
     {
         DisplayName = "Import Manager";
+        _queue = queue;
+        Library = library;
+        _settings = settings;
+        _dialogs = dialogs;
+        _messenger = messenger;
+        _logger = (ILogger?)logger ?? NullLogger.Instance;
 
-        _logger = logger;
-        _importRepo = importRepo;
-        _scrapingEngine = scrapingEngine;
-        _globalContext = global;
-        _extractZipService = extractZipService;
-        _defaultDownloadDirectory = _globalContext.GetSetting(SettingsIv.DefaultDownloadDirectory);
-        _renpyService = renpyService;
-        _tyranoService = tyranoService;
-        _engineDetectorService = engineDetectorService;
-        _steamWatcher = steamWatcher;
-
-        BuildTabs();
-        _selectedTab = Tabs[0];
-
-        FilteredDownloads = CollectionViewSource.GetDefaultView(Imports);
-        FilteredDownloads.Filter = null; // show all by default
-
-        // Observe Events
-        _scrapingEngine.ImportStatusUpdated += (_, _) =>
+        if (Dispatcher.FromThread(Thread.CurrentThread) != null)
         {
-            Application.Current.Dispatcher.Invoke(() => { FilteredDownloads.Refresh(); });
-        };
+            _messageTimer = new DispatcherTimer { Interval = InfoMessageDuration };
+            _messageTimer.Tick += (_, _) => DismissMessage();
+        }
 
-        // Steam client installs: listed while downloading, imported automatically once Steam finishes.
-        _steamWatcher.InstallStarted += (_, install) =>
-        {
-            if (!Imports.Any(i => i.IntentId == install.Import.IntentId))
-                InsertImportByDate(install.Import);
-            FilteredDownloads.Refresh();
-            UpdateCounts();
-        };
-        _steamWatcher.InstallCompleted += (_, install) =>
-        {
-            FilteredDownloads.Refresh();
-            _ = OnPlayCommand(install.Import);
-        };
-        _steamWatcher.InstallFailed += (_, _) => FilteredDownloads.Refresh();
+        ChangeSyncDirectoryCommand = new AsyncRelayCommand(ChangeSyncDirectoryAsync);
+        OpenSyncDirectoryCommand = new RelayCommand(() => OpenInExplorer(Library.SyncDirectory));
+        ToggleWatchFoldersCommand = new RelayCommand(() => IsWatchFoldersOpen = !IsWatchFoldersOpen);
+        AddWatchFolderCommand = new AsyncRelayCommand(AddWatchFolderAsync);
+        RemoveWatchFolderCommand = new AsyncRelayCommand<string>(RemoveWatchFolderAsync);
+        ScanFolderCommand = new AsyncRelayCommand<string>(ScanFolderAsync);
+        ScanAllCommand = new AsyncRelayCommand(ScanAllAsync);
+        AddArchiveCommand = new AsyncRelayCommand(AddArchiveAsync);
 
-        // Commands
-        RemoveCommand = new RelayCommand(param =>
-        {
-            if (param is not ImportIntent intent) return;
-            _ = OnRemove(intent);
-        });
+        ImportCommand = new AsyncRelayCommand<ImportItem>(item => item == null ? Task.CompletedTask : ImportAsync([item]));
+        CancelImportCommand = new RelayCommand<ImportItem>(item => { if (item != null) _queue.Cancel(item); });
+        DismissCommand = new AsyncRelayCommand<ImportItem>(item => item == null ? Task.CompletedTask : _queue.DismissAsync([item]));
+        ShowInExplorerCommand = new RelayCommand<ImportItem>(item => ShowFileInExplorer(item?.Path));
+        ImportSelectedCommand = new AsyncRelayCommand(() => ImportAsync(SelectedItems.ToList()));
+        DismissSelectedCommand = new AsyncRelayCommand(() => _queue.DismissAsync(SelectedItems.ToList()));
+        ClearSelectionCommand = new RelayCommand(() => { foreach (var item in Items) item.IsSelected = false; });
 
-        RetryCommand = new RelayCommand(param =>
+        CommitNewCollectionCommand = new AsyncRelayCommand(CommitNewCollectionAsync);
+        CancelNewCollectionCommand = new RelayCommand(CancelNewCollection);
+        DismissMessageCommand = new RelayCommand(DismissMessage);
+
+        Items.CollectionChanged += OnItemsChanged;
+        foreach (var item in Items) Track(item);
+        _queue.History.CollectionChanged += (_, _) => RebuildHistory();
+        _queue.Imported += OnImported;
+        Library.Changed += (_, _) => OnLibraryChanged();
+
+        RebuildDestinations();
+        RebuildHistory();
+    }
+
+    internal LibraryService Library { get; }
+
+    // ================================================================ tabs
+
+    /// <summary>0 = New, 1 = History.</summary>
+    public int SelectedTabIndex
+    {
+        get => _selectedTabIndex;
+        set => SetField(ref _selectedTabIndex, value);
+    }
+
+    public int NewCount => Items.Count;
+
+    // ================================================================ settings strip
+
+    public string SyncDirectory => Library.SyncDirectory ?? _settings.VnSyncDirectory;
+
+    public ObservableCollection<string> WatchFolders { get; } = [];
+
+    public string WatchFoldersSummary => WatchFolders.Count switch
+    {
+        0 => "None",
+        1 => FolderLabel(WatchFolders[0]),
+        _ => $"{FolderLabel(WatchFolders[0])} + {WatchFolders.Count - 1} more"
+    };
+
+    public bool IsWatchFoldersOpen
+    {
+        get => _isWatchFoldersOpen;
+        set => SetField(ref _isWatchFoldersOpen, value);
+    }
+
+    /// <summary>Collections, then "+ New collection…". Shared by every destination dropdown.</summary>
+    public ObservableCollection<DestinationOption> Destinations { get; } = [];
+
+    /// <summary>The default destination for new downloads (bound to the settings dropdown).</summary>
+    public Guid? DefaultDestinationId
+    {
+        get => Library.DefaultDestination?.Id;
+        set
         {
-            if (param is not ImportIntent intent) return;
-            // A Steam install that failed before Steam finished has no folder yet: ask Steam again.
-            if (intent.GameFolder is null && SteamInstallWatcher.AppIdFrom(intent) != null)
+            if (_syncingDefault || value == null || value == DefaultDestinationId) return;
+            if (value == DestinationOption.NewCollectionId)
             {
-                _steamWatcher.Retry(intent);
-                FilteredDownloads.Refresh();
+                RaiseLater(nameof(DefaultDestinationId)); // put the dropdown back until the collection exists
+                StartNewCollection(id => SetDefaultDestination(id), () => RaiseLater(nameof(DefaultDestinationId)));
                 return;
             }
 
-            intent.PagesReceived = 0;
-            _ = OnPlayCommand(intent);
-        });
+            SetDefaultDestination(value.Value);
+        }
+    }
 
-        PlayCommand = new RelayCommand(param =>
+    private void SetDefaultDestination(Guid id)
+    {
+        _settings.DefaultDestinationCollectionId = Library.ReadLater?.Id == id ? null : id;
+        OnPropertyChanged(nameof(DefaultDestinationId));
+    }
+
+    public ICommand ChangeSyncDirectoryCommand { get; }
+    public ICommand OpenSyncDirectoryCommand { get; }
+    public ICommand ToggleWatchFoldersCommand { get; }
+    public ICommand AddWatchFolderCommand { get; }
+    public ICommand RemoveWatchFolderCommand { get; }
+    public ICommand ScanFolderCommand { get; }
+    public ICommand ScanAllCommand { get; }
+    public ICommand AddArchiveCommand { get; }
+
+    private async Task ChangeSyncDirectoryAsync()
+    {
+        var folder = _dialogs.PickFolder("Choose the visual novel sync directory", SyncDirectory);
+        if (folder == null) return;
+        if (_settings.WatchFolders.Any(w => IsSameOrInside(folder, w) || IsSameOrInside(w, folder)))
         {
-            if (param is not ImportIntent intent) return;
-            _ = OnPlayCommand(intent);
-        });
+            ShowMessage("The sync directory can't be a watch folder, or inside one (or contain one). Choose another folder.", true);
+            return;
+        }
 
-        TabCloseCommand = new RelayCommand(_ => { });
-        NewTabCommand = new RelayCommand(_ => { });
-        AddToManagerCommand = new RelayCommand(OnAddFromDevice);
-        SelectDefaultDirectoryCommand = new RelayCommand(OnSelectDirectory);
-
-        ViewInLibraryCommand = new RelayCommand(param =>
+        await RunAsync("Changing the sync directory", async () =>
         {
-            if (param is not ImportIntent intent) return;
-            // todo
+            await Library.ChangeSyncDirectoryAsync(folder);
+            OnPropertyChanged(nameof(SyncDirectory));
+            ShowMessage($"The library now shows {folder}. Nothing was moved.");
         });
     }
 
-    private void OnSelectedTabChanged(string tabTitle)
+    private async Task AddWatchFolderAsync()
     {
-        FilteredDownloads.Filter = tabTitle switch
+        var folder = _dialogs.PickFolder("Choose a folder to watch for downloads", WatchFolders.FirstOrDefault());
+        if (folder == null) return;
+        if (Library.SyncDirectory is { } sync && (IsSameOrInside(folder, sync) || IsSameOrInside(sync, folder)))
         {
-            "Completed" => x => ((ImportIntent)x).Status == ImportStatus.Imported,
-            "Queued" => x =>
-                ((ImportIntent)x).Status == ImportStatus.Downloading ||
-                ((ImportIntent)x).Status == ImportStatus.PendingImport ||
-                ((ImportIntent)x).Status == ImportStatus.IsTorrent,
-            "Failed" => x => ((ImportIntent)x).Status == ImportStatus.Failed,
-            _ => null // "All" - no filter
+            ShowMessage("A watch folder can't be the sync directory, or inside it. Choose another folder.", true);
+            return;
+        }
+
+        await RunAsync("Adding the watch folder", async () =>
+        {
+            await _queue.AddWatchFolderAsync(folder);
+            SyncWatchFolders();
+            ShowMessage($"Watching {FolderLabel(folder)}. Downloads that finish from now on are listed; use Scan now for older files.");
+        });
+    }
+
+    private Task RemoveWatchFolderAsync(string? folder) => folder == null
+        ? Task.CompletedTask
+        : RunAsync("Removing the watch folder", async () =>
+        {
+            await _queue.RemoveWatchFolderAsync(folder);
+            SyncWatchFolders();
+        });
+
+    private Task ScanFolderAsync(string? folder) => folder == null
+        ? Task.CompletedTask
+        : RunAsync("Scanning", async () =>
+        {
+            var added = await _queue.ScanFolderAsync(folder);
+            ShowMessage(added == 0 ? $"Nothing new in {FolderLabel(folder)}." : $"Found {Plural(added, "file")} in {FolderLabel(folder)}.");
+        });
+
+    private Task ScanAllAsync() => RunAsync("Scanning", async () =>
+    {
+        var added = 0;
+        foreach (var folder in WatchFolders.ToList()) added += await _queue.ScanFolderAsync(folder);
+        ShowMessage(added == 0 ? "Nothing new in the watch folders." : $"Found {Plural(added, "file")} in the watch folders.");
+    });
+
+    private Task AddArchiveAsync()
+    {
+        var path = _dialogs.PickArchive(WatchFolders.FirstOrDefault());
+        return path == null ? Task.CompletedTask : RunAsync("Adding the archive", () => _queue.AddFileAsync(path));
+    }
+
+    private void SyncWatchFolders()
+    {
+        WatchFolders.Clear();
+        foreach (var folder in _queue.WatchFolders) WatchFolders.Add(folder);
+        OnPropertyChanged(nameof(WatchFoldersSummary));
+    }
+
+    // ================================================================ New tab
+
+    public ObservableCollection<ImportItem> Items => _queue.Items;
+
+    public IEnumerable<ImportItem> SelectedItems => Items.Where(i => i.IsSelected);
+
+    public int SelectedCount
+    {
+        get => _selectedCount;
+        private set
+        {
+            if (SetField(ref _selectedCount, value)) OnPropertyChanged(nameof(HasSelection));
+        }
+    }
+
+    public bool HasSelection => SelectedCount > 0;
+
+    /// <summary>Bulk "Set destination": choosing a collection applies it to the selected rows, then resets.</summary>
+    public DestinationOption? BulkDestination
+    {
+        get => null;
+        set
+        {
+            if (value == null) return;
+            var targets = SelectedItems.ToList();
+            if (value.IsNewCollection)
+                StartNewCollection(id => _queue.SetDestination(targets, id), null);
+            else
+                _queue.SetDestination(targets, value.Id);
+            RaiseLater(nameof(BulkDestination));
+        }
+    }
+
+    public ICommand ImportCommand { get; }
+    public ICommand CancelImportCommand { get; }
+    public ICommand DismissCommand { get; }
+    public ICommand ShowInExplorerCommand { get; }
+    public ICommand ImportSelectedCommand { get; }
+    public ICommand DismissSelectedCommand { get; }
+    public ICommand ClearSelectionCommand { get; }
+
+    private async Task ImportAsync(IReadOnlyList<ImportItem> items)
+    {
+        var archives = items.Where(i => i.CanImport).ToList();
+        if (archives.Count == 0)
+        {
+            if (items.Any(i => i.IsInstaller)) ShowMessage("Installers aren't imported. Run them yourself if you trust them.");
+            return;
+        }
+
+        await RunAsync("Importing", () => _queue.ImportAsync(archives));
+        var failed = archives.Count(i => i.Status == ImportItemStatus.NeedsAttention);
+        if (failed > 0)
+            ShowMessage(failed == 1 && archives.Count == 1
+                ? $"“{archives[0].FileName}” needs attention: {archives[0].Reason}"
+                : $"{Plural(failed, "import")} need attention. The reason is shown under each name.", true);
+    }
+
+    private void OnImported(ImportItem item, ImportResult result)
+    {
+        var collection = Library.Collections.FirstOrDefault(c => c.Id == result.Entry.CollectionId)?.Name ?? "the library";
+        var archive = result.Archive switch
+        {
+            ArchiveDisposition.Recycled => " The archive went to the Recycle Bin.",
+            ArchiveDisposition.RecycleFailed => " The archive couldn't be sent to the Recycle Bin, so it was kept.",
+            _ => ""
         };
+        ShowMessage($"Imported “{result.Entry.Title}” into {collection}.{archive}");
     }
 
-    public async Task OnUnloadAsync()
+    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        await _importRepo.UpdateImportIntentsOnExit();
+        if (e.OldItems != null)
+            foreach (ImportItem item in e.OldItems)
+            {
+                item.PropertyChanged -= OnItemPropertyChanged;
+                _lastDestination.Remove(item.Id);
+            }
+
+        if (e.NewItems != null)
+            foreach (ImportItem item in e.NewItems)
+                Track(item);
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+            foreach (var item in Items)
+                Track(item);
+
+        OnPropertyChanged(nameof(NewCount));
+        SelectedCount = SelectedItems.Count();
     }
 
+    private void Track(ImportItem item)
+    {
+        item.PropertyChanged -= OnItemPropertyChanged;
+        item.PropertyChanged += OnItemPropertyChanged;
+        _lastDestination[item.Id] = item.DestinationId;
+    }
+
+    private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not ImportItem item) return;
+        switch (e.PropertyName)
+        {
+            case nameof(ImportItem.IsSelected):
+                SelectedCount = SelectedItems.Count();
+                break;
+            case nameof(ImportItem.DestinationId) when item.DestinationId == DestinationOption.NewCollectionId:
+                // "+ New collection…" in a row's dropdown: go back to the previous choice until the new one exists.
+                var previous = _lastDestination.GetValueOrDefault(item.Id);
+                Dispatch(() => item.DestinationId = previous);
+                StartNewCollection(id => item.DestinationId = id, null);
+                break;
+            case nameof(ImportItem.DestinationId):
+                _lastDestination[item.Id] = item.DestinationId;
+                break;
+        }
+    }
+
+    // ================================================================ "+ New collection…"
+
+    public bool IsCreatingCollection
+    {
+        get => _isCreatingCollection;
+        private set => SetField(ref _isCreatingCollection, value);
+    }
+
+    public string NewCollectionName
+    {
+        get => _newCollectionName;
+        set
+        {
+            if (SetField(ref _newCollectionName, value))
+                NewCollectionError = string.IsNullOrWhiteSpace(value) ? null : Library.ValidateCollectionName(value);
+        }
+    }
+
+    public string? NewCollectionError
+    {
+        get => _newCollectionError;
+        private set => SetField(ref _newCollectionError, value);
+    }
+
+    public IAsyncRelayCommand CommitNewCollectionCommand { get; }
+    public ICommand CancelNewCollectionCommand { get; }
+
+    /// <summary>Opens the inline "new collection" box; <paramref name="then"/> receives the new collection's id.</summary>
+    private void StartNewCollection(Action<Guid> then, Action? cancelled)
+    {
+        _afterNewCollection = then;
+        _cancelNewCollection = cancelled;
+        _newCollectionName = "";
+        OnPropertyChanged(nameof(NewCollectionName));
+        NewCollectionError = null;
+        IsCreatingCollection = true;
+    }
+
+    private async Task CommitNewCollectionAsync()
+    {
+        var error = Library.ValidateCollectionName(NewCollectionName);
+        if (error != null)
+        {
+            NewCollectionError = error;
+            return;
+        }
+
+        try
+        {
+            var collection = await Library.CreateCollectionAsync(NewCollectionName.Trim());
+            IsCreatingCollection = false;
+            var then = _afterNewCollection;
+            _afterNewCollection = null;
+            _cancelNewCollection = null;
+            RebuildDestinations();
+            then?.Invoke(collection.Id);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            NewCollectionError = e.Message;
+        }
+    }
+
+    private void CancelNewCollection()
+    {
+        IsCreatingCollection = false;
+        _afterNewCollection = null;
+        var cancelled = _cancelNewCollection;
+        _cancelNewCollection = null;
+        cancelled?.Invoke();
+    }
+
+    // ================================================================ History tab
+
+    public ObservableCollection<ImportHistoryRow> History { get; } = [];
+
+    public bool HasHistory => History.Count > 0;
+
+    private void RebuildHistory()
+    {
+        History.Clear();
+        foreach (var record in _queue.History) History.Add(new ImportHistoryRow(record, this));
+        OnPropertyChanged(nameof(HasHistory));
+    }
+
+    internal void ShowInLibrary(ImportHistoryRow row)
+    {
+        if (row.Record.LibraryEntryId is not { } id || Library.FindEntry(id) == null)
+        {
+            ShowMessage($"“{row.Title}” is no longer in the library.", true);
+            return;
+        }
+
+        _messenger?.Send(new NavigateTo("Library"));
+        _messenger?.Send(new ShowLibraryEntry(id));
+    }
+
+    internal void OpenFolder(ImportHistoryRow row)
+    {
+        if (row.CurrentPath is { } path && Directory.Exists(path)) OpenInExplorer(path);
+        else ShowMessage($"“{row.Title}” is no longer in the library.", true);
+    }
+
+    // ================================================================ messages
+
+    public string? Message
+    {
+        get => _message;
+        private set
+        {
+            if (SetField(ref _message, value)) OnPropertyChanged(nameof(HasMessage));
+        }
+    }
+
+    public bool MessageIsError
+    {
+        get => _messageIsError;
+        private set => SetField(ref _messageIsError, value);
+    }
+
+    public bool HasMessage => !string.IsNullOrEmpty(Message);
+
+    public ICommand DismissMessageCommand { get; }
+
+    public void ShowMessage(string text, bool isError = false)
+    {
+        Message = text;
+        MessageIsError = isError;
+        _messageTimer?.Stop();
+        if (!isError) _messageTimer?.Start();
+    }
+
+    private void DismissMessage()
+    {
+        _messageTimer?.Stop();
+        Message = null;
+        MessageIsError = false;
+    }
+
+    // ================================================================ lifecycle
+
+    /// <summary>Starts the queue (watching, and listing what arrived while the app was closed).</summary>
     public async Task InitializeAsync()
     {
-        await _globalContext.Initialization; // Wait for GlobalContext to finish loading
-        _defaultDownloadDirectory = _globalContext.GetSetting(SettingsIv.DefaultDownloadDirectory);
-        await ReadAllImports();
-    }
-
-    private void OnSelectDirectory(object? o)
-    {
-        var dialog = new OpenFolderDialog
-        {
-            Title = "Select Default Download Directory",
-            InitialDirectory = string.IsNullOrWhiteSpace(DefaultDownloadDirectory)
-                ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
-                : DefaultDownloadDirectory
-        };
-
-        if (dialog.ShowDialog() != true) return;
-        DefaultDownloadDirectory = dialog.FolderName;
-        _globalContext.SetSetting("DefaultDownloadDirectory", DefaultDownloadDirectory);
-    }
-
-    private void OnAddFromDevice(object? o)
-    {
-        var dialog = new OpenFolderDialog
-        {
-            Title = "Select Game To Add To Import Manager",
-            InitialDirectory = string.IsNullOrWhiteSpace(DefaultDownloadDirectory)
-                ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
-                : DefaultDownloadDirectory
-        };
-
-        if (dialog.ShowDialog() != true) return;
-
-        var gameFolder = dialog.FolderName;
-        var avnId = Guid.NewGuid();
-        var fileName = Path.GetFileName(gameFolder);
-        var totalBytes = Directory
-            .GetFiles(gameFolder, "*", SearchOption.AllDirectories)
-            .Sum(f => new FileInfo(f).Length);
-
-        var ii = new ImportIntent
-        {
-            IntentId = Guid.NewGuid(),
-            AvnId = avnId,
-            SourceUrl = "Device",
-            Status = ImportStatus.PendingImport,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            TotalPages = 0,
-            TotalBytesReceived = 0L,
-            FileName = fileName,
-            DownloadedFilePath = null,
-            TotalBytes = totalBytes,
-            GameFolder = gameFolder
-        };
-
-        _importRepo.AddImportIntent(ii);
-        InsertImportByDate(ii);
-        OnPropertyChanged(nameof(TotalCount));
-    }
-
-    private void BuildTabs()
-    {
-        Tabs =
-        [
-            new ImportManagerTab
-            {
-                Title = "All"
-            },
-
-            new ImportManagerTab
-            {
-                Title = "Queued",
-                FilterByString = "Status =  " + (int)ImportStatus.PendingImport
-            },
-
-            new ImportManagerTab
-            {
-                Title = "Completed",
-                FilterByString = "Status = " + (int)ImportStatus.Imported
-            },
-
-            new ImportManagerTab
-            {
-                Title = "Failed",
-                FilterByString = "Status =  " + (int)ImportStatus.Failed + " OR Status = " +
-                                 (int)ImportStatus.Rejected
-            }
-        ];
-    }
-
-    private async Task OnPlayCommand(ImportIntent? ii)
-    {
-        if (ii is null) return;
-        ii.ExtractProgress = new Progress<double>(value => { ii.ExtractProgressValue = value * 100.0; });
-        ii.Status = ImportStatus.Importing;
-
         try
         {
-            switch (ii.FileType)
-            {
-                case FileTypes.Torrent:
-                    string[] args = [];
-                    var username = args.Length > 1 ? args[1] : null;
-                    var password = args.Length > 2 ? args[2] : null;
-
-                    ii.Status = ImportStatus.Importing;
-                    FilteredDownloads.Refresh();
-                    _ = _importRepo.UpdateImportIntent(ii);
-                    await Task.Run(() => _scrapingEngine.Run(ii.IntentId, username ?? "", password ?? ""));
-                    break;
-                case FileTypes.Zip:
-                    ii.StatusLabel = "Unzipping";
-                    // 'unzipping' phase
-                    await _extractZipService.UnzipAsync(ii);
-                    break;
-            }
-
-            // extracting phase   
-            if (ii.GameFolder is null)
-                throw new Exception("GameFolder is null");
-
-            ii.StatusLabel = "Extracting";
-
-            var engine = _engineDetectorService.Detect(ii);
-            VnEngineService engineService;
-            switch (engine)
-            {
-                case VNEngine.RenPy:
-                    engineService = _renpyService;
-                    await _renpyService.EnsureUnrpaInstalledAsync();
-                    break;
-                case VNEngine.TyranoBuilder:
-                    engineService = _tyranoService;
-                    break;
-                case VNEngine.Godot:
-                    throw new Exception("Godot is an unsupported Game Engine");
-                case VNEngine.Unknown:
-                default:
-                    throw new Exception("Unknown VNEngine");
-            }
-
-            await engineService.ExtractGameAsync(ii);
-        }
-        catch (Exception exc)
-        {
-            ii.Status = ImportStatus.Failed;
-            ii.StatusLabel = "Error Saving to Directory";
-            ii.FailureReason = exc.Message;
-            _logger.LogError(exc, "ImportManagerViewModel.cs > OnPlayCommand()");
-            await Console.Error.WriteLineAsync("ImportManagerViewModel.cs > OnPlayCommand() :: " + exc.Message);
-        }
-    }
-
-    private void UpdateCounts()
-    {
-        OnPropertyChanged(nameof(TotalCount));
-    }
-
-    private async Task OnRemove(object? item)
-    {
-        if (item is not ImportIntent ii) return;
-        if (ii.Status == ImportStatus.Downloading)
-            _steamWatcher.StopTracking(ii.IntentId, markFailed: false); // Steam keeps installing
-        Imports.Remove(ii);
-        if (_importRepo.ByIntentId.TryGetValue(ii.IntentId, out var importIntent))
-            await _importRepo.DeleteImportIntent(importIntent);
-
-        UpdateCounts();
-    }
-
-    private void InsertImportByDate(ImportIntent intent)
-    {
-        // find the first existing item that is older than the new intent
-        var olderItem = Imports.FirstOrDefault(d => d.CreatedAtUtc < intent.CreatedAtUtc);
-
-        if (olderItem is null)
-            Imports.Add(intent); // oldest, goes to bottom
-        else
-            Imports.Insert(Imports.IndexOf(olderItem), intent); // insert before the older item
-    }
-
-    private async Task ReadAllImports()
-    {
-        try
-        {
-            var newIntents = await _importRepo.GetAllImportsByCreatedDate();
-
-            await Application.Current.Dispatcher.InvokeAsync(() =>
-            {
-                foreach (var intent in newIntents)
-                {
-                    // Rows added this session (from device / Steam) are already listed.
-                    if (Imports.Any(i => i.IntentId == intent.IntentId)) continue;
-                    if (intent.Status == ImportStatus.Imported)
-                        intent.ExtractProgressValue = 100.0;
-                    InsertImportByDate(intent);
-                    _steamWatcher.Resume(intent); // Steam install still running from the last session
-                }
-                UpdateCounts();
-            });
+            await _queue.StartAsync();
         }
         catch (Exception e)
         {
-            await Console.Error.WriteLineAsync(
-                $"ImportManagerViewModel.cs > ReadImports() Exception :: {e.Message}");
+            _logger.LogError(e, "Import Manager failed to start");
+            ShowMessage($"Watching for downloads failed to start: {e.Message}", true);
+        }
+
+        SyncWatchFolders();
+        OnPropertyChanged(nameof(SyncDirectory));
+        OnPropertyChanged(nameof(DefaultDestinationId));
+    }
+
+    private void OnLibraryChanged()
+    {
+        RebuildDestinations();
+        OnPropertyChanged(nameof(SyncDirectory));
+        foreach (var row in History) row.Refresh();
+    }
+
+    private void RebuildDestinations()
+    {
+        var wanted = Library.Collections.Select(c => new DestinationOption(c.Id, c.Name)).Append(DestinationOption.NewCollection).ToList();
+        if (wanted.SequenceEqual(Destinations)) return;
+
+        _syncingDefault = true;
+        try
+        {
+            // Rows bind SelectedValue to Id; replacing the options in place keeps their selections.
+            for (var i = 0; i < wanted.Count; i++)
+            {
+                if (i < Destinations.Count && Destinations[i].Equals(wanted[i])) continue;
+                if (i < Destinations.Count) Destinations[i] = wanted[i];
+                else Destinations.Add(wanted[i]);
+            }
+
+            while (Destinations.Count > wanted.Count) Destinations.RemoveAt(Destinations.Count - 1);
+        }
+        finally
+        {
+            _syncingDefault = false;
+        }
+
+        OnPropertyChanged(nameof(DefaultDestinationId));
+    }
+
+    // ================================================================ helpers
+
+    private async Task RunAsync(string what, Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "{What} failed", what);
+            ShowMessage($"{what} failed: {e.Message}", true);
         }
     }
+
+    private static void Dispatch(Action action)
+    {
+        var dispatcher = Dispatcher.FromThread(Thread.CurrentThread);
+        if (dispatcher != null) dispatcher.BeginInvoke(DispatcherPriority.Background, action);
+        else action();
+    }
+
+    private void RaiseLater(string property) => Dispatch(() => OnPropertyChanged(property));
+
+    private static void OpenInExplorer(string? folder)
+    {
+        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
+        using var _ = Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { folder } });
+    }
+
+    private static void ShowFileInExplorer(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        if (!File.Exists(path))
+        {
+            OpenInExplorer(Path.GetDirectoryName(path));
+            return;
+        }
+
+        using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\""));
+    }
+
+    private static bool IsSameOrInside(string path, string folder)
+    {
+        var p = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var f = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        return p.StartsWith(f, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string FolderLabel(string folder) =>
+        Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) is { Length: > 0 } name ? name : folder;
+
+    private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+
+    private bool SetField<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value;
+        OnPropertyChanged(name);
+        return true;
+    }
+}
+
+/// <summary>Negates a bool (for IsEnabled bound to a "busy" flag).</summary>
+public sealed class NotConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        value is not true;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        value is not true;
 }

@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ImageViewer_AVN.DataModels.Browser.Store;
+using ImageViewer_AVN.View.Components.VnCard;
 using ImageViewer_AVN.ViewModels.Workspaces.Browser;
 
 namespace ImageViewer_AVN.View.Browser;
@@ -21,6 +22,8 @@ public partial class VnStoreBrowser : UserControl
     {
         InitializeComponent();
         _descriptionCloseTimer.Tick += OnDescriptionCloseTimerTick;
+        AddHandler(VnCard.DescriptionHoverStartedEvent, new RoutedEventHandler(OnDescriptionHoverStarted));
+        AddHandler(VnCard.DescriptionHoverEndedEvent, new RoutedEventHandler(OnDescriptionHoverEnded));
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         DataContextChanged += (_, _) => AttachViewModel(DataContext as VnStoreBrowserViewModel);
@@ -40,6 +43,7 @@ public partial class VnStoreBrowser : UserControl
             }
 
             AttachViewModel(DataContext as VnStoreBrowserViewModel);
+            RestoreScrollPosition();
             if (_vm != null)
                 await _vm.EnsureLoadedAsync();
         }
@@ -71,9 +75,40 @@ public partial class VnStoreBrowser : UserControl
     private void AttachViewModel(VnStoreBrowserViewModel? vm)
     {
         if (_vm == vm) return;
-        if (_vm != null) _vm.ScrollToTopRequested -= OnScrollToTopRequested;
+        if (_vm != null)
+        {
+            _vm.ScrollToTopRequested -= OnScrollToTopRequested;
+            _vm.LeavingPage -= OnLeavingPage;
+        }
+
         _vm = vm;
-        if (_vm != null) _vm.ScrollToTopRequested += OnScrollToTopRequested;
+        if (_vm != null)
+        {
+            _vm.ScrollToTopRequested += OnScrollToTopRequested;
+            _vm.LeavingPage += OnLeavingPage;
+        }
+    }
+
+    // A card opened its details page: remember where the results were scrolled to.
+    private void OnLeavingPage(object? sender, EventArgs e)
+    {
+        if (_vm != null && _hostScroller != null) _vm.SavedScrollOffset = _hostScroller.VerticalOffset;
+        CloseDescriptionPopup();
+    }
+
+    // Back from a details page: the view is rebuilt for the same view model, so scroll to where it was once the
+    // cards are laid out again.
+    private void RestoreScrollPosition()
+    {
+        if (_vm is not { SavedScrollOffset: > 0 } vm || _hostScroller == null) return;
+        var offset = vm.SavedScrollOffset;
+        vm.SavedScrollOffset = 0;
+        var scroller = _hostScroller;
+        Dispatcher.BeginInvoke(() =>
+        {
+            scroller.UpdateLayout();
+            scroller.ScrollToVerticalOffset(offset);
+        }, DispatcherPriority.Loaded);
     }
 
     // A new grid page, a reload or a view-mode switch starts at the top.
@@ -140,13 +175,14 @@ public partial class VnStoreBrowser : UserControl
         else DetailsPopup.IsOpen = false;
     }
 
-    // Height of the first laid-out grid card (its border, without the 10px margin). In list mode the grid
-    // is collapsed, so this falls back to the last height measured in grid mode.
+    // Height of the first laid-out grid card (without its margin). In list mode the grid is collapsed, so this
+    // falls back to the last height measured in grid mode.
     private double MeasureGridCardHeight()
     {
         if (GridResults.IsVisible &&
-            GridResults.ItemContainerGenerator.ContainerFromIndex(0) is ContentPresenter presenter &&
-            presenter.ContentTemplate?.FindName("Card", presenter) is FrameworkElement { ActualHeight: > 0 } card)
+            GridResults.ItemContainerGenerator.ContainerFromIndex(0) is ContentPresenter { } presenter &&
+            VisualTreeHelper.GetChildrenCount(presenter) > 0 &&
+            VisualTreeHelper.GetChild(presenter, 0) is VnCard { ActualHeight: > 0 } card)
             _lastCardHeight = card.ActualHeight;
         return _lastCardHeight;
     }
@@ -161,9 +197,10 @@ public partial class VnStoreBrowser : UserControl
     private readonly DispatcherTimer _descriptionCloseTimer = new() { Interval = DescriptionCloseDelay };
     private FrameworkElement? _descriptionAnchor;
 
-    private void OnDescriptionMouseEnter(object sender, MouseEventArgs e)
+    // Raised by a card's description area (VnCardDescription), which is the event's original source.
+    private void OnDescriptionHoverStarted(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: VnStoreItem item } anchor ||
+        if (e.OriginalSource is not FrameworkElement { DataContext: VnStoreItem item } anchor ||
             string.IsNullOrWhiteSpace(item.Description))
             return;
 
@@ -180,7 +217,7 @@ public partial class VnStoreBrowser : UserControl
         }
     }
 
-    private void OnDescriptionMouseLeave(object sender, MouseEventArgs e) => _descriptionCloseTimer.Start();
+    private void OnDescriptionHoverEnded(object sender, RoutedEventArgs e) => _descriptionCloseTimer.Start();
 
     private void OnDescriptionPopupMouseEnter(object sender, MouseEventArgs e) => _descriptionCloseTimer.Stop();
 
@@ -198,20 +235,6 @@ public partial class VnStoreBrowser : UserControl
         _descriptionCloseTimer.Stop();
         DescriptionPopup.IsOpen = false;
         _descriptionAnchor = null;
-    }
-
-    // ===== Source links ("F95zone · Steam · …"): open that site's page for the card's title =====
-
-    private void OnSourceLinkClick(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true; // don't also open the card's page
-        if (sender is not FrameworkElement { DataContext: SourceLink link } button || _vm == null) return;
-
-        // The card's item is the DataContext of the ItemsControl that lists its sources.
-        if (FindAncestor<ItemsControl>(button) is not { DataContext: VnStoreItem item }) return;
-
-        var request = new SourceLinkRequest(item, link);
-        if (_vm.OpenSourceCommand.CanExecute(request)) _vm.OpenSourceCommand.Execute(request);
     }
 
     private static T? FindAncestor<T>(DependencyObject child) where T : DependencyObject

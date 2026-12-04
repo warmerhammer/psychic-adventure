@@ -7,6 +7,7 @@
              xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Browser"
              xmlns:searchBox="clr-namespace:ImageViewer_AVN.View.Components.SearchBoxWithPlaceHolderControl"
              xmlns:components="clr-namespace:ImageViewer_AVN.View.Components"
+             xmlns:card="clr-namespace:ImageViewer_AVN.View.Components.VnCard"
              xmlns:converters="clr-namespace:ImageViewer_AVN.Utilities.Converters"
              mc:Ignorable="d"
              FontFamily="{StaticResource InkBodyFont}"
@@ -20,7 +21,6 @@
     <UserControl.Resources>
         <!-- Colors, translucent brushes, gradients and shadows all come from Colors.xaml (Inkwell theme). -->
 
-        <converters:MultiplyConverter x:Key="Multiply" />
         <converters:EqualityMultiConverter x:Key="EqualityMulti" />
 
         <!-- ============ Header controls ============ -->
@@ -543,84 +543,6 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Small action pill (the Download / Open button in a card's title row) -->
-        <Style x:Key="OverlayPillButton" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource Amber400Alpha15Brush}" />
-            <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha30Brush}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Padding" Value="10 4" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="12" BorderThickness="1"
-                                BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{StaticResource Amber400ColorBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
-                    <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <!-- Card description: hovering it opens the description popup (see the code-behind) -->
-        <Style x:Key="DescriptionArea" TargetType="Border">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="4 2" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{StaticResource Ink800ColorBrush}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <!-- Source link on a card ("F95zone · Steam · itch.io"): amber text, underlined on hover -->
-        <Style x:Key="SourceLinkButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="Transparent">
-                            <TextBlock x:Name="LinkText" Text="{TemplateBinding Content}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="LinkText" Property="TextDecorations" Value="Underline" />
-                                <Setter Property="Foreground" Value="{StaticResource Amber500ColorBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Source links: a horizontal row with " · " between them -->
-        <DataTemplate x:Key="SourceLinkTemplate">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock x:Name="Separator" Text=" · " FontSize="11"
-                           Foreground="{StaticResource Ink500ColorBrush}" />
-                <Button Style="{StaticResource SourceLinkButton}" Content="{Binding Name}"
-                        ToolTip="{Binding ToolTip}"
-                        Click="OnSourceLinkClick" />
-            </StackPanel>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsFirst}" Value="True">
-                    <Setter TargetName="Separator" Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-
         <!-- Dark scroll bar for the description popup (the popup is its own window, so it can't use the
              shell's scroll bar styles) -->
         <Style x:Key="PopupScrollBar" TargetType="ScrollBar">
@@ -693,47 +615,6 @@
             </Setter>
         </Style>
 
-        <!-- Read Later toggle (Add icon until added, then CheckmarkCircle; see the item templates) -->
-        <Style x:Key="ReadLaterButtonBase" TargetType="Button">
-            <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="17">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <!-- On top of the cover (grid cards) -->
-        <Style x:Key="ReadLaterOverlayButton" TargetType="Button" BasedOn="{StaticResource ReadLaterButtonBase}">
-            <Setter Property="Background" Value="{StaticResource Ink950Alpha70Brush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <!-- On a card surface (list rows, popup close) -->
-        <Style x:Key="ReadLaterButton" TargetType="Button" BasedOn="{StaticResource ReadLaterButtonBase}">
-            <Setter Property="Background" Value="{StaticResource Ink800ColorBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource Ink300ColorBrush}" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
         <!-- Previous / next page arrow pinned to the side of the window -->
         <Style x:Key="PageArrowButton" TargetType="Button">
             <Setter Property="Width" Value="48" />
@@ -765,25 +646,6 @@
 
         <!-- ============ Badges, chips, stats ============ -->
 
-        <!-- "On Shelf" (on the Read Later list) -->
-        <Style x:Key="OnShelfBadge" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Amber400ColorBrush}" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="10 3" />
-        </Style>
-        <Style x:Key="OnShelfText" TargetType="TextBlock">
-            <Setter Property="Text" Value="ON SHELF" />
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
-        </Style>
-        <!-- Version, e.g. "v0.12.2" -->
-        <Style x:Key="VersionBadge" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Ink950Alpha70Brush}" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="10 3" />
-        </Style>
-
         <!-- Tag chip (bg-ink-800 text-ink-300; amber on hover) -->
         <DataTemplate x:Key="TagChip">
             <Border x:Name="Chip" Background="{StaticResource Ink800ColorBrush}" CornerRadius="10" Padding="10 2"
@@ -798,17 +660,6 @@
                 </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
-
-        <!-- Tag panel with a 2-line limit. On overflow it ends with a "…" that opens the tags popup.
-             AncestorLevel 2 = the results ItemsControl (level 1 is the tags ItemsControl itself). -->
-        <ItemsPanelTemplate x:Key="TagsPanel">
-            <components:LineLimitedWrapPanel MaxLines="2"
-                                             EllipsisBrush="{StaticResource Ink300ColorBrush}"
-                                             EllipsisHoverBrush="{StaticResource Amber400ColorBrush}"
-                                             EllipsisToolTip="Hold to show all tags"
-                                             EllipsisCommand="{Binding DataContext.ShowTagsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
-                                             EllipsisCommandParameter="{Binding}" />
-        </ItemsPanelTemplate>
 
         <ItemsPanelTemplate x:Key="WrapItemsPanel">
             <WrapPanel />
@@ -1266,7 +1117,7 @@
                         Cursor="Hand">
                     <Border.InputBindings>
                         <MouseBinding Gesture="LeftClick"
-                                      Command="{Binding DataContext.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       CommandParameter="{Binding}" />
                     </Border.InputBindings>
                     <Border.Triggers>
@@ -1381,25 +1232,26 @@
 
                             <!-- Actions -->
                             <StackPanel Orientation="Horizontal" Margin="0 20 0 0">
-                                <Button Style="{StaticResource AmberButton}" ToolTip="{Binding ActionTooltip}"
-                                        Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                <Button Style="{StaticResource AmberButton}"
+                                        ToolTip="Open the developer's page (or the best known page) in your browser"
+                                        Command="{Binding DataContext.GetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}">
                                     <StackPanel Orientation="Horizontal">
-                                        <fluent:FluentIcon Icon="ArrowDownload" IconSize="Size16" Margin="0 0 8 0"
+                                        <TextBlock Text="Get" VerticalAlignment="Center" />
+                                        <fluent:FluentIcon Icon="Open" IconSize="Size16" Margin="8 0 0 0"
                                                            VerticalAlignment="Center"
                                                            Foreground="{StaticResource Ink950ColorBrush}" />
-                                        <TextBlock Text="Download" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Style="{StaticResource GhostButton}" Margin="10 0 0 0"
-                                        ToolTip="Open the store page"
-                                        Command="{Binding DataContext.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        ToolTip="Open the details page"
+                                        Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}">
                                     <StackPanel Orientation="Horizontal">
                                         <fluent:FluentIcon Icon="Open" IconSize="Size16" Margin="0 0 8 0"
                                                            VerticalAlignment="Center"
                                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                        <TextBlock Text="View Page" VerticalAlignment="Center" />
+                                        <TextBlock Text="Details" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -1481,252 +1333,11 @@
                         <UniformGrid Columns="3" VerticalAlignment="Top" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
+                <!-- The shared visual novel card (View/Components/VnCard); a click opens its details page -->
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border x:Name="Card" Margin="10" CornerRadius="16" BorderThickness="1"
-                                Background="{StaticResource Ink900ColorBrush}"
-                                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
-                            <Border.RenderTransform>
-                                <TranslateTransform />
-                            </Border.RenderTransform>
-                            <Border.InputBindings>
-                                <MouseBinding Gesture="LeftClick"
-                                              Command="{Binding DataContext.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                              CommandParameter="{Binding}" />
-                            </Border.InputBindings>
-
-                            <DockPanel>
-                                <!-- Thumbnail, 16:9 of the card width -->
-                                <Grid DockPanel.Dock="Top"
-                                      Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource Multiply}, ConverterParameter=0.5625}">
-                                    <Border CornerRadius="15 15 0 0" Background="{StaticResource Ink800ColorBrush}" />
-                                    <!-- The image is the border's brush so it follows the rounded top corners -->
-                                    <Border x:Name="Cover" CornerRadius="15 15 0 0">
-                                        <Border.Background>
-                                            <ImageBrush ImageSource="{Binding GridImage}" Stretch="UniformToFill">
-                                                <ImageBrush.RelativeTransform>
-                                                    <ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1" ScaleY="1" />
-                                                </ImageBrush.RelativeTransform>
-                                            </ImageBrush>
-                                        </Border.Background>
-                                    </Border>
-
-                                    <!-- Hover overlay: developer and playtime over a bottom gradient -->
-                                    <Border x:Name="Overlay" CornerRadius="15 15 0 0" Padding="16" Opacity="0"
-                                            Background="{StaticResource CardOverlayGradient}">
-                                        <StackPanel VerticalAlignment="Bottom">
-                                            <TextBlock FontSize="12" Margin="0 0 0 4" TextTrimming="CharacterEllipsis"
-                                                       Foreground="{StaticResource Amber400ColorBrush}"
-                                                       Visibility="{Binding Developer, Converter={StaticResource NotEmptyStringToVis}}">
-                                                <Run Text="by" />
-                                                <Run Text="{Binding Developer, Mode=OneWay}" />
-                                            </TextBlock>
-                                            <!-- Playtime only: the other stats are already in the card body below -->
-                                            <StackPanel Style="{StaticResource StatItem}" Margin="0"
-                                                        TextElement.FontSize="11" TextElement.FontWeight="Medium"
-                                                        TextElement.Foreground="{StaticResource Ink100ColorBrush}">
-                                                <fluent:FluentIcon Style="{StaticResource StatIcon}" Icon="Clock"
-                                                                   IconSize="Size12" Margin="0 0 4 0" />
-                                                <TextBlock VerticalAlignment="Center">
-                                                    <Run Text="Est. playtime" />
-                                                    <Run Text="{Binding PlaytimeText, Mode=OneWay}" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- Top-left: On Shelf + version badges -->
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left"
-                                                VerticalAlignment="Top" Margin="12">
-                                        <Border Style="{StaticResource OnShelfBadge}" Margin="0 0 6 0"
-                                                Visibility="{Binding IsReadLater, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Style="{StaticResource OnShelfText}" />
-                                        </Border>
-                                        <Border Style="{StaticResource VersionBadge}"
-                                                Visibility="{Binding Version, Converter={StaticResource NotEmptyStringToVis}}">
-                                            <TextBlock Text="{Binding Version}" FontSize="10" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource Ink100ColorBrush}" />
-                                        </Border>
-                                    </StackPanel>
-
-                                    <!-- Top-right: Read Later toggle, shown on hover -->
-                                    <Button x:Name="ReadLater" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                            Margin="12" Opacity="0"
-                                            Style="{StaticResource ReadLaterOverlayButton}"
-                                            ToolTip="Add to Read Later"
-                                            Command="{Binding DataContext.ToggleReadLaterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}">
-                                        <fluent:FluentIcon x:Name="ReadLaterIcon" Icon="Add" IconSize="Size16"
-                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                    </Button>
-                                </Grid>
-
-                                <!-- Info: title (+ Download), developer, sources, tags, summary, stats -->
-                                <StackPanel Margin="20">
-                                    <DockPanel>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource OverlayPillButton}"
-                                                Margin="12 0 0 0" VerticalAlignment="Center"
-                                                ToolTip="{Binding ActionTooltip}"
-                                                Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <fluent:FluentIcon x:Name="ActionIcon" Icon="ArrowDownload"
-                                                                   IconSize="Size16" Margin="0 0 5 0"
-                                                                   VerticalAlignment="Center"
-                                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                                <TextBlock Text="{Binding ActionText}" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </Button>
-                                        <TextBlock x:Name="GridTitle" Text="{Binding Title}"
-                                                   FontFamily="{StaticResource InkDisplayFont}" FontSize="18"
-                                                   FontWeight="Medium" TextTrimming="CharacterEllipsis"
-                                                   VerticalAlignment="Center"
-                                                   Foreground="{StaticResource Ink50ColorBrush}" />
-                                    </DockPanel>
-                                    <TextBlock Margin="0 2 0 0" FontSize="12" TextTrimming="CharacterEllipsis"
-                                               Foreground="{StaticResource Ink400ColorBrush}"
-                                               Visibility="{Binding Developer, Converter={StaticResource NotEmptyStringToVis}}">
-                                        <Run Text="by" />
-                                        <Run Text="{Binding Developer, Mode=OneWay}" />
-                                    </TextBlock>
-                                    <!-- Hosting sites; each opens the title's page on that site -->
-                                    <ItemsControl Margin="0 2 0 0" ItemsSource="{Binding Sources}"
-                                                  ItemTemplate="{StaticResource SourceLinkTemplate}"
-                                                  ItemsPanel="{StaticResource WrapItemsPanel}"
-                                                  Visibility="{Binding HasSources, Converter={StaticResource BoolToVis}}" />
-
-                                    <!-- Tags: 2 lines; on overflow the trailing "…" opens the full list -->
-                                    <ItemsControl Margin="0 12 0 0" ItemsSource="{Binding Tags}"
-                                                  ItemTemplate="{StaticResource TagChip}"
-                                                  ItemsPanel="{StaticResource TagsPanel}" />
-
-                                    <!-- Summary: 2 lines; hover to open the full text in a popup (code-behind) -->
-                                    <Border Style="{StaticResource DescriptionArea}" Margin="-4 6 -4 0"
-                                            MouseEnter="OnDescriptionMouseEnter"
-                                            MouseLeave="OnDescriptionMouseLeave">
-                                        <TextBlock Text="{Binding Description}" FontSize="14" LineHeight="22"
-                                                   LineStackingStrategy="BlockLineHeight"
-                                                   TextWrapping="Wrap" MaxHeight="44" TextTrimming="WordEllipsis"
-                                                   Foreground="{StaticResource Ink300ColorBrush}" />
-                                    </Border>
-
-                                    <!-- Stats -->
-                                    <Border Margin="0 16 0 0" Padding="0 16 0 0" BorderThickness="0 1 0 0"
-                                            BorderBrush="{StaticResource Ink800ColorBrush}">
-                                        <WrapPanel Margin="0 0 0 -6" TextElement.FontSize="12"
-                                                   TextElement.Foreground="{StaticResource Ink400ColorBrush}">
-                                            <StackPanel Style="{StaticResource StatItem}"
-                                                        ToolTip="{Binding RatingTooltip}">
-                                                <fluent:FluentIcon Style="{StaticResource StarIcon}" />
-                                                <TextBlock Text="{Binding RatingText}" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                            <StackPanel Style="{StaticResource StatItem}"
-                                                        ToolTip="{Binding EngagementTooltip}">
-                                                <fluent:FluentIcon Style="{StaticResource StatIcon}"
-                                                                   Icon="ArrowTrending" />
-                                                <TextBlock VerticalAlignment="Center">
-                                                    <Run Text="{Binding EngagementShortText, Mode=OneWay}" />
-                                                    <Run Text="engagement" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                            <StackPanel Style="{StaticResource StatItem}"
-                                                        ToolTip="Downloads in the app">
-                                                <fluent:FluentIcon Style="{StaticResource StatIcon}"
-                                                                   Icon="ArrowDownload" />
-                                                <TextBlock Text="{Binding DownloadsShortText}"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                            <StackPanel Style="{StaticResource StatItem}" ToolTip="{Binding DateLabel}"
-                                                        Visibility="{Binding DateText, Converter={StaticResource NotEmptyStringToVis}}">
-                                                <fluent:FluentIcon Style="{StaticResource StatIcon}" Icon="Calendar" />
-                                                <TextBlock Text="{Binding DateText}" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                            <StackPanel Style="{StaticResource StatItem}">
-                                                <fluent:FluentIcon Style="{StaticResource StatIcon}" Icon="Clock" />
-                                                <TextBlock VerticalAlignment="Center">
-                                                    <Run Text="Est. playtime" />
-                                                    <Run Text="{Binding PlaytimeText, Mode=OneWay}" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                        </WrapPanel>
-                                    </Border>
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding ActionText}" Value="Open">
-                                <Setter TargetName="ActionIcon" Property="Icon" Value="Open" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding IsReadLater}" Value="True">
-                                <Setter TargetName="ReadLaterIcon" Property="Icon" Value="CheckmarkCircle" />
-                                <Setter TargetName="ReadLaterIcon" Property="IconVariant" Value="Filled" />
-                                <Setter TargetName="ReadLater" Property="Background"
-                                        Value="{StaticResource Amber400ColorBrush}" />
-                                <Setter TargetName="ReadLater" Property="BorderBrush"
-                                        Value="{StaticResource Amber400ColorBrush}" />
-                                <Setter TargetName="ReadLater" Property="Foreground"
-                                        Value="{StaticResource Ink950ColorBrush}" />
-                                <Setter TargetName="ReadLater" Property="ToolTip"
-                                        Value="On your Read Later list (click to remove)" />
-                            </DataTrigger>
-                            <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush"
-                                        Value="{StaticResource Amber400Alpha40Brush}" />
-                                <Setter TargetName="Card" Property="Effect" Value="{StaticResource InkCardHoverShadow}" />
-                                <Setter TargetName="GridTitle" Property="Foreground"
-                                        Value="{StaticResource Amber400ColorBrush}" />
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Overlay"
-                                                             Storyboard.TargetProperty="Opacity"
-                                                             To="1" Duration="0:0:0.3" />
-                                            <DoubleAnimation Storyboard.TargetName="ReadLater"
-                                                             Storyboard.TargetProperty="Opacity"
-                                                             To="1" Duration="0:0:0.3" />
-                                            <DoubleAnimation Storyboard.TargetName="Card"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                                                             To="-4" Duration="0:0:0.3">
-                                                <DoubleAnimation.EasingFunction>
-                                                    <CubicEase EasingMode="EaseOut" />
-                                                </DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="Cover"
-                                                             Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleX)"
-                                                             To="1.05" Duration="0:0:0.5" />
-                                            <DoubleAnimation Storyboard.TargetName="Cover"
-                                                             Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleY)"
-                                                             To="1.05" Duration="0:0:0.5" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Overlay"
-                                                             Storyboard.TargetProperty="Opacity"
-                                                             To="0" Duration="0:0:0.3" />
-                                            <DoubleAnimation Storyboard.TargetName="ReadLater"
-                                                             Storyboard.TargetProperty="Opacity"
-                                                             To="0" Duration="0:0:0.3" />
-                                            <DoubleAnimation Storyboard.TargetName="Card"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                                                             To="0" Duration="0:0:0.3">
-                                                <DoubleAnimation.EasingFunction>
-                                                    <CubicEase EasingMode="EaseOut" />
-                                                </DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="Cover"
-                                                             Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleX)"
-                                                             To="1" Duration="0:0:0.5" />
-                                            <DoubleAnimation Storyboard.TargetName="Cover"
-                                                             Storyboard.TargetProperty="(Border.Background).(ImageBrush.RelativeTransform).(ScaleTransform.ScaleY)"
-                                                             To="1" Duration="0:0:0.5" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.ExitActions>
-                            </Trigger>
-                        </DataTemplate.Triggers>
+                        <card:VnCard Margin="10"
+                                     Host="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -1736,174 +1347,8 @@
                           Visibility="{Binding ViewMode, ConverterParameter=List, Converter={StaticResource ViewModeToVisibility}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border x:Name="Row" Margin="0 0 0 16" Padding="16" CornerRadius="16" BorderThickness="1"
-                                Background="{StaticResource Ink900ColorBrush}"
-                                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
-                            <Border.InputBindings>
-                                <MouseBinding Gesture="LeftClick"
-                                              Command="{Binding DataContext.OpenStorePageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                              CommandParameter="{Binding}" />
-                            </Border.InputBindings>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-
-                                <!-- Thumbnail, 16:9 (same wide art as the grid cards) -->
-                                <Grid Width="288" Height="162" VerticalAlignment="Top"
-                                      Background="{StaticResource Ink800ColorBrush}">
-                                    <Grid.Clip>
-                                        <RectangleGeometry Rect="0,0,288,162" RadiusX="12" RadiusY="12" />
-                                    </Grid.Clip>
-                                    <Image x:Name="ListCover" Source="{Binding GridImage}" Stretch="UniformToFill"
-                                           RenderTransformOrigin="0.5,0.5">
-                                        <Image.RenderTransform>
-                                            <ScaleTransform ScaleX="1" ScaleY="1" />
-                                        </Image.RenderTransform>
-                                    </Image>
-                                    <Border Style="{StaticResource VersionBadge}" HorizontalAlignment="Left"
-                                            VerticalAlignment="Top" Margin="8"
-                                            Visibility="{Binding Version, Converter={StaticResource NotEmptyStringToVis}}">
-                                        <TextBlock Text="{Binding Version}" FontSize="10" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource Ink100ColorBrush}" />
-                                    </Border>
-                                    <Border Style="{StaticResource OnShelfBadge}" VerticalAlignment="Bottom"
-                                            Margin="8" Padding="8 2"
-                                            Visibility="{Binding IsReadLater, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Style="{StaticResource OnShelfText}" HorizontalAlignment="Center" />
-                                    </Border>
-                                </Grid>
-
-                                <DockPanel Grid.Column="1" Margin="20 4 0 4" LastChildFill="False">
-                                    <!-- Title, developer + Read Later toggle -->
-                                    <DockPanel DockPanel.Dock="Top">
-                                        <Button x:Name="ListReadLater" DockPanel.Dock="Right" Margin="12 0 0 0"
-                                                VerticalAlignment="Top"
-                                                Style="{StaticResource ReadLaterButton}"
-                                                ToolTip="Add to Read Later"
-                                                Command="{Binding DataContext.ToggleReadLaterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}">
-                                            <fluent:FluentIcon x:Name="ListReadLaterIcon" Icon="Add" IconSize="Size16"
-                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                        </Button>
-                                        <StackPanel>
-                                            <TextBlock x:Name="ListTitle" Text="{Binding Title}"
-                                                       FontFamily="{StaticResource InkDisplayFont}" FontSize="20"
-                                                       FontWeight="Medium" TextTrimming="CharacterEllipsis"
-                                                       Foreground="{StaticResource Ink50ColorBrush}" />
-                                            <TextBlock Margin="0 2 0 0" FontSize="12" TextTrimming="CharacterEllipsis"
-                                                       Foreground="{StaticResource Ink400ColorBrush}"
-                                                       Visibility="{Binding Developer, Converter={StaticResource NotEmptyStringToVis}}">
-                                                <Run Text="by" />
-                                                <Run Text="{Binding Developer, Mode=OneWay}" />
-                                            </TextBlock>
-                                            <!-- Hosting sites; each opens the title's page on that site -->
-                                            <ItemsControl Margin="0 2 0 0" ItemsSource="{Binding Sources}"
-                                                          ItemTemplate="{StaticResource SourceLinkTemplate}"
-                                                          ItemsPanel="{StaticResource WrapItemsPanel}"
-                                                          Visibility="{Binding HasSources, Converter={StaticResource BoolToVis}}" />
-                                        </StackPanel>
-                                    </DockPanel>
-
-                                    <!-- Tags: 2 lines; on overflow the trailing "…" opens the full list -->
-                                    <ItemsControl DockPanel.Dock="Top" Margin="0 10 0 0" ItemsSource="{Binding Tags}"
-                                                  ItemTemplate="{StaticResource TagChip}"
-                                                  ItemsPanel="{StaticResource TagsPanel}" />
-
-                                    <!-- Summary: 2 lines; hover to open the full text in a popup (code-behind) -->
-                                    <Border DockPanel.Dock="Top" Style="{StaticResource DescriptionArea}"
-                                            Margin="-4 4 -4 0"
-                                            MouseEnter="OnDescriptionMouseEnter"
-                                            MouseLeave="OnDescriptionMouseLeave">
-                                        <TextBlock Text="{Binding Description}" FontSize="14" LineHeight="22"
-                                                   LineStackingStrategy="BlockLineHeight"
-                                                   TextWrapping="Wrap" MaxHeight="44" TextTrimming="WordEllipsis"
-                                                   Foreground="{StaticResource Ink300ColorBrush}" />
-                                    </Border>
-
-                                    <!-- Stats, pinned to the bottom -->
-                                    <WrapPanel DockPanel.Dock="Bottom" Margin="0 12 0 -6" TextElement.FontSize="12"
-                                               TextElement.Foreground="{StaticResource Ink400ColorBrush}">
-                                        <StackPanel Style="{StaticResource StatItem}" ToolTip="{Binding RatingTooltip}">
-                                            <fluent:FluentIcon Style="{StaticResource StarIcon}" />
-                                            <TextBlock Text="{Binding RatingText}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <StackPanel Style="{StaticResource StatItem}"
-                                                    ToolTip="{Binding EngagementTooltip}">
-                                            <fluent:FluentIcon Style="{StaticResource StatIcon}" Icon="ArrowTrending" />
-                                            <TextBlock VerticalAlignment="Center">
-                                                <Run Text="{Binding EngagementText, Mode=OneWay}" />
-                                                <Run Text="engagement" />
-                                            </TextBlock>
-                                        </StackPanel>
-                                        <StackPanel Style="{StaticResource StatItem}" ToolTip="Downloads in the app">
-                                            <fluent:FluentIcon Style="{StaticResource StatIcon}" Icon="ArrowDownload" />
-                                            <TextBlock VerticalAlignment="Center">
-                                                <Run Text="{Binding DownloadsText, Mode=OneWay}" />
-                                                <Run Text="downloads" />
-                                            </TextBlock>
-                                        </StackPanel>
-                                        <StackPanel Style="{StaticResource StatItem}" ToolTip="{Binding DateLabel}"
-                                                    Visibility="{Binding DateText, Converter={StaticResource NotEmptyStringToVis}}">
-                                            <fluent:FluentIcon Style="{StaticResource StatIcon}" Icon="Calendar" />
-                                            <TextBlock Text="{Binding DateText}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <StackPanel Style="{StaticResource StatItem}">
-                                            <fluent:FluentIcon Style="{StaticResource StatIcon}" Icon="Clock" />
-                                            <TextBlock VerticalAlignment="Center">
-                                                <Run Text="Est. playtime" />
-                                                <Run Text="{Binding PlaytimeText, Mode=OneWay}" />
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </WrapPanel>
-                                </DockPanel>
-                            </Grid>
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsReadLater}" Value="True">
-                                <Setter TargetName="ListReadLaterIcon" Property="Icon" Value="CheckmarkCircle" />
-                                <Setter TargetName="ListReadLaterIcon" Property="IconVariant" Value="Filled" />
-                                <Setter TargetName="ListReadLater" Property="Background"
-                                        Value="{StaticResource Amber400ColorBrush}" />
-                                <Setter TargetName="ListReadLater" Property="BorderBrush"
-                                        Value="{StaticResource Amber400ColorBrush}" />
-                                <Setter TargetName="ListReadLater" Property="Foreground"
-                                        Value="{StaticResource Ink950ColorBrush}" />
-                                <Setter TargetName="ListReadLater" Property="ToolTip"
-                                        Value="On your Read Later list (click to remove)" />
-                            </DataTrigger>
-                            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Row" Property="BorderBrush"
-                                        Value="{StaticResource Amber400Alpha40Brush}" />
-                                <Setter TargetName="ListTitle" Property="Foreground"
-                                        Value="{StaticResource Amber400ColorBrush}" />
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="ListCover"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                             To="1.05" Duration="0:0:0.5" />
-                                            <DoubleAnimation Storyboard.TargetName="ListCover"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                             To="1.05" Duration="0:0:0.5" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="ListCover"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                             To="1" Duration="0:0:0.5" />
-                                            <DoubleAnimation Storyboard.TargetName="ListCover"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                             To="1" Duration="0:0:0.5" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.ExitActions>
-                            </Trigger>
-                        </DataTemplate.Triggers>
+                        <card:VnCard Layout="Row" Margin="0 0 0 16"
+                                     Host="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -2005,7 +1450,7 @@
         <!-- ============ DESCRIPTION POPUP (hover) ============ -->
         <!-- Opened under a card's description while the mouse is over it. It stays open while the mouse is on
              the description or the popup (so the scroll bar can be used) and closes shortly after it leaves
-             both (see OnDescriptionMouseEnter / Leave in the code-behind). DataContext is the card's item. -->
+             both (see OnDescriptionHoverStarted / Ended in the code-behind). DataContext is the card's item. -->
         <Popup x:Name="DescriptionPopup" Placement="Bottom" VerticalOffset="4"
                StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
             <Border x:Name="DescriptionCard" Margin="0 0 16 16" Padding="18 16 12 16" CornerRadius="14"

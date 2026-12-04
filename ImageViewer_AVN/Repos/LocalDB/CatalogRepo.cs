@@ -39,7 +39,17 @@ public record CatalogQuery(
     int? WithinDays = null,
     bool? Nsfw = null,
     int? MinScore = null,
-    int? MinEngagement = null);
+    int? MinEngagement = null,
+    CatalogIds? Ids = null);
+
+/// <summary>
+/// Source ids of one title, for <see cref="CatalogRepo.FindAsync"/>. A card matches when any id is on it, directly or
+/// through the VNDB entry an F95zone thread or Steam game is matched to.
+/// </summary>
+public record CatalogIds(string? VndbId, long? F95ThreadId, long? SteamAppId)
+{
+    public bool IsEmpty => string.IsNullOrWhiteSpace(VndbId) && F95ThreadId == null && SteamAppId == null;
+}
 
 /// <summary>
 /// The combined catalog behind the home page: every VNDB entry plus every F95zone game and every Steam visual novel.
@@ -472,6 +482,14 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
         return new VnStorePage(items, total, (q.Page + 1) * q.PageSize < total);
     }
 
+    /// <summary>The catalog card for one title (see <see cref="CatalogIds"/>); null when the catalog doesn't have it.</summary>
+    public async Task<VnStoreItem?> FindAsync(CatalogIds ids, CancellationToken ct = default)
+    {
+        if (ids.IsEmpty) return null;
+        var page = await SearchAsync(new CatalogQuery(null, [], [], "best", 0, 1, Ids: ids), ct);
+        return page.Items.FirstOrDefault();
+    }
+
     /// <summary>
     /// SQL that is true when the tag <paramref name="column"/> contains the whole word "sex" or "sexual"
     /// ("Sexual Content", "vaginal sex", "Double Penetration (Group Sex)"). Not matched: "No Sexual Content",
@@ -524,6 +542,7 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
         }
     }
 
+
     private static string BuildWhere(SqliteCommand cmd, CatalogQuery q, NsfwTags? nsfw)
     {
         var where = new List<string>();
@@ -562,6 +581,20 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
             // Local dates, like the cards (F95zone timestamps are converted with 'localtime' above).
             cmd.Parameters.AddWithValue("@Since", DateTime.Today.AddDays(-days).ToString("yyyy-MM-dd"));
             cmd.Parameters.AddWithValue("@Today", DateTime.Today.ToString("yyyy-MM-dd"));
+        }
+
+        if (q.Ids is { IsEmpty: false } ids)
+        {
+            // Absent ids are NULL parameters, and comparisons with NULL are never true.
+            where.Add("""
+                      (e.VnId = @IdVn OR e.ThreadId = @IdF95 OR e.AppId = @IdSteam
+                       OR e.VnId IN (SELECT fi.VnId FROM F95Games fi WHERE fi.ThreadId = @IdF95)
+                       OR e.VnId IN (SELECT si.VnId FROM SteamGames si WHERE si.AppId = @IdSteam))
+                      """);
+            cmd.Parameters.AddWithValue("@IdVn",
+                string.IsNullOrWhiteSpace(ids.VndbId) ? DBNull.Value : ids.VndbId.Trim().ToLowerInvariant());
+            cmd.Parameters.AddWithValue("@IdF95", (object?)ids.F95ThreadId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@IdSteam", (object?)ids.SteamAppId ?? DBNull.Value);
         }
 
         if (q.MinScore is { } minScore)

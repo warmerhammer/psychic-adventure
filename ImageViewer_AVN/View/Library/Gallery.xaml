@@ -1,18 +1,15 @@
-﻿<UserControl x:Class="ImageViewer.View.LocalLibrary.Gallery"
+﻿<UserControl x:Class="ImageViewer_AVN.View.Library.Gallery"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:vm="clr-namespace:ImageViewer.ViewModels.Workspaces.Library"
+             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Library"
              xmlns:wpf="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
-             xmlns:imageViewerIconButton="clr-namespace:ImageViewer.View.Components.ImageViewerIconButton"
+             xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
              mc:Ignorable="d"
-             d:DesignHeight="300" d:DesignWidth="300"
-             FontFamily="Segue UI">
-
-    <d:UserControl.DataContext>
-        <vm:GalleryViewModel />
-    </d:UserControl.DataContext>
+             d:DesignHeight="600" d:DesignWidth="1000"
+             d:DataContext="{d:DesignInstance vm:GalleryViewModel}"
+             FontFamily="Segoe UI">
 
     <Grid Background="{StaticResource Gray900ColorBrush}">
         <Grid.RowDefinitions>
@@ -20,17 +17,26 @@
         </Grid.RowDefinitions>
 
         <!-- ============ LOADER ============ -->
-        <Grid Grid.Row="0" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Visibility="Visible"
-              x:Name="LoaderHeader">
+        <Grid Grid.Row="0" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
+              x:Name="LoaderHeader"
+              Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="LOADING..."
                        Foreground="{StaticResource HeaderGradient}" FontSize="48" />
         </Grid>
 
-        <Grid>
+        <Grid x:Name="PageContent">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- ============ TITLE CARD ============ -->
@@ -57,6 +63,8 @@
                             BorderBrush="{StaticResource Gray200ColorBrush}"
                             BorderThickness="1"
                             ClipToBounds="True"
+                            Width="280"
+                            MinHeight="200"
                             VerticalAlignment="Stretch">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -71,11 +79,15 @@
                         <Border x:Name="CoverBorder"
                                 Background="Transparent"
                                 ClipToBounds="True"
-                                CornerRadius="12"
-                                SizeChanged="Card_SizeChanged">
-                            <Image Source="{Binding CoverThumbThumbnail}"
-                                   Stretch="UniformToFill"
-                                   VerticalAlignment="Top" />
+                                CornerRadius="12">
+                            <Grid>
+                                <wpf:FluentIcon Icon="Games" IconSize="Size48" IconVariant="Regular"
+                                                Foreground="{StaticResource Gray300ColorBrush}"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image Source="{Binding CoverUrl, TargetNullValue={x:Null}}"
+                                       Stretch="UniformToFill"
+                                       VerticalAlignment="Top" />
+                            </Grid>
                         </Border>
                     </Border>
 
@@ -90,6 +102,7 @@
                             <RowDefinition Height="Auto" />  <!-- Detail rows -->
                             <RowDefinition Height="*" />     <!-- Spacer -->
                             <RowDefinition Height="Auto" />  <!-- Action buttons -->
+                            <RowDefinition Height="Auto" />  <!-- Status message -->
                         </Grid.RowDefinitions>
 
                         <!-- Back button -->
@@ -97,7 +110,7 @@
                             <imageViewerIconButton:IconButton
                                 x:Name="BackToLibraryButton"
                                 WindowChrome.IsHitTestVisibleInChrome="True"
-                                ToolTip="Open Navigation Panel"
+                                ToolTip="Back to Library"
                                 FluentSymbolIcon="ArrowHookUpLeft"
                                 FluentIconVariant="Regular"
                                 HorizontalAlignment="Left"
@@ -111,7 +124,7 @@
                                 ButtonBackgroundHover="{StaticResource TransparentColorBrush}"
                                 ButtonForeground="{StaticResource Blue500ColorBrush}"
                                 ButtonForegroundHover="{StaticResource Blue700ColorBrush}" />
-                            <TextBlock Text="Back to Library" FontFamily="Segue UI"
+                            <TextBlock Text="Back to Library"
                                        FontSize="11"
                                        Margin="4 2 0 0"
                                        VerticalAlignment="Center"
@@ -132,16 +145,17 @@
                         <StackPanel Grid.Row="2"
                                     Orientation="Horizontal"
                                     Margin="0 0 0 16">
-                            <TextBlock Text="{Binding ArtistString, Mode=OneWay}"
+                            <TextBlock Text="{Binding DeveloperString, Mode=OneWay}"
                                        FontSize="13"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource Blue600ColorBrush}"
                                        VerticalAlignment="Center" />
                             <TextBlock Text=" · "
+                                       Visibility="{Binding HasDeveloperAndEngine, Converter={StaticResource BoolToVis}}"
                                        FontSize="13"
                                        Foreground="{StaticResource Gray300ColorBrush}"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding GroupString, Mode=OneWay}"
+                            <TextBlock Text="{Binding EngineString, Mode=OneWay}"
                                        FontSize="13"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource Blue600ColorBrush}"
@@ -153,47 +167,49 @@
                                    Orientation="Horizontal"
                                    Margin="0 0 0 18">
 
-                            <!-- Pages pill -->
+                            <!-- Version pill -->
                             <Border Background="{StaticResource Gray50ColorBrush}"
+                                    Visibility="{Binding VersionString, Converter={StaticResource NotEmptyStringToVis}}"
                                     BorderBrush="{StaticResource Gray200ColorBrush}"
                                     BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="10 5"
                                     Margin="0 0 8 6">
                                 <StackPanel Orientation="Horizontal">
-                                    <wpf:FluentIcon Icon="BookOpen" IconSize="Size16"
+                                    <wpf:FluentIcon Icon="Tag" IconSize="Size16"
                                                     IconVariant="Regular"
                                                     Foreground="{StaticResource Blue500ColorBrush}"
                                                     VerticalAlignment="Center"
                                                     Margin="0 0 5 0" />
-                                    <TextBlock Text="{Binding PagesString, Mode=OneWay}"
+                                    <TextBlock Text="{Binding VersionString, Mode=OneWay}"
                                                FontSize="12"
                                                Foreground="{StaticResource Gray700ColorBrush}"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
 
-                            <!-- Language pill -->
+                            <!-- Release date pill -->
                             <Border Background="{StaticResource Gray50ColorBrush}"
+                                    Visibility="{Binding ReleasedString, Converter={StaticResource NotEmptyStringToVis}}"
                                     BorderBrush="{StaticResource Gray200ColorBrush}"
                                     BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="10 5"
                                     Margin="0 0 8 6">
                                 <StackPanel Orientation="Horizontal">
-                                    <wpf:FluentIcon Icon="Globe" IconSize="Size16"
+                                    <wpf:FluentIcon Icon="Calendar" IconSize="Size16"
                                                     IconVariant="Regular"
                                                     Foreground="{StaticResource Gray500ColorBrush}"
                                                     VerticalAlignment="Center"
                                                     Margin="0 0 5 0" />
-                                    <TextBlock Text="{Binding LanguageString, Mode=OneWay}"
+                                    <TextBlock Text="{Binding ReleasedString, Mode=OneWay}"
                                                FontSize="12"
                                                Foreground="{StaticResource Gray700ColorBrush}"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
 
-                            <!-- Downloaded pill -->
+                            <!-- In library / Steam link pill -->
                             <Border Background="{StaticResource Green50ColorBrush}"
                                     BorderBrush="{StaticResource Green300ColorBrush}"
                                     BorderThickness="1"
@@ -206,7 +222,7 @@
                                                     Foreground="{StaticResource Green600ColorBrush}"
                                                     VerticalAlignment="Center"
                                                     Margin="0 0 5 0" />
-                                    <TextBlock Text="{Binding DownloadedString, Mode=OneWay}"
+                                    <TextBlock Text="{Binding KindString, Mode=OneWay}"
                                                FontSize="12"
                                                Foreground="{StaticResource Green700ColorBrush}"
                                                FontWeight="SemiBold"
@@ -214,20 +230,21 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Favorites pill -->
+                            <!-- Score pill -->
                             <Border Background="{StaticResource Red50ColorBrush}"
+                                    Visibility="{Binding ScoreString, Converter={StaticResource NotEmptyStringToVis}}"
                                     BorderBrush="{StaticResource Red200ColorBrush}"
                                     BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="10 5"
                                     Margin="0 0 0 6">
                                 <StackPanel Orientation="Horizontal">
-                                    <wpf:FluentIcon Icon="Heart" IconSize="Size16"
+                                    <wpf:FluentIcon Icon="Star" IconSize="Size16"
                                                     IconVariant="Filled"
                                                     Foreground="{StaticResource Red500ColorBrush}"
                                                     VerticalAlignment="Center"
                                                     Margin="0 0 5 0" />
-                                    <TextBlock Text="Favorite"
+                                    <TextBlock Text="{Binding ScoreString, Mode=OneWay}"
                                                FontSize="12"
                                                Foreground="{StaticResource Red600ColorBrush}"
                                                FontWeight="SemiBold"
@@ -243,11 +260,12 @@
                                 Background="{StaticResource Gray100ColorBrush}"
                                 Margin="0 0 0 16" />
 
-                        <!-- Detail rows: Tags / Categories -->
+                        <!-- Detail rows: Tags / Sources / About -->
                         <StackPanel Grid.Row="5" Orientation="Vertical" Margin="0 0 0 0">
 
                             <!-- Tags -->
-                            <DockPanel Margin="0 0 0 10">
+                            <DockPanel Margin="0 0 0 10"
+                                       Visibility="{Binding TagString, Converter={StaticResource NotEmptyStringToVis}}">
                                 <TextBlock DockPanel.Dock="Left"
                                            Text="Tags"
                                            FontSize="11"
@@ -263,20 +281,41 @@
                                            TextWrapping="Wrap" />
                             </DockPanel>
 
-                            <!-- Categories -->
-                            <DockPanel Margin="0 0 0 0">
+                            <!-- Sources -->
+                            <DockPanel Margin="0 0 0 10"
+                                       Visibility="{Binding SourcesString, Converter={StaticResource NotEmptyStringToVis}}">
                                 <TextBlock DockPanel.Dock="Left"
-                                           Text="Category"
+                                           Text="Sources"
                                            FontSize="11"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource Gray400ColorBrush}"
                                            Width="88"
                                            VerticalAlignment="Center"
                                            TextOptions.TextFormattingMode="Display" />
-                                <TextBlock Text="{Binding CategoriesString, Mode=OneWay}"
+                                <TextBlock Text="{Binding SourcesString, Mode=OneWay}"
                                            FontSize="13"
                                            Foreground="{StaticResource Gray700ColorBrush}"
                                            VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <!-- About (description) -->
+                            <DockPanel Margin="0 0 0 0"
+                                       Visibility="{Binding Description, Converter={StaticResource NotEmptyStringToVis}}">
+                                <TextBlock DockPanel.Dock="Left"
+                                           Text="About"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource Gray400ColorBrush}"
+                                           Width="88"
+                                           VerticalAlignment="Top"
+                                           Margin="0 3 0 0"
+                                           TextOptions.TextFormattingMode="Display" />
+                                <TextBlock Text="{Binding Description, Mode=OneWay}"
+                                           FontSize="13"
+                                           MaxHeight="110"
+                                           TextTrimming="WordEllipsis"
+                                           Foreground="{StaticResource Gray700ColorBrush}"
+                                           TextWrapping="Wrap" />
                             </DockPanel>
 
                         </StackPanel>
@@ -292,8 +331,8 @@
                                     Orientation="Horizontal"
                                     Margin="0 20 0 0">
 
-                            <!-- Read Now (primary) -->
-                            <Button Command="{Binding ReadCommand}"
+                            <!-- Play (primary) -->
+                            <Button Command="{Binding PlayCommand}"
                                     Margin="0 0 8 0"
                                     Cursor="Hand">
                                 <Button.Style>
@@ -305,7 +344,7 @@
                                                             CornerRadius="9"
                                                             Padding="18 9">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="▶  Read Now"
+                                                            <TextBlock Text="▶  Play"
                                                                        FontSize="13"
                                                                        FontWeight="Bold"
                                                                        Foreground="White"
@@ -331,8 +370,9 @@
                                 </Button.Style>
                             </Button>
 
-                            <!-- Download (secondary) -->
-                            <Button Command="{Binding DownloadCommand}"
+                            <!-- Show in Explorer (secondary; local visual novels only) -->
+                            <Button Command="{Binding ShowInExplorerCommand}"
+                                    Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}"
                                     Margin="0 0 8 0"
                                     Cursor="Hand">
                                 <Button.Style>
@@ -345,7 +385,7 @@
                                                             BorderThickness="1"
                                                             CornerRadius="9"
                                                             Padding="14 9">
-                                                        <TextBlock Text="⬇  Download"
+                                                        <TextBlock Text="📁  Show in Explorer"
                                                                    FontSize="13"
                                                                    FontWeight="SemiBold"
                                                                    Foreground="{StaticResource Gray700ColorBrush}"
@@ -369,8 +409,10 @@
                                 </Button.Style>
                             </Button>
 
-                            <!-- AI Enhance (accent) -->
-                            <Button Command="{Binding AiEnhanceCommand}"
+                            <!-- Store page (accent): opens in a browser tab -->
+                            <Button Command="{Binding OpenStorePageCommand}"
+                                    Visibility="{Binding StoreUrl, Converter={StaticResource NotEmptyStringToVis}}"
+                                    ToolTip="{Binding StoreUrl}"
                                     Cursor="Hand">
                                 <Button.Style>
                                     <Style TargetType="Button">
@@ -382,7 +424,7 @@
                                                             BorderThickness="1"
                                                             CornerRadius="9"
                                                             Padding="14 9">
-                                                        <TextBlock Text="✦  AI Enhance"
+                                                        <TextBlock Text="↗  Store page"
                                                                    FontSize="13"
                                                                    FontWeight="SemiBold"
                                                                    Foreground="{StaticResource Red600ColorBrush}"
@@ -408,14 +450,22 @@
 
                         </StackPanel>
 
+                        <!-- Result of the last action -->
+                        <TextBlock Grid.Row="8"
+                                   Text="{Binding StatusMessage}"
+                                   Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyStringToVis}}"
+                                   FontSize="12"
+                                   Margin="0 10 0 0"
+                                   TextWrapping="Wrap"
+                                   Foreground="{StaticResource Gray500ColorBrush}" />
+
                     </Grid>
                 </Grid>
             </Border>
 
             <!-- ============ MAIN CONTENT ============ -->
             <Border Grid.Row="1" CornerRadius="12" Margin="8" Background="{StaticResource TransparentColorBrush}">
-                <ScrollViewer Padding="0 0" VerticalScrollBarVisibility="Auto" x:Name="ParentScrollViewer"
-                              Visibility="Collapsed">
+                <ScrollViewer Padding="0 0" VerticalScrollBarVisibility="Auto" x:Name="ParentScrollViewer">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
@@ -433,7 +483,7 @@
                                 <DataTemplate>
                                     <Border
                                         x:Name="CardBorder"
-                                        Width="280" Height="400" Margin="8"
+                                        Width="280" Height="158" Margin="8"
                                         Background="Transparent"
                                         CornerRadius="14"
                                         BorderThickness="1"
@@ -445,14 +495,13 @@
                                                     Panel.ZIndex="0"
                                                     IsHitTestVisible="False"
                                                     CornerRadius="14"
-                                                    Margin="1"
-                                                    SizeChanged="Card_SizeChanged">
+                                                    Margin="1">
                                                 <Grid Panel.ZIndex="1">
                                                     <!-- Image Layer -->
                                                     <Image
-                                                        Source="{Binding }"
-                                                        VerticalAlignment="Top"
-                                                        Stretch="Fill"
+                                                        Source="{Binding Thumbnail}"
+                                                        VerticalAlignment="Center"
+                                                        Stretch="UniformToFill"
                                                         Margin="0" />
                                                 </Grid>
                                             </Border>
@@ -475,16 +524,27 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!-- Footer -->
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,4,0"
-                                    HorizontalAlignment="Stretch">
-                            <TextBlock
-                                FontSize="30" Foreground="#BBBBBB" HorizontalAlignment="Center"
-                                Text="PLACEHOLDER FOR RECOMMENDED COMICS" />
-                        </StackPanel>
+                        <!-- Footer: why there are no screenshots (empty once they're in) -->
+                        <TextBlock Grid.Row="1" Margin="0 12 0 12"
+                                   FontSize="14" Foreground="#BBBBBB" HorizontalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding ScreenshotsStatus}"
+                                   Visibility="{Binding ScreenshotsStatus, Converter={StaticResource NotEmptyStringToVis}}" />
                     </Grid>
                 </ScrollViewer>
             </Border>
+        </Grid>
+
+        <!-- ============ SCREENSHOT PREVIEW ============ -->
+        <!-- Full-size screenshot over the page; a click anywhere (or Esc) closes it. -->
+        <Grid Background="#E6000000"
+              Cursor="Hand"
+              Visibility="{Binding IsPreviewOpen, Converter={StaticResource BoolToVis}}">
+            <Grid.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding ClosePreviewCommand}" />
+            </Grid.InputBindings>
+            <Image Source="{Binding PreviewShot.Url, FallbackValue={x:Null}, TargetNullValue={x:Null}}"
+                   Stretch="Uniform" Margin="48" />
         </Grid>
     </Grid>
 </UserControl>

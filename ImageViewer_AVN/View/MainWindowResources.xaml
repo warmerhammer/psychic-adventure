@@ -20,6 +20,11 @@
         <libraryVw:LibraryShell />
     </DataTemplate>
 
+    <!-- Gallery page of one visual novel (in the Library, or in a browser tab) -->
+    <DataTemplate DataType="{x:Type library:GalleryViewModel}">
+        <libraryVw:Gallery />
+    </DataTemplate>
+
     <!-- Browser VMs -->
     <DataTemplate DataType="{x:Type browser:BrowserShellViewModel}">
         <browservw:BrowserShell />

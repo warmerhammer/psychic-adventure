@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Browser.Store;
 using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
@@ -552,6 +553,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
 
     public ICommand SetViewModeCommand { get; }
     public ICommand OpenStorePageCommand { get; }
+
+    /// <summary>Right-click / middle-click on a card: its store page in a background tab.</summary>
+    public ICommand OpenInNewTabCommand { get; }
+
+    /// <summary>Right-click on a card: its store page in a new main window.</summary>
+    public ICommand OpenInNewWindowCommand { get; }
     public ICommand InstallCommand { get; }
     public ICommand ToggleReadLaterCommand { get; }
     public ICommand ShowTagsCommand { get; }
@@ -585,6 +592,8 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
             if (p is string mode) ViewMode = mode;
         });
         OpenStorePageCommand = new RelayCommand(OnOpenStorePage);
+        OpenInNewTabCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewTab));
+        OpenInNewWindowCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewWindow));
         InstallCommand = new RelayCommand(OnOpenStorePage);
         ToggleReadLaterCommand = new RelayCommand(OnToggleReadLater);
         ShowTagsCommand = new RelayCommand(ShowTags);
@@ -962,6 +971,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
     {
         if (parameter is not VnStoreItem item || string.IsNullOrEmpty(item.StoreUrl)) return;
         OpenUrl(item.StoreUrl);
+    }
+
+    private void OpenStorePageIn(object? parameter, OpenTarget target)
+    {
+        if (parameter is not VnStoreItem item || string.IsNullOrEmpty(item.StoreUrl)) return;
+        RequestOpen(OpenRequest.ForUrl(item.StoreUrl, target));
     }
 
     private void OpenUrl(string url)

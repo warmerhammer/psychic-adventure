@@ -114,6 +114,24 @@ public class VndbApiClient(ILogger<VndbApiClient> logger)
         return (page?.Results ?? []).SelectMany(r => r.ExtLinks ?? []).ToList();
     }
 
+    /// <summary>The screenshots of <paramref name="vndbId"/> ("v17"), in VNDB's order. One small request.</summary>
+    public async Task<List<VndbImage>> GetScreenshotsAsync(string vndbId, CancellationToken ct)
+    {
+        var body = new
+        {
+            filters = new object[] { "id", "=", vndbId },
+            fields = "screenshots{url,thumbnail,sexual,violence}",
+            results = 1
+        };
+
+        var (status, text) = await PostWithRetryAsync(VnEndpoint, JsonConvert.SerializeObject(body), ct);
+        if (status != HttpStatusCode.OK)
+            throw new HttpRequestException($"VNDB returned {(int)status}: {Truncate(text)}", null, status);
+
+        var page = JsonConvert.DeserializeObject<VndbQueryResponse<VndbVnScreenshots>>(text);
+        return page?.Results.FirstOrDefault()?.Screenshots ?? [];
+    }
+
     /// <summary>
     /// Ids of VNs that have a release linking to <paramref name="store"/> (a VNDB external-link site name such
     /// as "steam" or "itch"), with an id greater than <paramref name="afterNumericId"/>, in id order.

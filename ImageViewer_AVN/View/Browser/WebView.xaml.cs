@@ -68,8 +68,20 @@ public partial class WebView : IWebBrowser
         if (!WebView2.IsKeyboardFocusWithin) FocusWebContent();
     }
 
+    /// <summary>
+    /// Links that open a new window (target="_blank", window.open, Ctrl+click, "Open link in new tab") open in a
+    /// new browser tab instead: in the background with Ctrl held, otherwise switched to. Pop-ups a page opens on
+    /// its own, without a click (ads), stay blocked.
+    /// </summary>
     private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
-        => e.Handled = true; // prevents all pop-ups
+    {
+        e.Handled = true; // never a separate WebView2 pop-up window
+        if (!e.IsUserInitiated) return;
+        if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return;
+
+        var background = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        (DataContext as WebViewViewModel)?.OnNewWindowRequested(uri.ToString(), background);
+    }
 
     private void OnDownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
     {

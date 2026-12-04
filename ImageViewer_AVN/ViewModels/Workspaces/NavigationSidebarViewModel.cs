@@ -81,6 +81,9 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         MenuItems.Add(localLibrary);
     }
 
+    /// <summary>Shows a page in this window only (a NavigateTo message reaches the sidebar of every window).</summary>
+    public void Navigate(string title) => OnNavigate(this, MenuItems.FirstOrDefault(x => x.Title == title));
+
     private void OnNavigate(object sender, NavMenuItem? navMenuItem)
     {
         if (navMenuItem is null || _selectedMenuItem == null) return;

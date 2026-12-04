@@ -112,3 +112,10 @@ public static class VndbIds
     public static int ToNumber(string vndbId) =>
         vndbId.Length > 1 && int.TryParse(vndbId.AsSpan(1), out var n) ? n : 0;
 }
+
+/// <summary>A VN with only its screenshots selected (see VndbApiClient.GetScreenshotsAsync).</summary>
+public class VndbVnScreenshots
+{
+    [JsonProperty("id")] public string Id { get; set; } = "";
+    [JsonProperty("screenshots")] public List<VndbImage>? Screenshots { get; set; }
+}

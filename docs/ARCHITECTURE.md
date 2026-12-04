@@ -138,14 +138,44 @@ Every external link goes through `Services/Library/LinkPolicy.cs`:
   **never stored or shown**.
 - Only `http` / `https`. Links with credentials are rejected.
 
+`Services/Library/VnLinks.cs` applies the policy to a visual novel: `BestAsync` is what a card's "Get ↗" opens in the
+default browser (official link first, looking up VNDB store links only as needed, then the F95zone thread, then VNDB),
+and `AllAsync` is the details page's Sources list.
+
 ## Wishlist and other metadata
 
 - The **wishlist is never changed automatically**. Only the user adds or removes entries: not an import, not a
   purchase, not a sync.
-- Metadata the filesystem doesn't hold (notes, ratings, reviews, wishlist, import history) lives in local storage
-  (the app's SQLite database), **keyed by `VnKey`**, behind interfaces in
-  `Interfaces/Library/ILibraryMetadataRepos.cs` (`IVnNotesRepo`, `IVnRatingsRepo`, `IVnReviewsRepo`, `IWishlistRepo`,
-  `IImportHistoryRepo`) so a backend can replace them later. Implementations are a later phase.
+- Metadata the filesystem doesn't hold lives in the app's SQLite database (`Data/Database/schema.sql`), **keyed by
+  `VnKey`**, behind interfaces so a backend can replace it later:
+  - `IWishlistService` (`Services/Library/Wishlist.cs`, table `Wishlist`): `{ vnKey, title, coverUrl, sourceIds,
+    addedAt }`; add, remove, contains, list (newest first). Raises `Changed` so open pages update their cards.
+  - `IReviewService` (`Services/Library/Reviews.cs`): the user's own 1–5 rating and private notes (table
+    `VnPersonal`), and reviews (table `VnReviews`). `LocalReviewService` seeds three **sample** reviews per visual
+    novel the first time they are listed (made-up `SampleReader_NN` authors, text starting "Sample review:",
+    `IsSample = 1`) until shared reviews exist (Phase 7).
+  - Import history stays in `Interfaces/Library/ILibraryMetadataRepos.cs` (`IImportHistoryRepo`).
+
+## Visual novel cards and the details page
+
+- **One card everywhere**: `View/Components/VnCard` (`VnCard.cs`, styles and templates in `VnCard.xaml`, merged in
+  `App.xaml`). Its DataContext is a `VnStoreItem`; `Layout` is `Grid` (16:9 cover on top) or `Row` (list view).
+  The page passes itself as `Host`, an `IVnCardHost` (`ViewModels/Workspaces/Browser/VnCardActions.cs`) whose
+  commands handle the card's clicks. Each card shows the ownership badge (live), an "On Wishlist" badge, a heart
+  toggle and "Get ↗". A click anywhere else opens the details page. `VnCardActions` holds the shared Get and
+  wishlist logic. There is no Download button: the app never downloads a visual novel itself.
+- **Store browser** (`VnStoreBrowser.xaml`, the home page): grid and list both use `VnCard`. Opening a details page
+  saves the scroll offset (`VnStoreBrowserViewModel.SavedScrollOffset`); Back shows the same view model again, so
+  search, filters, page and scroll position come back.
+- **Details page** (`VnDetailsViewModel` + `View/Browser/VnDetailsPage.xaml`), pushed in the same tab with
+  `RequestNavigate`: cover, title, developer, release, all tags (`CatalogRepo.GetAllTagsAsync`) and description;
+  Sources (`VnLinks.AllAsync`, official first, each with an icon; F95zone only as a thread link); "Add to Wishlist" ⇄
+  "On Wishlist ✓"; "In your library (…)" with Play (the local copy through `IVnLauncher`, else the installed Steam
+  app); the user's rating and notes (notes save 600 ms after typing stops, and when the page closes); reviews; and
+  "Similar visual novels".
+- **Similar visual novels**: `IRecommendationService` (`Services/Library/Recommendations.cs`), local. Candidates
+  share a tag or developer; the score is the Jaccard overlap of tag sets (VNDB tags first) plus 0.25 for the same
+  developer and 0.1 for the same engine. The top 8 are fetched as cards with `CatalogRepo.GetCardsAsync`.
 
 ## Opening a visual novel
 

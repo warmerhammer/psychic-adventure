@@ -39,7 +39,7 @@ dotnet test  ImageViewer_AVN.Core.Tests                        # runs on Linux t
 - [x] Phase 2: Library and collections
 - [x] Phase 3: Import Manager (watch folders, New tab, extraction, destinations)
 - [ ] Phase 4: Steam library reader and Steam links ← built on `claude/phase-4-steam-library`, waiting for Windows testing
-- [ ] Phase 5: Store cards and the visual novel details page
+- [ ] Phase 5: Store cards and the visual novel details page ← built on `claude/phase-5-store-cards-details`, waiting for Windows testing
 - [ ] Phase 6: Wishlist page and matching downloads
 - [ ] Phase 7: Shared reviews and backend (not yet specified)
 

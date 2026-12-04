@@ -464,6 +464,28 @@ public sealed class LibraryService : IDisposable
     });
 
     /// <summary>
+    /// Saves which catalog title a local visual novel is (its VNDB, F95zone and Steam ids) in its sidecar, after the
+    /// user confirmed the match. Its itch.io link and anything else in the sidecar are kept.
+    /// </summary>
+    public Task SetSourceIdsAsync(Guid entryId, string? vndbId, long? f95ThreadId, long? steamAppId) => RunAsync(() =>
+    {
+        var (entry, _) = RequireEntry(entryId);
+        if (entry.Kind != LibraryEntryKind.LocalVn)
+            throw new InvalidOperationException("Only local visual novels have a sidecar.");
+
+        var sidecarPath = Path.Combine(entry.Path, VnSidecar.FileName);
+        var sidecar = LibraryJson.TryRead<VnSidecar>(sidecarPath) ?? entry.Sidecar!;
+        sidecar.SourceIds ??= new VnSourceIds();
+        sidecar.SourceIds.Vndb = string.IsNullOrWhiteSpace(vndbId) ? null : vndbId.Trim().ToLowerInvariant();
+        sidecar.SourceIds.F95 = f95ThreadId;
+        sidecar.SourceIds.Steam = steamAppId;
+        Suppress(sidecarPath);
+        LibraryJson.Write(sidecarPath, sidecar);
+        _sidecarCache.Remove(sidecarPath);
+        return 0;
+    });
+
+    /// <summary>
     /// Why <paramref name="name"/> can't be used for a collection, or null when it can: invalid characters, reserved
     /// names, or something with that name already in the sync directory (other than the collection being renamed).
     /// </summary>

@@ -107,6 +107,7 @@ public class BrowserShellViewModel : WorkspaceViewModel
         }
     }
 
+    /// <summary>Something is downloading (a browser download or a Steam install): the panel's active list isn't empty.</summary>
     public bool HasActiveDownloads => DownloadPanelVm.HasDownloads;
 
     public bool IsDownloadPanelVisible
@@ -185,6 +186,12 @@ public class BrowserShellViewModel : WorkspaceViewModel
         _downloadRepo = downloadRepo;
         DownloadPanelVm = new DownloadPanelViewModel();
         DownloadPanelVm.OnDownloadCompleted += OnDownloadCompleted;
+        // The toolbar's download arrow turns amber (and its ring spins) while something is downloading.
+        DownloadPanelVm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DownloadPanelViewModel.HasDownloads))
+                OnPropertyChanged(nameof(HasActiveDownloads));
+        };
 
         // Steam client installs show in the same panel as browser downloads.
         steamWatcher.InstallStarted += (_, install) =>

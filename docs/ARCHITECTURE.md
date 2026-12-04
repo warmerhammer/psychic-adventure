@@ -28,6 +28,7 @@ Two separate places, never mixed:
 | `SteamPath` | Steam's folder, when the registry doesn't know it. Empty means detect it. | empty |
 | `SteamAutoAddNewVns` | Newly installed Steam visual novels get a link in the default destination. | `false` |
 | `SteamAutoAddEnabledAt` | When auto-add was turned on: only installs first seen after this are added. | empty |
+| `StoreFiltersOpen` | The store browser's filters toggle: the filter row stays open on every store page until turned off. | `false` |
 
 They use the existing settings mechanism: `GlobalContext.GetSetting` / `SetSetting` over `UserSettingsRepo.Settings`.
 New settings are rows in `UserSettingValues (UserSettingsId, Key, Value)`, so adding one needs no `ALTER TABLE`.
@@ -214,14 +215,27 @@ Tests: `ImageViewer_AVN.Tests` (xUnit). `PlaytimeTests` cover the AVN rows. `Rea
 `View/Library/LibraryShell.xaml` + `ViewModels/Workspaces/Library/LibraryShellViewModel.cs`. This page replaces the
 old cover gallery and page view; the old Saved Scenes UI went with them and can be recovered from git history.
 
-- **Left nav**: a flat, multi-select `ListBox` of collection rows plus entry rows for the expanded collections.
-  Read Later comes first, then the rest by name. Each row has a count badge, and Steam links get a Steam glyph. Row view models are
-  kept by id across rescans, so selection and expanded state survive changes made in Explorer.
+- **Collections list** (`View/Library/LibraryNav.xaml`): lives in the navigation sidebar, under the Library item, and
+  slides down when that item is expanded (`View/Components/SlideDownPanel.cs`) and back up when collapsed. The page has no
+  left nav of its own; it shows the row selected in the list. The list is bound to the window's `LibraryShellViewModel`
+  (`NavigationSidebarViewModel.LibraryShell`). Clicking a row (no Ctrl/Shift, no drag) or pressing Enter shows the Library
+  page and closes an unpinned menu; a click on a collection waits out the double-click time first, since double-click
+  renames. A rename started from the page opens the menu with the list showing (`NavRevealRequested`).
+  It is a flat, multi-select `ListBox` of collection rows plus entry rows for the expanded collections, with no scroll
+  viewer of its own (the sidebar scrolls). Read Later comes first, then the rest by name. Each row has a count badge, and
+  Steam links get a Steam glyph. Row view models are kept by id across rescans, so selection and expanded state survive
+  changes made in Explorer.
 - **Collections**: "+ New collection" and rename (F2, double-click, context menu) are inline, with validation errors
   shown under the box. Delete is offered only for an empty collection other than Read Later; otherwise the item is
   disabled and its tooltip says why.
 - **Moving**: drag one or more entries onto a collection row (or onto any entry in it), or use the right-click "Move to" submenu.
   The selection can span collections. Failures appear in a non-blocking message bar.
+- **Which visual novel is this?** Nothing records where a download came from yet, so a local VN's sidecar starts
+  with no `sourceIds`, and its gallery page has nothing to look its cover, details and screenshots up by. The page then
+  lists likely catalog titles (`CatalogRepo.FindTitleMatchesAsync`: VNDB, F95zone and Steam titles that the folder's
+  normalized name contains or that contain it, closest length first) and a catalog search. They are suggestions:
+  nothing is saved until the user picks one ("This is it"), which writes its VNDB, F95zone and Steam ids to the
+  sidecar (`LibraryService.SetSourceIdsAsync`, keeping the itch.io link and unknown fields).
 - **Main area**: a collection shows its entries; a visual novel shows Play, Show in Explorer, Choose program… (local)
   or Remove from collection (Steam link), and where it is and what it launches.
 - **Steam section**: below the collections when Steam is available (see Steam). Its main-area pages list the apps, and

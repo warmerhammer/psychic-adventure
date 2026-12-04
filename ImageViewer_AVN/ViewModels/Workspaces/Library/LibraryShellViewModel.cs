@@ -232,6 +232,14 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     /// <summary>F2: rename the current collection.</summary>
     public ICommand RenameCurrentCommand { get; }
 
+    /// <summary>
+    /// The collections list (in the navigation sidebar) should be shown: a rename started from the page, and its
+    /// name box is in that list.
+    /// </summary>
+    public event EventHandler? NavRevealRequested;
+
+    internal void RequestNavReveal() => NavRevealRequested?.Invoke(this, EventArgs.Empty);
+
     private void StartNewCollection()
     {
         _newCollectionName = "";
@@ -798,6 +806,7 @@ public sealed class CollectionRowViewModel : LibraryNavRow, IExpandableRow
         OnPropertyChanged(nameof(EditName));
         EditError = null;
         IsEditing = true;
+        Shell.RequestNavReveal();
     }
 
     /// <summary>Saves the new name; a name that can't be used keeps the box open with the error under it.</summary>

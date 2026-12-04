@@ -6,6 +6,10 @@ using CommunityToolkit.Mvvm.Input;
 using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.Services.Catalog;
 using ImageViewer_AVN.DataModels.Browser.Store;
+using ImageViewer_AVN.Data.Enums;
+using ImageViewer_AVN.Services.ScrapingEngine;
+using ImageViewer_AVN.View;
+using Microsoft.Extensions.DependencyInjection;
 using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
@@ -187,6 +191,29 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
             _isTagDropdownOpen = value;
             OnPropertyChanged(nameof(IsTagDropdownOpen));
             if (!value) TagSearchText = "";
+        }
+    }
+
+    /// <summary>Without the app's settings (tests): shared by every store browser for this run.</summary>
+    private static bool _filtersOpenFallback;
+
+    private static GlobalContext? Settings => App.ServiceProvider?.GetService<GlobalContext>();
+
+    /// <summary>
+    /// The filters toggle: the filter row stays open until the user turns it off, on every store page (going back,
+    /// a new tab) and after a restart. Saved as <see cref="SettingsKeys.StoreFiltersOpen"/>.
+    /// </summary>
+    public bool AreFiltersOpen
+    {
+        get => Settings is { } settings
+            ? settings.GetSetting(SettingsKeys.StoreFiltersOpen) == "true"
+            : _filtersOpenFallback;
+        set
+        {
+            if (AreFiltersOpen == value) return;
+            if (Settings is { } settings) settings.SetSetting(SettingsKeys.StoreFiltersOpen, value ? "true" : "false");
+            else _filtersOpenFallback = value;
+            OnPropertyChanged(nameof(AreFiltersOpen));
         }
     }
 

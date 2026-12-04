@@ -346,7 +346,9 @@ public class LibraryServiceTests : IDisposable
 
         Assert.Equal("Sci - Fi", first.Name);
         Assert.Equal("Sci - Fi (2)", second.Name);
-        Assert.Equal("read later (2)", third.Name);
+        // Windows file names ignore case, so "read later" collides with "Read Later". Linux file names don't.
+        if (OperatingSystem.IsWindows())
+            Assert.Equal("read later (2)", third.Name);
         Assert.False(third.IsSystem);
         Assert.Equal(4, _library.Collections.Count);
     }

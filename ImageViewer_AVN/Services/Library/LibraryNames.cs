@@ -7,7 +7,12 @@ namespace ImageViewer_AVN.Services.Library;
 /// <summary>File and folder names for collections and entries: invalid characters, reserved names and collisions.</summary>
 public static partial class LibraryNames
 {
-    private static readonly HashSet<char> Invalid = [..Path.GetInvalidFileNameChars()];
+    /// <summary>
+    /// Characters Windows doesn't allow in a file name: the same set <see cref="Path.GetInvalidFileNameChars"/> returns
+    /// on Windows, listed here so the rules don't change on other systems (on Linux it returns only '/' and '\0').
+    /// </summary>
+    private static readonly HashSet<char> Invalid =
+        [.. Enumerable.Range(0, 32).Select(i => (char)i), '"', '<', '>', '|', ':', '*', '?', '\\', '/'];
 
     private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
     {

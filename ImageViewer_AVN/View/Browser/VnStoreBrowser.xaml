@@ -901,7 +901,9 @@
                             </Grid>
                         </Border>
 
+                        <!-- Stays on until turned off, across pages and restarts (AreFiltersOpen is a saved setting) -->
                         <ToggleButton x:Name="FiltersToggle" Style="{StaticResource FilterToggleButton}"
+                                      IsChecked="{Binding AreFiltersOpen, Mode=TwoWay}"
                                       Margin="10 0 0 0" ToolTip="Toggle filters">
                             <fluent:FluentIcon Icon="Options" IconSize="Size16"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />

@@ -28,6 +28,7 @@ Two separate places, never mixed:
 | `SteamPath` | Steam's folder, when the registry doesn't know it. Empty means detect it. | empty |
 | `SteamAutoAddNewVns` | Newly installed Steam visual novels get a link in the default destination. | `false` |
 | `SteamAutoAddEnabledAt` | When auto-add was turned on: only installs first seen after this are added. | empty |
+| `StoreFiltersOpen` | The store browser's filters toggle: the filter row stays open on every store page until turned off. | `false` |
 
 They use the existing settings mechanism: `GlobalContext.GetSetting` / `SetSetting` over `UserSettingsRepo.Settings`.
 New settings are rows in `UserSettingValues (UserSettingsId, Key, Value)`, so adding one needs no `ALTER TABLE`.

@@ -29,7 +29,8 @@
                       $(AppDir)DataModels\Library\**\*.cs;
                       $(AppDir)Services\Library\**\*.cs;
                       $(AppDir)Services\Import\**\*.cs;
-                      $(AppDir)Services\Steam\**\*.cs"
+                      $(AppDir)Services\Steam\**\*.cs;
+                      $(AppDir)DataModels\Browser\Catalog\CatalogSites.cs"
              Exclude="$(AppDir)**\obj\**;$(AppDir)**\bin\**"
              LinkBase="App" />
     <Compile Remove="$(AppDir)Services\Library\LibrarySettings.cs;
@@ -46,7 +47,8 @@
     <Compile Include="$(TestsDir)LinkPolicyTests.cs;
                       $(TestsDir)LibraryFileFormatTests.cs;
                       $(TestsDir)LibraryServiceTests.cs;
-                      $(TestsDir)SteamLibraryTests.cs"
+                      $(TestsDir)SteamLibraryTests.cs;
+                      $(TestsDir)VnDetailsServiceTests.cs"
              LinkBase="Shared" />
   </ItemGroup>
 

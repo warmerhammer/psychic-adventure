@@ -19,11 +19,11 @@ public enum LinkKind
     /// <summary>A page that isn't a known store or reference site.</summary>
     Other,
 
-    /// <summary>A database page about the visual novel (VNDB).</summary>
-    Reference,
-
     /// <summary>An F95zone thread page: f95zone.to/threads/... (never a file or masked link).</summary>
-    F95Thread
+    F95Thread,
+
+    /// <summary>A database page about the visual novel (VNDB): the last resort.</summary>
+    Reference
 }
 
 /// <summary>The verdict on one URL: allowed with its kind and normalized form, or rejected with a reason.</summary>
@@ -154,7 +154,7 @@ public static partial class LinkPolicy
     public static bool IsAllowed(string? url) => Check(url).IsAllowed;
 
     /// <summary>
-    /// The allowed links, best first (official links before stores, other sites, VNDB and F95zone threads), without
+    /// The allowed links, best first (official links before stores, other sites, F95zone threads and VNDB), without
     /// duplicates. Rejected links are dropped. <paramref name="developerSite"/> marks the developer's own site.
     /// </summary>
     public static IReadOnlyList<LinkCheck> Rank(IEnumerable<string?> urls, string? developerSite = null)

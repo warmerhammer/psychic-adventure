@@ -87,7 +87,7 @@ public class LinkPolicyTests
         ], developerSite: "https://dev-site.example");
 
         Assert.Equal(
-            [LinkKind.Steam, LinkKind.Itch, LinkKind.Patreon, LinkKind.DeveloperSite, LinkKind.Reference, LinkKind.F95Thread],
+            [LinkKind.Steam, LinkKind.Itch, LinkKind.Patreon, LinkKind.DeveloperSite, LinkKind.F95Thread, LinkKind.Reference],
             ranked.Select(r => r.Kind!.Value).ToArray());
     }
 

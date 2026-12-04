@@ -419,3 +419,41 @@ CREATE TABLE IF NOT EXISTS SteamSeenApps
     AppId        INTEGER PRIMARY KEY,
     FirstSeenUtc TEXT    NOT NULL
 );
+
+-- ========== Visual novel details page (Phase 5) ==========
+-- Local stores behind IWishlistService and IReviewService; a backend can replace them later. Keyed by VnKey.
+
+-- The wishlist. Only the user adds or removes rows: never an import, a purchase, a Steam install or a sync.
+CREATE TABLE IF NOT EXISTS Wishlist
+(
+    VnKey     TEXT PRIMARY KEY,
+    Title     TEXT NOT NULL,
+    CoverUrl  TEXT NULL,
+    SourceIds TEXT NOT NULL DEFAULT '{}', -- VnSourceIds JSON
+    AddedUtc  TEXT NOT NULL
+);
+
+-- The user's own rating (1..5, null = not rated) and private notes for a visual novel.
+CREATE TABLE IF NOT EXISTS VnPersonal
+(
+    VnKey      TEXT PRIMARY KEY,
+    Rating     INTEGER NULL,
+    Notes      TEXT    NOT NULL DEFAULT '',
+    UpdatedUtc TEXT    NOT NULL
+);
+
+-- Reviews shown on the details page. Until shared reviews exist, these are sample rows (IsSample = 1) with fake
+-- user names, generated once per visual novel and kept so they stay the same.
+CREATE TABLE IF NOT EXISTS VnReviews
+(
+    Id         TEXT PRIMARY KEY, -- Guid
+    VnKey      TEXT    NOT NULL,
+    Author     TEXT    NOT NULL,
+    Rating     INTEGER NOT NULL, -- 1..5
+    Text       TEXT    NOT NULL,
+    IsSample   INTEGER NOT NULL DEFAULT 0,
+    CreatedUtc TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS IX_VnReviews_VnKey
+    ON VnReviews (VnKey);

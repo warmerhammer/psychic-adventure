@@ -131,7 +131,7 @@ The VNDB id is the preferred key for a visual novel (`v17`). Without one, a sour
 Every external link goes through `Services/Library/LinkPolicy.cs`:
 
 - The developer's official link is always preferred, in this order: Steam, itch.io, Patreon / SubscribeStar, then
-  the developer's website. After those come other stores, other sites, VNDB, and F95zone threads.
+  the developer's website. After those come other stores, other sites, F95zone threads, and VNDB.
 - F95zone links point only to thread pages (`f95zone.to/threads/...`), normalized to the thread itself (no page,
   post or query). Masked links, attachments, forums and members pages are rejected.
 - Direct links to file hosts (mega, pixeldrain, gofile, mediafire, workupload, Google Drive, Dropbox and similar) are

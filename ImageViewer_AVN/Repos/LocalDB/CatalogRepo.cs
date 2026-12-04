@@ -485,6 +485,66 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
         return new VnStorePage(items, total, (q.Page + 1) * q.PageSize < total);
     }
 
+    /// <summary>
+    /// Catalog cards that may be the visual novel in a library folder, best first: titles (VNDB, F95zone, Steam) that
+    /// the folder's name contains, or that contain it, compared normalized (<see cref="CatalogKeys.Normalize"/>), so
+    /// "thefiancee-2.1 gold" finds "The Fiancée" and "True Bond c1p6s" finds "True Bond". Closest length first.
+    /// Suggestions only: the user confirms one.
+    /// </summary>
+    public async Task<List<VnStoreItem>> FindTitleMatchesAsync(string title, int limit = 5,
+        CancellationToken ct = default)
+    {
+        var key = CatalogKeys.Normalize(title);
+        if (key.Length < MinMatchKeyLength) return [];
+
+        var hits = new List<CatalogIds>();
+        await using (var db = await OpenAsync(ct))
+        await using (var cmd = db.CreateCommand())
+        {
+            cmd.CommandText = $"""
+                               SELECT Site, Id, Key FROM (
+                                   SELECT 'f95' AS Site, CAST(ThreadId AS TEXT) AS Id, NormTitle AS Key FROM F95Games
+                                   UNION ALL
+                                   SELECT 'steam', CAST(AppId AS TEXT), NormTitle FROM SteamGames
+                                   UNION ALL
+                                   SELECT 'vndb', VnId, Key FROM VndbTitleKeys)
+                               WHERE (length(Key) >= {MinMatchKeyLength} AND instr(@Key, Key) > 0)
+                                  OR instr(Key, @Key) > 0
+                               ORDER BY abs(length(Key) - length(@Key)), length(Key) DESC
+                               LIMIT @Max
+                               """;
+            cmd.Parameters.AddWithValue("@Key", key);
+            cmd.Parameters.AddWithValue("@Max", limit * 3); // the same title often comes from two or three sites
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                var id = reader.GetString(1);
+                hits.Add(reader.GetString(0) switch
+                {
+                    "f95" => new CatalogIds(null, long.Parse(id), null),
+                    "steam" => new CatalogIds(null, null, long.Parse(id)),
+                    _ => new CatalogIds(id, null, null)
+                });
+            }
+        }
+
+        // One card per title: an F95zone thread or Steam game matched to a VNDB entry is that entry's card.
+        var cards = new List<VnStoreItem>();
+        foreach (var ids in hits)
+        {
+            if (cards.Count >= limit) break;
+            if (await FindAsync(ids, ct) is not { } card) continue;
+            if (cards.Any(c => c.VndbId == card.VndbId && c.F95ThreadId == card.F95ThreadId && c.SteamAppId == card.SteamAppId))
+                continue;
+            cards.Add(card);
+        }
+
+        return cards;
+    }
+
+    /// <summary>Shorter titles ("Bond", "Care") match inside too many folder names to be worth suggesting.</summary>
+    private const int MinMatchKeyLength = 4;
+
     /// <summary>The catalog card for one title (see <see cref="CatalogIds"/>); null when the catalog doesn't have it.</summary>
     public async Task<VnStoreItem?> FindAsync(CatalogIds ids, CancellationToken ct = default)
     {
@@ -1089,6 +1149,8 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
                 : "Released",
             Sources = sites,
             VndbId = r.VnId,
+            F95ThreadId = r.ThreadId,
+            SteamAppId = r.AppId,
             StoreUrl = hasF95 ? F95ZoneRepo.ThreadUrl(r.ThreadId!.Value)
                 : r.VnId != null ? $"https://vndb.org/{r.VnId}"
                 : steamUrl ?? "",

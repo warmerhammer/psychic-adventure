@@ -230,6 +230,12 @@ old cover gallery and page view; the old Saved Scenes UI went with them and can 
   disabled and its tooltip says why.
 - **Moving**: drag one or more entries onto a collection row (or onto any entry in it), or use the right-click "Move to" submenu.
   The selection can span collections. Failures appear in a non-blocking message bar.
+- **Which visual novel is this?** Nothing records where a download came from yet, so a local VN's sidecar starts
+  with no `sourceIds`, and its gallery page has nothing to look its cover, details and screenshots up by. The page then
+  lists likely catalog titles (`CatalogRepo.FindTitleMatchesAsync`: VNDB, F95zone and Steam titles that the folder's
+  normalized name contains or that contain it, closest length first) and a catalog search. They are suggestions:
+  nothing is saved until the user picks one ("This is it"), which writes its VNDB, F95zone and Steam ids to the
+  sidecar (`LibraryService.SetSourceIdsAsync`, keeping the itch.io link and unknown fields).
 - **Main area**: a collection shows its entries; a visual novel shows Play, Show in Explorer, Choose program… (local)
   or Remove from collection (Steam link), and where it is and what it launches.
 - **Steam section**: below the collections when Steam is available (see Steam). Its main-area pages list the apps, and

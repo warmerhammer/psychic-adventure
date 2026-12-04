@@ -114,6 +114,75 @@
                     </StackPanel>
                 </Button>
 
+                <!-- ============ WHICH VISUAL NOVEL IS THIS? ============ -->
+                <!-- A local visual novel with no source ids: nothing to look its cover and details up by. Likely
+                     catalog titles (from its folder name) or search results; "This is it" saves the ids. -->
+                <Border Style="{StaticResource GallerySection}"
+                        Visibility="{Binding NeedsMatch, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Which visual novel is this?" Style="{StaticResource GalleryHeading}" Margin="0 0 0 4" />
+                        <TextBlock Style="{StaticResource GalleryNote}" FontSize="12" Margin="0 0 0 14" TextWrapping="Wrap"
+                                   Text="Pick it from the catalog to show its cover, details, screenshots and similar titles. It's saved with the visual novel, so you're asked once." />
+
+                        <ItemsControl ItemsSource="{Binding MatchCandidates}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type store:VnStoreItem}">
+                                    <Border Margin="0 0 0 8" Padding="10" CornerRadius="12" BorderThickness="1"
+                                            Background="{StaticResource Ink950ColorBrush}"
+                                            BorderBrush="{StaticResource Ink800ColorBrush}">
+                                        <DockPanel>
+                                            <Grid DockPanel.Dock="Left" Width="60" Height="80" Margin="0 0 14 0">
+                                                <Border CornerRadius="8" Background="{StaticResource Ink800ColorBrush}">
+                                                    <fluent:SymbolIcon Symbol="Image" FontSize="20" Foreground="{StaticResource Ink600ColorBrush}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border CornerRadius="8"
+                                                        Visibility="{Binding Thumbnail, Converter={StaticResource NotEmptyStringToVis}}">
+                                                    <Border.Background>
+                                                        <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                    </Border.Background>
+                                                </Border>
+                                            </Grid>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LibPrimaryButton}" Content="This is it"
+                                                    VerticalAlignment="Center" Margin="12 0 0 0"
+                                                    Command="{Binding DataContext.ConfirmMatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="{Binding Title, StringFormat='This is {0}'}" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{StaticResource Ink100ColorBrush}" ToolTip="{Binding StoreUrl}" />
+                                                <TextBlock Text="{Binding Developer}" FontSize="12" Margin="0 3 0 0" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{StaticResource Ink400ColorBrush}"
+                                                           Visibility="{Binding Developer, Converter={StaticResource NotEmptyStringToVis}}" />
+                                                <TextBlock FontSize="11" Margin="0 3 0 0" Foreground="{StaticResource Ink500ColorBrush}"
+                                                           TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding DateText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Version, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{Binding MatchStatus}" Style="{StaticResource GalleryNote}" Margin="0 0 0 10"
+                                   Visibility="{Binding MatchStatus, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                        <!-- Not listed: search the catalog by title -->
+                        <DockPanel Margin="0 4 0 0">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LibButton}" Content="Search" Margin="8 0 0 0"
+                                    Command="{Binding SearchMatchesCommand}" />
+                            <TextBox Style="{StaticResource LibNameBox}" Height="32"
+                                     Text="{Binding MatchSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Search the catalog by title">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding SearchMatchesCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- ============ HEADER ============ -->
                 <Border Style="{StaticResource GallerySection}" Padding="28">
                     <Grid>

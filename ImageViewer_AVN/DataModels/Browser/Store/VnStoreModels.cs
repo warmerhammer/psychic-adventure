@@ -90,6 +90,12 @@ public class VnStoreItem : ObservableObject
     /// <summary>VNDB id ("v17") when the title is on VNDB; used to look up its store links.</summary>
     public string? VndbId { get; init; }
 
+    /// <summary>Its F95zone thread, when it has one.</summary>
+    public long? F95ThreadId { get; init; }
+
+    /// <summary>Its Steam app, when the catalog has one.</summary>
+    public long? SteamAppId { get; init; }
+
     /// <summary>Page opened (in the app's browser) when the card is clicked.</summary>
     public string StoreUrl { get; init; } = "";
 

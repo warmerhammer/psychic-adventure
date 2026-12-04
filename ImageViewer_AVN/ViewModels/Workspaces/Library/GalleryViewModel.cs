@@ -21,12 +21,16 @@ public sealed record GalleryShot(string Thumbnail, string Url);
 /// <summary>One saved scene on the gallery page (a save the player made in the game, captured by the app).</summary>
 public sealed record GalleryScene(FavoriteScene Scene, string? Thumbnail, string Caption, string SavedText);
 
-/// <summary>Services a gallery page uses for play time, saved scenes and launching them (optional in tests).</summary>
+/// <summary>
+/// Services a gallery page uses for play time, saved scenes and launching them, and the library to save a confirmed
+/// catalog match in (optional in tests).
+/// </summary>
 public sealed record GallerySessionServices(
     VnTableRepo? AvnRepo = null,
     ISavedSceneRepo? SavedScenes = null,
     VnProcessService? Sessions = null,
-    LibraryAvnSync? AvnSync = null);
+    LibraryAvnSync? AvnSync = null,
+    LibraryService? Library = null);
 
 /// <summary>Makes gallery pages for library entries (the Library's "Open", a browser tab or a new window).</summary>
 public sealed class GalleryFactory(
@@ -45,7 +49,7 @@ public sealed class GalleryFactory(
     {
         if (library.FindEntry(entryId) is not { } entry) return null;
         var gallery = new GalleryViewModel(entry, catalog, vndb, launcher, logger,
-            new GallerySessionServices(avnRepo, savedScenes, sessions, avnSync));
+            new GallerySessionServices(avnRepo, savedScenes, sessions, avnSync, library));
         _ = gallery.LoadAsync();
         return gallery;
     }
@@ -60,7 +64,8 @@ public sealed class GalleryFactory(
 /// <item>Recommended: popular titles from the catalog that share this one's strongest tags.</item>
 /// </list>
 /// Details come from the local catalog mirror (matched by the entry's VNDB, F95zone or Steam id); play time from the
-/// entry's AVN row; screenshots from VNDB.
+/// entry's AVN row; screenshots from VNDB. A local visual novel with no ids yet (nothing records where a download came
+/// from) shows likely catalog matches instead: the user confirms one, and its ids are saved in the sidecar.
 /// </summary>
 public sealed class GalleryViewModel : WorkspaceViewModel
 {
@@ -88,6 +93,10 @@ public sealed class GalleryViewModel : WorkspaceViewModel
     private string _screenshotsStatus = "";
     private string? _statusMessage;
     private GalleryShot? _previewShot;
+    private bool _needsMatch;
+    private string _matchSearchText = "";
+    private string _matchStatus = "";
+    private bool _isSavingMatch;
 
     public GalleryViewModel(LibraryEntry entry, CatalogRepo catalog, VndbApiClient vndb, IVnLauncher launcher,
         ILogger logger, GallerySessionServices? services = null)
@@ -116,6 +125,9 @@ public sealed class GalleryViewModel : WorkspaceViewModel
             if (!string.IsNullOrEmpty(item?.StoreUrl))
                 RequestOpen(OpenRequest.ForUrl(item.StoreUrl, OpenTarget.NewTabForeground));
         });
+
+        SearchMatchesCommand = new AsyncRelayCommand(SearchMatchesAsync);
+        ConfirmMatchCommand = new AsyncRelayCommand<VnStoreItem?>(ConfirmMatchAsync, _ => !_isSavingMatch);
 
         PlayCommand = new AsyncRelayCommand(PlayAsync);
         ShowInExplorerCommand = new RelayCommand(() => LibraryShellViewModel.ShowInExplorer(Entry.Path),
@@ -285,6 +297,40 @@ public sealed class GalleryViewModel : WorkspaceViewModel
     /// <summary>The AI button in the header. Does nothing yet.</summary>
     public ICommand AiCommand { get; }
 
+    // ---------------------------------------------------------------- which catalog title this is
+
+    /// <summary>
+    /// A local visual novel with no source ids, so nothing to look up its cover, details and screenshots by: the page
+    /// shows <see cref="MatchCandidates"/> for the user to confirm.
+    /// </summary>
+    public bool NeedsMatch
+    {
+        get => _needsMatch;
+        private set => Set(ref _needsMatch, value);
+    }
+
+    /// <summary>Catalog titles this may be: likely ones from its name, or the results of a search.</summary>
+    public ObservableCollection<VnStoreItem> MatchCandidates { get; } = [];
+
+    public string MatchSearchText
+    {
+        get => _matchSearchText;
+        set => Set(ref _matchSearchText, value);
+    }
+
+    /// <summary>"Searching…", "No matches", or why saving failed. Empty when there's nothing to say.</summary>
+    public string MatchStatus
+    {
+        get => _matchStatus;
+        private set => Set(ref _matchStatus, value);
+    }
+
+    /// <summary>Searches the catalog for <see cref="MatchSearchText"/>.</summary>
+    public IAsyncRelayCommand SearchMatchesCommand { get; }
+
+    /// <summary>"This is it" on a candidate: saves its ids in the sidecar and shows its details.</summary>
+    public IAsyncRelayCommand<VnStoreItem?> ConfirmMatchCommand { get; }
+
     public ICommand LoadSceneCommand { get; }
     public ICommand ViewSceneCommand { get; }
     public ICommand OpenRecommendedCommand { get; }
@@ -307,7 +353,17 @@ public sealed class GalleryViewModel : WorkspaceViewModel
         }
 
         if (item != null) Apply(item);
+        NeedsMatch = item == null && catalogIds.IsEmpty && IsLocal && _services.Library != null;
         IsLoading = false;
+
+        if (NeedsMatch)
+        {
+            MatchSearchText = Entry.Title;
+            ScreenshotsStatus = "";
+            RecommendedStatus = "Pick which visual novel this is (above) to see titles like it.";
+            await Task.WhenAll(LoadPlayStatsAsync(), LoadSavedScenesAsync(), FindLikelyMatchesAsync());
+            return;
+        }
 
         var vndbId = item?.VndbId ?? ids?.Vndb;
         await Task.WhenAll(
@@ -337,6 +393,82 @@ public sealed class GalleryViewModel : WorkspaceViewModel
             _logger.LogWarning(e, "Gallery: VNDB screenshots failed for {VnId}", vndbId);
             ScreenshotsStatus = $"Couldn't load screenshots from VNDB: {e.Message}";
         }
+    }
+
+    /// <summary>Candidates from the entry's title (its folder name), best first.</summary>
+    private async Task FindLikelyMatchesAsync()
+    {
+        MatchStatus = "Looking for it in the catalog…";
+        try
+        {
+            ShowCandidates(await _catalog.FindTitleMatchesAsync(Entry.Title),
+                "No likely matches in the catalog. Search for its title:");
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Gallery: finding catalog matches for {Title} failed", Entry.Title);
+            MatchStatus = $"Couldn't search the catalog: {e.Message}";
+        }
+    }
+
+    private async Task SearchMatchesAsync()
+    {
+        var text = MatchSearchText.Trim();
+        if (text.Length == 0) return;
+        MatchStatus = "Searching…";
+        try
+        {
+            var byName = await _catalog.FindTitleMatchesAsync(text);
+            var page = await _catalog.SearchAsync(new CatalogQuery(text, [], [], "best", 0, 8));
+            ShowCandidates(byName.Concat(page.Items)
+                .DistinctBy(c => (c.VndbId, c.F95ThreadId, c.SteamAppId)).Take(8).ToList(),
+                $"Nothing in the catalog matches \u201c{text}\u201d.");
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Gallery: catalog search for {Text} failed", text);
+            MatchStatus = $"Couldn't search the catalog: {e.Message}";
+        }
+    }
+
+    private void ShowCandidates(IReadOnlyList<VnStoreItem> candidates, string noneText)
+    {
+        MatchCandidates.Clear();
+        foreach (var c in candidates) MatchCandidates.Add(c);
+        MatchStatus = candidates.Count == 0 ? noneText : "";
+    }
+
+    private async Task ConfirmMatchAsync(VnStoreItem? item)
+    {
+        if (item == null || _services.Library is not { } library) return;
+        _isSavingMatch = true;
+        ConfirmMatchCommand.NotifyCanExecuteChanged();
+        try
+        {
+            await library.SetSourceIdsAsync(Entry.Id, item.VndbId, item.F95ThreadId, item.SteamAppId);
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Gallery: saving the catalog match of {Title} failed", Entry.Title);
+            MatchStatus = $"Couldn't save it: {e.Message}";
+            return;
+        }
+        finally
+        {
+            _isSavingMatch = false;
+            ConfirmMatchCommand.NotifyCanExecuteChanged();
+        }
+
+        // Saved in the sidecar: show the title's details as if they'd been there from the start.
+        NeedsMatch = false;
+        MatchCandidates.Clear();
+        MatchStatus = "";
+        Apply(item);
+        var ids = new CatalogIds(item.VndbId, item.F95ThreadId, item.SteamAppId);
+        GalleryThumbs.Clear();
+        await Task.WhenAll(
+            LoadTagsAndRecommendedAsync(item, item.VndbId, ids),
+            LoadScreenshotsAsync(item.VndbId));
     }
 
     private void Apply(VnStoreItem item)

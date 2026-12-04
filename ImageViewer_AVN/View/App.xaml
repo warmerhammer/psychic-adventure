@@ -19,6 +19,7 @@
                 <ResourceDictionary Source="Components/ProgressRing/ProgressRing.xaml" />
                 <ResourceDictionary Source="Components/ImageViewerIconButton/IconButton.xaml" />
                 <ResourceDictionary Source="Components/ImageViewerButton/ImageViewerButton.xaml" />
+                <ResourceDictionary Source="Components/VnOwnershipBadge/VnOwnershipBadge.xaml" />
 
                 <ResourceDictionary Source="MainWindowResources.xaml" />
 

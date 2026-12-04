@@ -61,6 +61,12 @@ public sealed class VnLauncher(
         return true;
     }
 
+    public Task LaunchSteamAppAsync(long appId)
+    {
+        using var _ = Process.Start(new ProcessStartInfo(InternetShortcut.SteamRunUrl(appId)) { UseShellExecute = true });
+        return Task.CompletedTask;
+    }
+
     public async Task<bool> ChooseExecutableAsync(LibraryEntry entry)
     {
         if (entry.Kind != LibraryEntryKind.LocalVn) return false;

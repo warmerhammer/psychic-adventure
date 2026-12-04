@@ -34,6 +34,18 @@ public static class SettingsKeys
 
     public const int DefaultMaxExtractSizeGb = 50;
 
+    /// <summary>"true" (default) shows the Steam library; "false" hides every Steam UI (links in collections stay).</summary>
+    public const string SteamLibraryEnabled = "SteamLibraryEnabled";
+
+    /// <summary>Steam's install folder chosen by the user. Empty: found in the registry.</summary>
+    public const string SteamPath = "SteamPath";
+
+    /// <summary>"true" adds newly installed Steam visual novels to the default collection. Default "false".</summary>
+    public const string SteamAutoAddNewVns = "SteamAutoAddNewVns";
+
+    /// <summary>When auto-add was turned on (ISO 8601); only installs first seen after that are added.</summary>
+    public const string SteamAutoAddEnabledAt = "SteamAutoAddEnabledAt";
+
     public static string DownloadsFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
@@ -50,7 +62,11 @@ public static class SettingsKeys
         [ImportMode] = nameof(Enums.ImportMode.Move),
         [KeepArchiveAfterExtract] = "false",
         [WatchFoldersAddedAt] = "{}",
-        [MaxExtractSizeGb] = DefaultMaxExtractSizeGb.ToString()
+        [MaxExtractSizeGb] = DefaultMaxExtractSizeGb.ToString(),
+        [SteamLibraryEnabled] = "true",
+        [SteamPath] = "",
+        [SteamAutoAddNewVns] = "false",
+        [SteamAutoAddEnabledAt] = ""
     };
 }
 

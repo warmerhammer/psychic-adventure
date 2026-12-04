@@ -8,16 +8,17 @@ using ImageViewer_AVN.ViewModels.Workspaces.Library;
 namespace ImageViewer_AVN.View.Library;
 
 /// <summary>
-/// View-only behavior of the Library page: dragging entries between collections, arrow keys to expand and collapse,
-/// and focusing the inline name boxes. Everything that changes data goes through <see cref="LibraryShellViewModel"/>.
+/// View-only behavior of the Library page: dragging entries between collections and Steam apps into collections,
+/// arrow keys to expand and collapse, and focusing the inline name boxes. Everything that changes data goes through <see cref="LibraryShellViewModel"/>.
 /// </summary>
 public partial class LibraryShell : UserControl
 {
     private const string EntriesFormat = "ImageViewer_AVN.LibraryEntryIds";
+    private const string SteamAppsFormat = "ImageViewer_AVN.SteamAppIds";
     private const double AutoScrollMargin = 24;
 
     private Point _pressPoint;
-    private EntryRowViewModel? _pressedEntry;
+    private LibraryNavRow? _pressedRow; // an entry or a Steam app: the rows that can be dragged
     private bool _deferredSelect;
     private CollectionRowViewModel? _dropTarget;
 
@@ -44,43 +45,58 @@ public partial class LibraryShell : UserControl
     private void OnNavPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _pressPoint = e.GetPosition(Nav);
-        _pressedEntry = RowAt<EntryRowViewModel>(e.OriginalSource as DependencyObject);
+        _pressedRow = RowAt<LibraryNavRow>(e.OriginalSource as DependencyObject);
+        if (_pressedRow is not (EntryRowViewModel or SteamAppRowViewModel)) _pressedRow = null;
         _deferredSelect = false;
 
-        // Pressing on an entry that's part of a multi-selection would collapse the selection to that one row before
+        // Pressing on a row that's part of a multi-selection would collapse the selection to that one row before
         // a drag could start. Keep the selection; if the mouse comes up without dragging, select just that row then.
-        if (_pressedEntry is { IsSelected: true } && Keyboard.Modifiers == ModifierKeys.None &&
-            Shell?.SelectedEntries.Count > 1)
+        var selectedOfKind = _pressedRow switch
+        {
+            EntryRowViewModel => Shell?.SelectedEntries.Count ?? 0,
+            SteamAppRowViewModel => Shell?.SelectedSteamApps.Count ?? 0,
+            _ => 0
+        };
+        if (_pressedRow is { IsSelected: true } && Keyboard.Modifiers == ModifierKeys.None && selectedOfKind > 1)
         {
             _deferredSelect = true;
             e.Handled = true;
-            (Nav.ItemContainerGenerator.ContainerFromItem(_pressedEntry) as ListBoxItem)?.Focus();
+            (Nav.ItemContainerGenerator.ContainerFromItem(_pressedRow) as ListBoxItem)?.Focus();
         }
     }
 
     private void OnNavPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (_deferredSelect && _pressedEntry != null) Shell?.Select(_pressedEntry);
+        if (_deferredSelect && _pressedRow != null) Shell?.Select(_pressedRow);
         _deferredSelect = false;
-        _pressedEntry = null;
+        _pressedRow = null;
     }
 
     private void OnNavPreviewMouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _pressedEntry == null || Shell is not { } shell) return;
+        if (e.LeftButton != MouseButtonState.Pressed || _pressedRow == null || Shell is not { } shell) return;
 
         var delta = e.GetPosition(Nav) - _pressPoint;
         if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
-        var ids = (_pressedEntry.IsSelected ? shell.SelectedEntries : [_pressedEntry]).Select(r => r.Id).ToArray();
+        // Entries move between collections; Steam apps are linked into one (a copy of nothing: Steam's folders stay).
+        DataObject? data = _pressedRow switch
+        {
+            EntryRowViewModel entry => new DataObject(EntriesFormat,
+                (entry.IsSelected ? shell.SelectedEntries : [entry]).Select(r => r.Id).ToArray()),
+            SteamAppRowViewModel app => new DataObject(SteamAppsFormat,
+                (app.IsSelected ? shell.SelectedSteamApps : [app]).Select(r => r.AppId).ToArray()),
+            _ => null
+        };
+        var effect = _pressedRow is SteamAppRowViewModel ? DragDropEffects.Link : DragDropEffects.Move;
         _deferredSelect = false;
-        _pressedEntry = null;
-        if (ids.Length == 0) return;
+        _pressedRow = null;
+        if (data == null) return;
 
         try
         {
-            DragDrop.DoDragDrop(Nav, new DataObject(EntriesFormat, ids), DragDropEffects.Move); // Esc cancels
+            DragDrop.DoDragDrop(Nav, data, effect); // Esc cancels
         }
         finally
         {
@@ -92,6 +108,7 @@ public partial class LibraryShell : UserControl
 
     private CollectionRowViewModel? TargetAt(DragEventArgs e)
     {
+        // Only collections (or an entry inside one) take drops: the Steam section is read-only.
         var row = RowAt<LibraryNavRow>(e.OriginalSource as DependencyObject);
         return row switch
         {
@@ -106,17 +123,17 @@ public partial class LibraryShell : UserControl
         e.Handled = true;
         AutoScroll(e);
 
-        var ids = e.Data.GetData(EntriesFormat) as Guid[];
         var target = TargetAt(e);
-        if (ids == null || target == null || Shell?.CanDropOn(target, ids) != true)
+        var effect = DragDropEffects.None;
+        if (target != null && Shell is { } shell)
         {
-            e.Effects = DragDropEffects.None;
-            SetDropTarget(null);
-            return;
+            if (e.Data.GetData(EntriesFormat) is Guid[] ids && shell.CanDropOn(target, ids)) effect = DragDropEffects.Move;
+            else if (e.Data.GetData(SteamAppsFormat) is long[] appIds && shell.CanDropSteamOn(target, appIds))
+                effect = DragDropEffects.Link;
         }
 
-        e.Effects = DragDropEffects.Move;
-        SetDropTarget(target);
+        e.Effects = effect;
+        SetDropTarget(effect == DragDropEffects.None ? null : target);
     }
 
     private void OnNavDragLeave(object sender, DragEventArgs e)
@@ -130,11 +147,11 @@ public partial class LibraryShell : UserControl
     private async void OnNavDrop(object sender, DragEventArgs e)
     {
         e.Handled = true;
-        var ids = e.Data.GetData(EntriesFormat) as Guid[];
         var target = TargetAt(e);
         SetDropTarget(null);
-        if (ids == null || target == null || Shell is not { } shell) return;
-        await shell.MoveEntriesAsync(ids, target);
+        if (target == null || Shell is not { } shell) return;
+        if (e.Data.GetData(EntriesFormat) is Guid[] ids) await shell.MoveEntriesAsync(ids, target);
+        else if (e.Data.GetData(SteamAppsFormat) is long[] appIds) await shell.AddSteamAppsAsync(appIds, target);
     }
 
     private void SetDropTarget(CollectionRowViewModel? target)
@@ -174,15 +191,15 @@ public partial class LibraryShell : UserControl
 
         switch (e.Key)
         {
-            case Key.Right when row is CollectionRowViewModel { IsExpanded: false } collection:
-                collection.IsExpanded = true;
+            case Key.Right when row is IExpandableRow { IsExpanded: false } expandable:
+                expandable.IsExpanded = true;
                 e.Handled = true;
                 break;
-            case Key.Left when row is CollectionRowViewModel { IsExpanded: true } collection:
-                collection.IsExpanded = false;
+            case Key.Left when row is IExpandableRow { IsExpanded: true } expandable:
+                expandable.IsExpanded = false;
                 e.Handled = true;
                 break;
-            case Key.Left when row is EntryRowViewModel { CollectionRow: { } parent }:
+            case Key.Left when ParentOf(row) is { } parent:
                 Shell?.Select(parent);
                 FocusRow(parent);
                 e.Handled = true;
@@ -190,9 +207,30 @@ public partial class LibraryShell : UserControl
         }
     }
 
+    /// <summary>The row Left moves to: an entry's collection, a Steam app's section, Other Steam games' Steam header.</summary>
+    private LibraryNavRow? ParentOf(LibraryNavRow? row) => row switch
+    {
+        EntryRowViewModel { CollectionRow: { } collection } => collection,
+        SteamAppRowViewModel app when Shell is { } shell => app.App.IsVn ? shell.SteamSection : shell.OtherSteam,
+        OtherSteamRowViewModel when Shell is { } shell => shell.SteamSection,
+        _ => null
+    };
+
     private void FocusRow(LibraryNavRow row) =>
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
             (Nav.ItemContainerGenerator.ContainerFromItem(row) as ListBoxItem)?.Focus());
+
+    // ---------------------------------------------------------------- buttons with a menu
+
+    /// <summary>Opens a button's own context menu under it ("Add to collection" on a Steam app's page).</summary>
+    private void OnOpenButtonMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { ContextMenu: { } menu } button) return;
+        menu.DataContext = button.DataContext;
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
 
     // ---------------------------------------------------------------- inline name boxes
 
@@ -222,17 +260,21 @@ public partial class LibraryShell : UserControl
     }
 }
 
-/// <summary>Gives collection rows and entry rows their own container style, so each gets its own context menu.</summary>
+/// <summary>Gives each kind of nav row its own container style, so each gets its own context menu.</summary>
 public sealed class LibraryNavItemStyleSelector : StyleSelector
 {
     public Style? CollectionStyle { get; set; }
     public Style? EntryStyle { get; set; }
+    public Style? SteamSectionStyle { get; set; }
+    public Style? SteamAppStyle { get; set; }
 
     public override Style? SelectStyle(object item, DependencyObject container) =>
         item switch
         {
             CollectionRowViewModel => CollectionStyle,
             EntryRowViewModel => EntryStyle,
+            SteamSectionRowViewModel or OtherSteamRowViewModel => SteamSectionStyle,
+            SteamAppRowViewModel => SteamAppStyle,
             _ => base.SelectStyle(item, container)
         };
 }

@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using ImageViewer_AVN.DataModels.Library;
 using ImageViewer_AVN.Interfaces.Library;
 using ImageViewer_AVN.Services.Library;
+using ImageViewer_AVN.Services.Steam;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -14,7 +15,8 @@ namespace ImageViewer_AVN.ViewModels.Workspaces.Library;
 
 /// <summary>
 /// The Library page: a left nav listing the collections in the visual novel sync directory (Read Later first), each
-/// expandable to its entries, and a main area showing the selected collection or visual novel.
+/// expandable to its entries, then the read-only Steam section (visual novels installed through Steam, see
+/// <see cref="SteamSectionRowViewModel"/>), and a main area showing the selected collection, visual novel or Steam app.
 /// </summary>
 /// <remarks>
 /// The nav is one flat list (<see cref="Rows"/>) of collection rows followed by their entry rows when expanded, so a
@@ -29,6 +31,7 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     private readonly ILogger _logger;
     private readonly Dictionary<Guid, CollectionRowViewModel> _collectionRows = [];
     private readonly Dictionary<Guid, EntryRowViewModel> _entryRows = [];
+    private readonly Dictionary<long, SteamAppRowViewModel> _steamRows = [];
     private readonly DispatcherTimer? _messageTimer;
 
     private LibraryNavRow? _current;
@@ -40,7 +43,7 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     private bool _refreshing;
 
     public LibraryShellViewModel(LibraryService library, IVnLauncher launcher, ILogger<LibraryShellViewModel>? logger = null,
-        CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null)
+        CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null, SteamLibraryService? steam = null)
     {
         if (messenger != null)
             CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<LibraryShellViewModel, DataModels.ShowLibraryEntry>(
@@ -48,6 +51,9 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
 
         Library = library;
         Launcher = launcher;
+        Steam = steam;
+        SteamSection = new SteamSectionRowViewModel(this);
+        OtherSteam = new OtherSteamRowViewModel(this);
         _logger = (ILogger?)logger ?? NullLogger.Instance;
         DisplayName = "Library";
 
@@ -64,11 +70,21 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
         DismissMessageCommand = new RelayCommand(ClearMessage);
 
         library.Changed += (_, _) => Refresh();
+        if (steam != null) steam.Changed += (_, _) => Refresh();
         Refresh();
     }
 
     public LibraryService Library { get; }
     internal IVnLauncher Launcher { get; }
+
+    /// <summary>The Steam library; null when the page was built without one (tests).</summary>
+    public SteamLibraryService? Steam { get; }
+
+    /// <summary>The Steam section is shown: the Steam library is on and Steam was found.</summary>
+    public bool IsSteamAvailable => Steam?.IsAvailable == true;
+
+    public SteamSectionRowViewModel SteamSection { get; }
+    public OtherSteamRowViewModel OtherSteam { get; }
 
     /// <summary>The nav, flattened: each collection row, then its entry rows while it is expanded.</summary>
     public ObservableCollection<LibraryNavRow> Rows { get; } = [];
@@ -85,6 +101,9 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
 
     public IReadOnlyList<EntryRowViewModel> SelectedEntries =>
         Rows.OfType<EntryRowViewModel>().Where(r => r.IsSelected).ToList();
+
+    public IReadOnlyList<SteamAppRowViewModel> SelectedSteamApps =>
+        Rows.OfType<SteamAppRowViewModel>().Where(r => r.IsSelected).ToList();
 
     public string? SyncDirectory => Library.SyncDirectory;
 
@@ -225,6 +244,13 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     public void Select(LibraryNavRow row)
     {
         if (row is EntryRowViewModel { CollectionRow: { } parent }) parent.IsExpanded = true;
+        if (row is SteamAppRowViewModel steamApp)
+        {
+            SteamSection.IsExpanded = true;
+            if (!steamApp.App.IsVn) OtherSteam.IsExpanded = true;
+        }
+
+        if (row is OtherSteamRowViewModel) SteamSection.IsExpanded = true;
         foreach (var other in Rows.Where(r => r != row && r.IsSelected)) other.IsSelected = false;
         row.IsSelected = true;
         Current = row;
@@ -233,6 +259,10 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     /// <summary>The entries an action on <paramref name="row"/> applies to: the selection if the row is part of it.</summary>
     internal IReadOnlyList<EntryRowViewModel> ActionTargets(EntryRowViewModel row) =>
         row.IsSelected ? SelectedEntries : [row];
+
+    /// <summary>The Steam apps an action on <paramref name="row"/> applies to: the selection if the row is part of it.</summary>
+    internal IReadOnlyList<SteamAppRowViewModel> SteamActionTargets(SteamAppRowViewModel row) =>
+        row.IsSelected ? SelectedSteamApps : [row];
 
     // ---------------------------------------------------------------- moves
 
@@ -271,6 +301,88 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     /// <summary>Whether the collection accepts a drop of these entries (at least one isn't in it already).</summary>
     public bool CanDropOn(CollectionRowViewModel target, IEnumerable<Guid> entryIds) =>
         entryIds.Any(id => _entryRows.TryGetValue(id, out var r) && r.CollectionRow != target);
+
+    // ---------------------------------------------------------------- Steam links
+
+    /// <summary>
+    /// Puts Steam apps in a collection (drag from the Steam section, "Add to collection" / "Move to"): writes a Steam
+    /// link there, or moves the app's existing link (an app is linked in at most one collection). Steam's own folders
+    /// are never touched.
+    /// </summary>
+    public Task AddSteamAppsAsync(IReadOnlyCollection<long> appIds, CollectionRowViewModel target) =>
+        RunActionAsync("Adding to the collection", async () =>
+        {
+            if (Steam == null) return;
+            var ids = appIds.Distinct().Where(id => LinkedCollectionOf(id) != target).ToList();
+            if (ids.Count == 0) return;
+
+            var added = new List<string>();
+            foreach (var id in ids)
+            {
+                var entry = await Steam.AddToCollectionAsync(id, target.Id);
+                added.Add(entry.Title);
+            }
+
+            target.IsExpanded = true;
+            ShowMessage(added.Count == 1
+                ? $"Added “{added[0]}” to “{target.Name}”. It's a link: the game stays where Steam installed it."
+                : $"Added {added.Count} Steam games to “{target.Name}”.", isError: false);
+        });
+
+    /// <summary>Whether the collection accepts a drop of these Steam apps (at least one isn't linked there already).</summary>
+    public bool CanDropSteamOn(CollectionRowViewModel target, IEnumerable<long> appIds) =>
+        Steam != null && appIds.Any(id => LinkedCollectionOf(id) != target);
+
+    /// <summary>The Steam link entry row for an app, or null when it isn't in a collection.</summary>
+    internal EntryRowViewModel? LinkEntryOf(long appId) =>
+        Collections.SelectMany(c => c.Entries).FirstOrDefault(e => e.IsSteamLink && e.SteamAppId == appId);
+
+    private CollectionRowViewModel? LinkedCollectionOf(long appId) => LinkEntryOf(appId)?.CollectionRow;
+
+    /// <summary>Brings the Steam rows in line with <see cref="SteamLibraryService.Apps"/>, reusing rows by app id.</summary>
+    private void RefreshSteamRows()
+    {
+        var live = new HashSet<long>();
+        var vns = new List<SteamAppRowViewModel>();
+        var others = new List<SteamAppRowViewModel>();
+
+        if (IsSteamAvailable)
+        {
+            foreach (var app in Steam!.Apps)
+            {
+                live.Add(app.AppId);
+                if (!_steamRows.TryGetValue(app.AppId, out var row) || !ReferenceEquals(row.App, app))
+                {
+                    var wasSelected = row?.IsSelected == true;
+                    row = new SteamAppRowViewModel(this, app);
+                    row.SetSelectedSilently(wasSelected);
+                    _steamRows[app.AppId] = row;
+                }
+
+                row.LinkedCollection = LinkedCollectionOf(app.AppId);
+                (app.IsVn ? vns : others).Add(row);
+            }
+        }
+
+        foreach (var gone in _steamRows.Keys.Where(id => !live.Contains(id)).ToList()) _steamRows.Remove(gone);
+        SteamSection.SetApps(vns);
+        OtherSteam.SetApps(others);
+
+        foreach (var entry in _entryRows.Values.Where(e => e.IsSteamLink)) entry.NotifySteamStateChanged();
+        OnPropertyChanged(nameof(IsSteamAvailable));
+    }
+
+    internal static void OpenFolder(string path)
+    {
+        if (!Directory.Exists(path)) throw new DirectoryNotFoundException($"The folder is missing: {path}");
+        using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+    }
+
+    /// <summary>Opens a URL through the shell: the default browser, or Steam for steam:// links.</summary>
+    internal static void OpenUrl(string url)
+    {
+        using var _ = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
 
     // ---------------------------------------------------------------- sync with the library
 
@@ -322,6 +434,7 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
             foreach (var (id, _) in removedEntries) _entryRows.Remove(id);
 
             SyncList(Collections, collections);
+            RefreshSteamRows();
             RebuildRows();
 
             // Keep what the main area shows; fall back to the entry's collection when the entry went away.
@@ -330,6 +443,9 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
                 EntryRowViewModel e when _entryRows.ContainsKey(e.Id) => _entryRows[e.Id],
                 EntryRowViewModel { CollectionRow: { } parent } when _collectionRows.ContainsKey(parent.Id) => parent,
                 CollectionRowViewModel c when _collectionRows.ContainsKey(c.Id) => c,
+                SteamAppRowViewModel a when _steamRows.TryGetValue(a.AppId, out var row) => row,
+                SteamAppRowViewModel or SteamSectionRowViewModel or OtherSteamRowViewModel when IsSteamAvailable => SteamSection,
+                SteamAppRowViewModel or SteamSectionRowViewModel or OtherSteamRowViewModel => Collections.FirstOrDefault(),
                 _ => Collections.FirstOrDefault()
             };
 
@@ -364,7 +480,31 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
             }
         }
 
+        if (IsSteamAvailable)
+        {
+            desired.Add(SteamSection);
+            if (SteamSection.IsExpanded)
+            {
+                AddSteamRows(desired, SteamSection.Apps);
+                if (!OtherSteam.IsEmpty)
+                {
+                    desired.Add(OtherSteam);
+                    if (OtherSteam.IsExpanded) AddSteamRows(desired, OtherSteam.Apps);
+                }
+            }
+        }
+
         SyncList(Rows, desired);
+    }
+
+    private static void AddSteamRows(List<LibraryNavRow> desired, List<SteamAppRowViewModel> apps)
+    {
+        for (var i = 0; i < apps.Count; i++)
+        {
+            apps[i].PositionInSet = i + 1;
+            apps[i].SizeOfSet = apps.Count;
+            desired.Add(apps[i]);
+        }
     }
 
     private static void SyncList<T>(ObservableCollection<T> target, IList<T> desired)
@@ -441,7 +581,7 @@ public abstract class LibraryNavRow(LibraryShellViewModel shell) : CommunityTool
     }
 }
 
-public sealed class CollectionRowViewModel : LibraryNavRow
+public sealed class CollectionRowViewModel : LibraryNavRow, IExpandableRow
 {
     private bool _isExpanded;
     private bool _isEditing;
@@ -482,6 +622,8 @@ public sealed class CollectionRowViewModel : LibraryNavRow
         CancelRenameCommand = new RelayCommand(CancelRename);
         DeleteCommand = new AsyncRelayCommand(DeleteAsync);
         MoveSelectionHereCommand = new AsyncRelayCommand(MoveSelectionHereAsync);
+        AddSteamSelectionHereCommand = new AsyncRelayCommand(() =>
+            Shell.AddSteamAppsAsync(Shell.SelectedSteamApps.Select(a => a.AppId).ToList(), this));
         SelectCommand = new RelayCommand(() => Shell.Select(this));
         ShowInExplorerCommand = new RelayCommand(() => Shell.RunActionAsync("Opening Explorer", () =>
         {
@@ -636,6 +778,9 @@ public sealed class CollectionRowViewModel : LibraryNavRow
     /// <summary>"Move to…" target: moves the current selection here.</summary>
     public ICommand MoveSelectionHereCommand { get; }
 
+    /// <summary>"Add to collection" / "Move to" target for Steam apps: links the selected Steam apps here.</summary>
+    public ICommand AddSteamSelectionHereCommand { get; }
+
     private Task MoveSelectionHereAsync() =>
         Shell.MoveEntriesAsync(Shell.SelectedEntries.Select(e => e.Id).ToList(), this);
 
@@ -664,9 +809,21 @@ public sealed class EntryRowViewModel : LibraryNavRow
         };
 
         PlayCommand = new AsyncRelayCommand(PlayAsync);
-        ShowInExplorerCommand = new RelayCommand(() => Shell.RunActionAsync("Opening Explorer", () =>
+        ShowInExplorerCommand = new AsyncRelayCommand(() => Shell.RunActionAsync("Opening Explorer", () =>
         {
-            LibraryShellViewModel.ShowInExplorer(Entry.Path);
+            // A Steam link shows the game's install folder (where Steam put it), a local visual novel its folder.
+            if (IsSteamLink && SteamInstallFolder is { } folder) LibraryShellViewModel.OpenFolder(folder);
+            else LibraryShellViewModel.ShowInExplorer(Entry.Path);
+            return Task.CompletedTask;
+        }));
+        StorePageCommand = new AsyncRelayCommand(() => Shell.RunActionAsync("Opening the store page", () =>
+        {
+            if (SteamAppId is { } appId) LibraryShellViewModel.OpenUrl(SteamUrls.StorePage(appId));
+            return Task.CompletedTask;
+        }));
+        InstallViaSteamCommand = new AsyncRelayCommand(() => Shell.RunActionAsync("Opening Steam", () =>
+        {
+            if (SteamAppId is { } appId) LibraryShellViewModel.OpenUrl(SteamUrls.Install(appId));
             return Task.CompletedTask;
         }));
         RemoveFromCollectionCommand = new AsyncRelayCommand(RemoveFromCollectionAsync);
@@ -682,12 +839,32 @@ public sealed class EntryRowViewModel : LibraryNavRow
     public string Title => Entry.Title;
 
     public override string AccessibleName =>
-        $"{Title}{(IsSteamLink ? ", Steam link" : "")}, in {CollectionName}, {PositionInSet} of {SizeOfSet}";
+        $"{Title}{(IsSteamLink ? IsNotInstalled ? ", Steam link, not installed" : ", Steam link" : "")}, in {CollectionName}, {PositionInSet} of {SizeOfSet}";
     public string Path => Entry.Path;
     public bool IsSteamLink => Entry.Kind == LibraryEntryKind.SteamLink;
     public bool IsLocal => Entry.Kind == LibraryEntryKind.LocalVn;
-    public string KindLabel => IsSteamLink ? "Steam link" : "Local visual novel";
+    public string KindLabel => IsSteamLink ? IsNotInstalled ? "Steam link · not installed" : "Steam link" : "Local visual novel";
     public long? SteamAppId => Entry.SteamAppId;
+
+    /// <summary>A Steam link whose game isn't installed (only known while the Steam library is available). The link stays.</summary>
+    public bool IsNotInstalled => IsSteamLink && SteamAppId is { } appId && Shell.IsSteamAvailable && !Shell.Steam!.IsInstalled(appId);
+
+    /// <summary>The game's install folder for a Steam link, while it's installed.</summary>
+    public string? SteamInstallFolder => IsSteamLink && SteamAppId is { } appId ? Shell.Steam?.Find(appId)?.InstallFolder : null;
+
+    /// <summary>Show in Explorer: always for a local visual novel; for a Steam link only while the game is installed.</summary>
+    public bool CanShowInExplorer => IsLocal || SteamInstallFolder != null;
+
+    public string VnKey => Entry.VnKey.Value;
+
+    internal void NotifySteamStateChanged()
+    {
+        OnPropertyChanged(nameof(IsNotInstalled));
+        OnPropertyChanged(nameof(KindLabel));
+        OnPropertyChanged(nameof(SteamInstallFolder));
+        OnPropertyChanged(nameof(CanShowInExplorer));
+        OnPropertyChanged(nameof(AccessibleName));
+    }
 
     public string? Engine => Entry.Sidecar?.Engine is { Length: > 0 } engine && engine != "Unknown" ? VnDetector.DisplayName(engine) : null;
 
@@ -715,6 +892,11 @@ public sealed class EntryRowViewModel : LibraryNavRow
     public ICommand ShowInExplorerCommand { get; }
     public ICommand RemoveFromCollectionCommand { get; }
     public ICommand ChangeExecutableCommand { get; }
+    public ICommand StorePageCommand { get; }
+
+    /// <summary>"Install via Steam" for a link whose game isn't installed: steam://install/&lt;appid&gt;.</summary>
+    public ICommand InstallViaSteamCommand { get; }
+
     public ICommand SelectCommand { get; }
 
     /// <summary>Only from a click on Play: never launches on its own.</summary>
@@ -740,12 +922,18 @@ public sealed class LibraryNavTemplateSelector : System.Windows.Controls.DataTem
 {
     public System.Windows.DataTemplate? CollectionTemplate { get; set; }
     public System.Windows.DataTemplate? EntryTemplate { get; set; }
+    public System.Windows.DataTemplate? SteamSectionTemplate { get; set; }
+    public System.Windows.DataTemplate? OtherSteamTemplate { get; set; }
+    public System.Windows.DataTemplate? SteamAppTemplate { get; set; }
 
     public override System.Windows.DataTemplate? SelectTemplate(object? item, System.Windows.DependencyObject container) =>
         item switch
         {
             CollectionRowViewModel => CollectionTemplate,
             EntryRowViewModel => EntryTemplate,
+            SteamSectionRowViewModel => SteamSectionTemplate,
+            OtherSteamRowViewModel => OtherSteamTemplate,
+            SteamAppRowViewModel => SteamAppTemplate,
             _ => null
         };
 }

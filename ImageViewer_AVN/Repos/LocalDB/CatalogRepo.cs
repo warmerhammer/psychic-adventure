@@ -563,7 +563,8 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
             if (q.Sites.Contains(CatalogSites.F95)) any.Add("e.ThreadId IS NOT NULL");
             // Steam: a game from the Steam mirror, or a VNDB release linking to Steam (below).
             if (q.Sites.Contains(CatalogSites.Steam)) any.Add("e.AppId IS NOT NULL");
-            var stores = q.Sites.Where(s => s != CatalogSites.F95).ToList();
+            if (q.Sites.Contains(CatalogSites.Vndb)) any.Add("e.VnId IS NOT NULL");
+            var stores = q.Sites.Where(s => s is not (CatalogSites.F95 or CatalogSites.Vndb)).ToList();
             if (stores.Count > 0)
                 any.Add($"""
                          EXISTS (SELECT 1 FROM VndbVnStores st WHERE st.VnId = e.VnId
@@ -901,21 +902,6 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
         int? AppId, string? STitle, string? SDeveloper, string? SDescription, string? SImage, string? SReleased,
         int? SReviewPercent, int SReviewCount, string? SReviewSummary, string? SPrice);
 
-    /// <summary>
-    /// A site link's user rating, for its tooltip. Only F95zone and Steam ratings are mirrored; other stores
-    /// (itch.io, DLsite, …) have none here.
-    /// </summary>
-    private static string SiteRatingText(CatalogSite site, Row r, bool hasF95, bool hasSteam) => site.Id switch
-    {
-        CatalogSites.F95 when hasF95 => r.FRating > 0
-            ? $"F95zone user rating: ★{r.FRating:0.0} / 5 ({r.FLikes:N0} likes)"
-            : $"F95zone user rating: not rated yet ({r.FLikes:N0} likes)",
-        CatalogSites.Steam when hasSteam && r.SReviewCount > 0 && r.SReviewPercent is { } pct =>
-            $"Steam user reviews: {r.SReviewSummary ?? "Rated"}, {pct}% positive of {r.SReviewCount:N0}",
-        CatalogSites.Steam when hasSteam => "Steam user reviews: none yet",
-        _ => $"No {site.Name} user rating available"
-    };
-
     /// <param name="pinnedTags">Shown first and never cut (selected and sexual-content tags); see
     /// <see cref="GetPinnedTagsAsync"/>.</param>
     private static VnStoreItem ToItem(Row r, List<string> vnTags, List<string> f95Tags, List<string> steamTags,
@@ -939,24 +925,30 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
                 : $"Steam {r.SReviewCount:N0} reviews");
         if (hasF95) reviews.Add((r.FRating > 0 ? $"F95zone ★{r.FRating:0.0} · " : "F95zone ") + $"{r.FLikes:N0} likes");
 
-        // Only real hosts; VNDB is a database, not a place to get the game. F95zone and Steam URLs are known up
-        // front; other store URLs are looked up on click.
+        // F95zone, Steam, itch.io and VNDB. F95zone, Steam (mirrored games) and VNDB URLs and main images are known
+        // up front; an itch.io page (and a Steam page known only from VNDB) is looked up on hover or click.
+        var hasVndb = r.VnId != null;
         var sites = CatalogSites.All
             .Where(s => s.Id switch
             {
                 CatalogSites.F95 => hasF95,
                 CatalogSites.Steam => hasSteam || stores.Contains(s.Id),
+                CatalogSites.Vndb => hasVndb,
                 _ => stores.Contains(s.Id)
             })
             .Select((s, i) => new SourceLink(s.Id, s.Name, s.Id switch
             {
                 CatalogSites.F95 => F95ZoneRepo.ThreadUrl(r.ThreadId!.Value),
                 CatalogSites.Steam => steamUrl,
+                CatalogSites.Vndb => $"https://vndb.org/{r.VnId}",
                 _ => null
-            }, i == 0)
+            }, i == 0, s.Id switch
             {
-                ToolTip = $"{SiteRatingText(s, r, hasF95, hasSteam)}\nClick to open on {s.Name}"
-            })
+                CatalogSites.F95 => r.FCover,
+                CatalogSites.Steam when hasSteam => r.SImage,
+                CatalogSites.Vndb => r.VImage,
+                _ => null
+            }))
             .ToList();
 
         // The title's top tags (VNDB, topped up from F95zone and Steam to 10), after the pinned ones.

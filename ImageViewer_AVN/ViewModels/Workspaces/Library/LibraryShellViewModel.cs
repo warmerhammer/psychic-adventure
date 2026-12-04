@@ -1,0 +1,751 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows.Input;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels.Library;
+using ImageViewer_AVN.Interfaces.Library;
+using ImageViewer_AVN.Services.Library;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace ImageViewer_AVN.ViewModels.Workspaces.Library;
+
+/// <summary>
+/// The Library page: a left nav listing the collections in the visual novel sync directory (Read Later first), each
+/// expandable to its entries, and a main area showing the selected collection or visual novel.
+/// </summary>
+/// <remarks>
+/// The nav is one flat list (<see cref="Rows"/>) of collection rows followed by their entry rows when expanded, so a
+/// ListBox gives multi-select (also across collections), keyboard navigation and drag sources for free. Row view
+/// models are kept by id across <see cref="LibraryService.Changed"/>, so changes made in Explorer update the rows in
+/// place and the user's selection and expanded collections survive.
+/// </remarks>
+public sealed class LibraryShellViewModel : WorkspaceViewModel
+{
+    private static readonly TimeSpan InfoMessageDuration = TimeSpan.FromSeconds(6);
+
+    private readonly ILogger _logger;
+    private readonly Dictionary<Guid, CollectionRowViewModel> _collectionRows = [];
+    private readonly Dictionary<Guid, EntryRowViewModel> _entryRows = [];
+    private readonly DispatcherTimer? _messageTimer;
+
+    private LibraryNavRow? _current;
+    private string? _message;
+    private bool _messageIsError;
+    private bool _isCreatingCollection;
+    private string _newCollectionName = "";
+    private string? _newCollectionError;
+    private bool _refreshing;
+
+    public LibraryShellViewModel(LibraryService library, IVnLauncher launcher, ILogger<LibraryShellViewModel>? logger = null,
+        CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null)
+    {
+        if (messenger != null)
+            CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<LibraryShellViewModel, DataModels.ShowLibraryEntry>(
+                messenger, this, (shell, message) => shell.ShowEntry(message.EntryId));
+
+        Library = library;
+        Launcher = launcher;
+        _logger = (ILogger?)logger ?? NullLogger.Instance;
+        DisplayName = "Library";
+
+        if (Dispatcher.FromThread(Thread.CurrentThread) != null)
+        {
+            _messageTimer = new DispatcherTimer { Interval = InfoMessageDuration };
+            _messageTimer.Tick += (_, _) => ClearMessage();
+        }
+
+        StartNewCollectionCommand = new RelayCommand(StartNewCollection);
+        CommitNewCollectionCommand = new AsyncRelayCommand(CommitNewCollectionAsync);
+        CancelNewCollectionCommand = new RelayCommand(CancelNewCollection);
+        RenameCurrentCommand = new RelayCommand(() => (Current as CollectionRowViewModel)?.BeginRename());
+        DismissMessageCommand = new RelayCommand(ClearMessage);
+
+        library.Changed += (_, _) => Refresh();
+        Refresh();
+    }
+
+    public LibraryService Library { get; }
+    internal IVnLauncher Launcher { get; }
+
+    /// <summary>The nav, flattened: each collection row, then its entry rows while it is expanded.</summary>
+    public ObservableCollection<LibraryNavRow> Rows { get; } = [];
+
+    /// <summary>All collections in nav order (for "Move to…" menus).</summary>
+    public ObservableCollection<CollectionRowViewModel> Collections { get; } = [];
+
+    /// <summary>What the main area shows: the last selected collection or entry.</summary>
+    public LibraryNavRow? Current
+    {
+        get => _current;
+        set => SetField(ref _current, value);
+    }
+
+    public IReadOnlyList<EntryRowViewModel> SelectedEntries =>
+        Rows.OfType<EntryRowViewModel>().Where(r => r.IsSelected).ToList();
+
+    public string? SyncDirectory => Library.SyncDirectory;
+
+    // ---------------------------------------------------------------- messages (non-blocking)
+
+    public string? Message
+    {
+        get => _message;
+        private set
+        {
+            if (SetField(ref _message, value)) OnPropertyChanged(nameof(HasMessage));
+        }
+    }
+
+    public bool MessageIsError
+    {
+        get => _messageIsError;
+        private set => SetField(ref _messageIsError, value);
+    }
+
+    public bool HasMessage => !string.IsNullOrEmpty(Message);
+    public ICommand DismissMessageCommand { get; }
+
+    /// <summary>Shows a message bar above the main area. Info messages clear themselves; errors stay until dismissed.</summary>
+    public void ShowMessage(string text, bool isError)
+    {
+        Message = text;
+        MessageIsError = isError;
+        _messageTimer?.Stop();
+        if (!isError) _messageTimer?.Start();
+    }
+
+    private void ClearMessage()
+    {
+        _messageTimer?.Stop();
+        Message = null;
+    }
+
+    /// <summary>Runs a user action; a failure becomes an error message instead of a dialog or a crash.</summary>
+    internal async Task RunActionAsync(string what, Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "{What} failed", what);
+            ShowMessage($"{what} failed: {e.Message}", isError: true);
+        }
+    }
+
+    // ---------------------------------------------------------------- new collection (inline)
+
+    public bool IsCreatingCollection
+    {
+        get => _isCreatingCollection;
+        private set => SetField(ref _isCreatingCollection, value);
+    }
+
+    public string NewCollectionName
+    {
+        get => _newCollectionName;
+        set
+        {
+            if (!SetField(ref _newCollectionName, value)) return;
+            NewCollectionError = value.Length == 0 ? null : Library.ValidateCollectionName(value);
+        }
+    }
+
+    public string? NewCollectionError
+    {
+        get => _newCollectionError;
+        private set => SetField(ref _newCollectionError, value);
+    }
+
+    public ICommand StartNewCollectionCommand { get; }
+    public IAsyncRelayCommand CommitNewCollectionCommand { get; }
+    public ICommand CancelNewCollectionCommand { get; }
+
+    /// <summary>F2: rename the current collection.</summary>
+    public ICommand RenameCurrentCommand { get; }
+
+    private void StartNewCollection()
+    {
+        _newCollectionName = "";
+        OnPropertyChanged(nameof(NewCollectionName));
+        NewCollectionError = null;
+        IsCreatingCollection = true;
+    }
+
+    private void CancelNewCollection()
+    {
+        IsCreatingCollection = false;
+        NewCollectionError = null;
+    }
+
+    private async Task CommitNewCollectionAsync()
+    {
+        if (!IsCreatingCollection) return;
+        if (Library.ValidateCollectionName(NewCollectionName) is { } error)
+        {
+            NewCollectionError = error;
+            return;
+        }
+
+        try
+        {
+            var created = await Library.CreateCollectionAsync(NewCollectionName.Trim());
+            IsCreatingCollection = false;
+            if (_collectionRows.TryGetValue(created.Id, out var row)) Select(row);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            NewCollectionError = e.Message;
+        }
+    }
+
+    // ---------------------------------------------------------------- selection
+
+    internal void OnRowSelected(LibraryNavRow row)
+    {
+        if (!_refreshing) Current = row;
+    }
+
+    /// <summary>Selects one row only (expanding its collection for an entry) and shows it.</summary>
+    /// <summary>Selects a visual novel (expanding its collection); false when it isn't in the library.</summary>
+    public bool ShowEntry(Guid entryId)
+    {
+        Refresh();
+        var row = Collections.SelectMany(c => c.Entries).FirstOrDefault(e => e.Id == entryId);
+        if (row == null) return false;
+        row.CollectionRow!.IsExpanded = true;
+        Select(row);
+        return true;
+    }
+
+    public void Select(LibraryNavRow row)
+    {
+        if (row is EntryRowViewModel { CollectionRow: { } parent }) parent.IsExpanded = true;
+        foreach (var other in Rows.Where(r => r != row && r.IsSelected)) other.IsSelected = false;
+        row.IsSelected = true;
+        Current = row;
+    }
+
+    /// <summary>The entries an action on <paramref name="row"/> applies to: the selection if the row is part of it.</summary>
+    internal IReadOnlyList<EntryRowViewModel> ActionTargets(EntryRowViewModel row) =>
+        row.IsSelected ? SelectedEntries : [row];
+
+    // ---------------------------------------------------------------- moves
+
+    /// <summary>
+    /// Moves entries into a collection (drag-and-drop and "Move to…"). Entries already there are skipped; one that is
+    /// running or locked is reported in the message bar while the others still move.
+    /// </summary>
+    public Task MoveEntriesAsync(IReadOnlyCollection<Guid> entryIds, CollectionRowViewModel target) =>
+        RunActionAsync("Moving", async () =>
+        {
+            var ids = entryIds.Where(id => _entryRows.TryGetValue(id, out var r) && r.CollectionRow != target).ToList();
+            if (ids.Count == 0) return;
+
+            var result = await Library.MoveEntriesAsync(ids, target.Id, Launcher.IsRunning);
+            if (result.Moved.Count > 0) target.IsExpanded = true;
+
+            var movedText = result.Moved.Count switch
+            {
+                0 => null,
+                1 => $"Moved “{TitleOf(result.Moved[0])}” to “{target.Name}”.",
+                var n => $"Moved {n} visual novels to “{target.Name}”."
+            };
+
+            if (result.Failed.Count == 0)
+            {
+                if (movedText != null) ShowMessage(movedText, isError: false);
+                return;
+            }
+
+            var failures = string.Join(" ", result.Failed.Select(f => $"Couldn't move “{f.Title}”: {f.Reason}"));
+            ShowMessage(movedText == null ? failures : $"{movedText} {failures}", isError: true);
+        });
+
+    private string TitleOf(Guid entryId) => _entryRows.TryGetValue(entryId, out var row) ? row.Title : "";
+
+    /// <summary>Whether the collection accepts a drop of these entries (at least one isn't in it already).</summary>
+    public bool CanDropOn(CollectionRowViewModel target, IEnumerable<Guid> entryIds) =>
+        entryIds.Any(id => _entryRows.TryGetValue(id, out var r) && r.CollectionRow != target);
+
+    // ---------------------------------------------------------------- sync with the library
+
+    /// <summary>Brings the rows in line with <see cref="LibraryService.Collections"/>, reusing rows by id.</summary>
+    public void Refresh()
+    {
+        _refreshing = true;
+        try
+        {
+            var firstLoad = _collectionRows.Count == 0;
+            var liveCollections = new HashSet<Guid>();
+            var liveEntries = new HashSet<Guid>();
+            var collections = new List<CollectionRowViewModel>();
+
+            foreach (var collection in Library.Collections)
+            {
+                liveCollections.Add(collection.Id);
+                if (!_collectionRows.TryGetValue(collection.Id, out var row))
+                {
+                    row = new CollectionRowViewModel(this, collection);
+                    row.SetExpandedSilently(collection.IsSystem); // Read Later starts open
+                    _collectionRows[collection.Id] = row;
+                }
+
+                var entries = new List<EntryRowViewModel>();
+                foreach (var entry in collection.Entries)
+                {
+                    liveEntries.Add(entry.Id);
+                    if (!_entryRows.TryGetValue(entry.Id, out var entryRow) || !ReferenceEquals(entryRow.Entry, entry))
+                    {
+                        var wasSelected = entryRow?.IsSelected == true;
+                        entryRow = new EntryRowViewModel(this, entry);
+                        entryRow.SetSelectedSilently(wasSelected);
+                        _entryRows[entry.Id] = entryRow;
+                    }
+
+                    entryRow.CollectionRow = row;
+                    entries.Add(entryRow);
+                }
+
+                SyncList(row.Entries, entries);
+                row.CanDelete = !collection.IsSystem && Library.IsCollectionEmpty(collection.Id);
+                collections.Add(row);
+            }
+
+            foreach (var gone in _collectionRows.Keys.Where(id => !liveCollections.Contains(id)).ToList())
+                _collectionRows.Remove(gone);
+            var removedEntries = _entryRows.Where(p => !liveEntries.Contains(p.Key)).ToList();
+            foreach (var (id, _) in removedEntries) _entryRows.Remove(id);
+
+            SyncList(Collections, collections);
+            RebuildRows();
+
+            // Keep what the main area shows; fall back to the entry's collection when the entry went away.
+            Current = Current switch
+            {
+                EntryRowViewModel e when _entryRows.ContainsKey(e.Id) => _entryRows[e.Id],
+                EntryRowViewModel { CollectionRow: { } parent } when _collectionRows.ContainsKey(parent.Id) => parent,
+                CollectionRowViewModel c when _collectionRows.ContainsKey(c.Id) => c,
+                _ => Collections.FirstOrDefault()
+            };
+
+            if (firstLoad && Current is { } first) first.SetSelectedSilently(true);
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+
+        OnPropertyChanged(nameof(SyncDirectory));
+    }
+
+    /// <summary>Rebuilds the flat row list from the collections and their expanded state.</summary>
+    internal void RebuildRows()
+    {
+        var desired = new List<LibraryNavRow>();
+        for (var i = 0; i < Collections.Count; i++)
+        {
+            var collection = Collections[i];
+            collection.PositionInSet = i + 1;
+            collection.SizeOfSet = Collections.Count;
+            desired.Add(collection);
+            if (!collection.IsExpanded) continue;
+
+            for (var j = 0; j < collection.Entries.Count; j++)
+            {
+                var entry = collection.Entries[j];
+                entry.PositionInSet = j + 1;
+                entry.SizeOfSet = collection.Entries.Count;
+                desired.Add(entry);
+            }
+        }
+
+        SyncList(Rows, desired);
+    }
+
+    private static void SyncList<T>(ObservableCollection<T> target, IList<T> desired)
+    {
+        var keep = new HashSet<T>(desired);
+        for (var i = target.Count - 1; i >= 0; i--)
+            if (!keep.Contains(target[i])) target.RemoveAt(i);
+
+        for (var i = 0; i < desired.Count; i++)
+        {
+            if (i < target.Count && EqualityComparer<T>.Default.Equals(target[i], desired[i])) continue;
+            var at = target.IndexOf(desired[i]);
+            if (at >= 0) target.Move(at, i);
+            else target.Insert(i, desired[i]);
+        }
+    }
+
+    private bool SetField<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value;
+        OnPropertyChanged(name!);
+        return true;
+    }
+
+    internal static void ShowInExplorer(string path)
+    {
+        // explorer.exe /select highlights the item in its parent folder.
+        using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+    }
+}
+
+/// <summary>One row in the Library nav.</summary>
+public abstract class LibraryNavRow(LibraryShellViewModel shell) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    private bool _isSelected;
+    private int _positionInSet;
+    private int _sizeOfSet;
+
+    public LibraryShellViewModel Shell { get; } = shell;
+    public abstract Guid Id { get; }
+
+    /// <summary>Tree level for screen readers: 1 for collections, 2 for entries.</summary>
+    public abstract int Level { get; }
+
+    /// <summary>What a screen reader announces for the row.</summary>
+    public abstract string AccessibleName { get; }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (SetProperty(ref _isSelected, value) && value) Shell.OnRowSelected(this);
+        }
+    }
+
+    internal void SetSelectedSilently(bool value)
+    {
+        _isSelected = value;
+        OnPropertyChanged(nameof(IsSelected));
+    }
+
+    public int PositionInSet
+    {
+        get => _positionInSet;
+        set => SetProperty(ref _positionInSet, value);
+    }
+
+    public int SizeOfSet
+    {
+        get => _sizeOfSet;
+        set => SetProperty(ref _sizeOfSet, value);
+    }
+}
+
+public sealed class CollectionRowViewModel : LibraryNavRow
+{
+    private bool _isExpanded;
+    private bool _isEditing;
+    private string _editName = "";
+    private string? _editError;
+    private bool _canDelete;
+    private bool _isDropTarget;
+    private bool _committing;
+
+    public CollectionRowViewModel(LibraryShellViewModel shell, LibraryCollection collection) : base(shell)
+    {
+        Collection = collection;
+        collection.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(LibraryCollection.Name))
+            {
+                OnPropertyChanged(nameof(Name));
+                OnPropertyChanged(nameof(AccessibleName));
+            }
+
+            if (e.PropertyName is nameof(LibraryCollection.Path)) OnPropertyChanged(nameof(Path));
+            if (e.PropertyName is nameof(LibraryCollection.IsSystem))
+            {
+                OnPropertyChanged(nameof(IsSystem));
+                OnPropertyChanged(nameof(DeleteToolTip));
+            }
+        };
+        Entries.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(Count));
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(AccessibleName));
+        };
+
+        ToggleExpandCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
+        BeginRenameCommand = new RelayCommand(BeginRename);
+        CommitRenameCommand = new AsyncRelayCommand(CommitRenameAsync);
+        CancelRenameCommand = new RelayCommand(CancelRename);
+        DeleteCommand = new AsyncRelayCommand(DeleteAsync);
+        MoveSelectionHereCommand = new AsyncRelayCommand(MoveSelectionHereAsync);
+        SelectCommand = new RelayCommand(() => Shell.Select(this));
+        ShowInExplorerCommand = new RelayCommand(() => Shell.RunActionAsync("Opening Explorer", () =>
+        {
+            LibraryShellViewModel.ShowInExplorer(Path);
+            return Task.CompletedTask;
+        }));
+    }
+
+    public ICommand ShowInExplorerCommand { get; }
+
+    public LibraryCollection Collection { get; }
+    public override Guid Id => Collection.Id;
+    public override int Level => 1;
+    public string Name => Collection.Name;
+
+    public override string AccessibleName =>
+        $"{Name}, {Count} {(Count == 1 ? "item" : "items")}{(IsSystem ? ", Read Later" : "")}";
+    public string Path => Collection.Path;
+    public bool IsSystem => Collection.IsSystem;
+    public int Count => Entries.Count;
+    public bool IsEmpty => Entries.Count == 0;
+
+    public ObservableCollection<EntryRowViewModel> Entries { get; } = [];
+
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (!SetProperty(ref _isExpanded, value)) return;
+            if (!value)
+                foreach (var entry in Entries) entry.IsSelected = false; // nothing hidden stays selected
+            Shell.RebuildRows();
+        }
+    }
+
+    internal void SetExpandedSilently(bool value) => _isExpanded = value;
+
+    // ---- rename (inline)
+
+    public bool IsEditing
+    {
+        get => _isEditing;
+        private set => SetProperty(ref _isEditing, value);
+    }
+
+    public string EditName
+    {
+        get => _editName;
+        set
+        {
+            if (SetProperty(ref _editName, value)) EditError = Shell.Library.ValidateCollectionName(value, Id);
+        }
+    }
+
+    public string? EditError
+    {
+        get => _editError;
+        private set => SetProperty(ref _editError, value);
+    }
+
+    public void BeginRename()
+    {
+        if (IsEditing) return;
+        _editName = Name;
+        OnPropertyChanged(nameof(EditName));
+        EditError = null;
+        IsEditing = true;
+    }
+
+    /// <summary>Saves the new name; a name that can't be used keeps the box open with the error under it.</summary>
+    public async Task CommitRenameAsync()
+    {
+        if (!IsEditing || _committing) return;
+        if (EditName.Trim() == Name)
+        {
+            IsEditing = false;
+            return;
+        }
+
+        if (Shell.Library.ValidateCollectionName(EditName, Id) is { } error)
+        {
+            EditError = error;
+            return;
+        }
+
+        _committing = true;
+        try
+        {
+            await Shell.Library.RenameCollectionAsync(Id, EditName.Trim());
+            IsEditing = false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            EditError = e is IOException ? $"Couldn't rename: {e.Message}" : e.Message;
+        }
+        finally
+        {
+            _committing = false;
+        }
+    }
+
+    /// <summary>Losing focus saves a valid name and abandons an invalid one.</summary>
+    public async Task CommitOrCancelAsync()
+    {
+        if (!IsEditing) return;
+        if (Shell.Library.ValidateCollectionName(EditName, Id) != null) CancelRename();
+        else await CommitRenameAsync();
+    }
+
+    /// <summary>Closes the name box without renaming; its error goes with it.</summary>
+    public void CancelRename()
+    {
+        IsEditing = false;
+        EditError = null;
+    }
+
+    public ICommand ToggleExpandCommand { get; }
+    public ICommand BeginRenameCommand { get; }
+    public IAsyncRelayCommand CommitRenameCommand { get; }
+    public ICommand CancelRenameCommand { get; }
+    public ICommand SelectCommand { get; }
+
+    // ---- delete
+
+    /// <summary>Only an empty collection (nothing at all in its folder) that isn't Read Later can be deleted.</summary>
+    public bool CanDelete
+    {
+        get => _canDelete;
+        set
+        {
+            if (SetProperty(ref _canDelete, value)) OnPropertyChanged(nameof(DeleteToolTip));
+        }
+    }
+
+    public string DeleteToolTip => IsSystem
+        ? "Read Later can be renamed, but not deleted."
+        : CanDelete
+            ? "Delete this empty collection."
+            : "Only empty collections can be deleted. Move its visual novels and files out first.";
+
+    public ICommand DeleteCommand { get; }
+
+    private Task DeleteAsync() => Shell.RunActionAsync("Deleting the collection", async () =>
+    {
+        if (!CanDelete) return;
+        await Shell.Library.DeleteCollectionAsync(Id);
+    });
+
+    // ---- moves
+
+    /// <summary>"Move to…" target: moves the current selection here.</summary>
+    public ICommand MoveSelectionHereCommand { get; }
+
+    private Task MoveSelectionHereAsync() =>
+        Shell.MoveEntriesAsync(Shell.SelectedEntries.Select(e => e.Id).ToList(), this);
+
+    /// <summary>Highlight while entries are dragged over this collection.</summary>
+    public bool IsDropTarget
+    {
+        get => _isDropTarget;
+        set => SetProperty(ref _isDropTarget, value);
+    }
+}
+
+public sealed class EntryRowViewModel : LibraryNavRow
+{
+    private CollectionRowViewModel? _collectionRow;
+
+    public EntryRowViewModel(LibraryShellViewModel shell, LibraryEntry entry) : base(shell)
+    {
+        Entry = entry;
+        entry.PropertyChanged += (_, e) =>
+        {
+            OnPropertyChanged(e.PropertyName switch
+            {
+                nameof(LibraryEntry.Sidecar) => "",
+                _ => e.PropertyName
+            });
+        };
+
+        PlayCommand = new AsyncRelayCommand(PlayAsync);
+        ShowInExplorerCommand = new RelayCommand(() => Shell.RunActionAsync("Opening Explorer", () =>
+        {
+            LibraryShellViewModel.ShowInExplorer(Entry.Path);
+            return Task.CompletedTask;
+        }));
+        RemoveFromCollectionCommand = new AsyncRelayCommand(RemoveFromCollectionAsync);
+        ChangeExecutableCommand = new AsyncRelayCommand(() => Shell.RunActionAsync("Choosing the program",
+            () => Shell.Launcher.ChooseExecutableAsync(Entry)));
+        SelectCommand = new RelayCommand(() => Shell.Select(this));
+    }
+
+    public LibraryEntry Entry { get; }
+    public override Guid Id => Entry.Id;
+    public override int Level => 2;
+
+    public string Title => Entry.Title;
+
+    public override string AccessibleName =>
+        $"{Title}{(IsSteamLink ? ", Steam link" : "")}, in {CollectionName}, {PositionInSet} of {SizeOfSet}";
+    public string Path => Entry.Path;
+    public bool IsSteamLink => Entry.Kind == LibraryEntryKind.SteamLink;
+    public bool IsLocal => Entry.Kind == LibraryEntryKind.LocalVn;
+    public string KindLabel => IsSteamLink ? "Steam link" : "Local visual novel";
+    public long? SteamAppId => Entry.SteamAppId;
+
+    public string? Engine => Entry.Sidecar?.Engine is { Length: > 0 } engine && engine != "Unknown" ? VnDetector.DisplayName(engine) : null;
+
+    /// <summary>What Play will run, for the details panel.</summary>
+    public string ExecutableText => IsSteamLink
+        ? $"steam://rungameid/{Entry.SteamAppId}"
+        : VnLauncher.ResolveExecutable(Entry) is { } exe
+            ? System.IO.Path.GetRelativePath(Entry.Path, exe)
+            : "Not chosen yet. You'll be asked which program to run the first time you press Play.";
+
+    public CollectionRowViewModel? CollectionRow
+    {
+        get => _collectionRow;
+        set
+        {
+            if (!SetProperty(ref _collectionRow, value)) return;
+            OnPropertyChanged(nameof(CollectionName));
+            OnPropertyChanged(nameof(AccessibleName));
+        }
+    }
+
+    public string CollectionName => CollectionRow?.Name ?? "";
+
+    public ICommand PlayCommand { get; }
+    public ICommand ShowInExplorerCommand { get; }
+    public ICommand RemoveFromCollectionCommand { get; }
+    public ICommand ChangeExecutableCommand { get; }
+    public ICommand SelectCommand { get; }
+
+    /// <summary>Only from a click on Play: never launches on its own.</summary>
+    private Task PlayAsync() => Shell.RunActionAsync($"Starting “{Title}”", async () =>
+    {
+        if (await Shell.Launcher.LaunchAsync(Entry))
+            Shell.ShowMessage($"Started “{Title}”.", isError: false);
+    });
+
+    /// <summary>Steam links only: sends the .url files to the Recycle Bin. The games themselves are never touched.</summary>
+    private Task RemoveFromCollectionAsync() => Shell.RunActionAsync("Removing from the collection", async () =>
+    {
+        var links = Shell.ActionTargets(this).Where(r => r.IsSteamLink).ToList();
+        foreach (var link in links) await Shell.Library.RemoveSteamLinkAsync(link.Id);
+        Shell.ShowMessage(links.Count == 1
+            ? $"Removed “{links[0].Title}” from the collection (the link is in the Recycle Bin; the game is untouched)."
+            : $"Removed {links.Count} Steam links (they're in the Recycle Bin; the games are untouched).", isError: false);
+    });
+}
+
+/// <summary>Picks the collection or entry template for a nav row or the main area.</summary>
+public sealed class LibraryNavTemplateSelector : System.Windows.Controls.DataTemplateSelector
+{
+    public System.Windows.DataTemplate? CollectionTemplate { get; set; }
+    public System.Windows.DataTemplate? EntryTemplate { get; set; }
+
+    public override System.Windows.DataTemplate? SelectTemplate(object? item, System.Windows.DependencyObject container) =>
+        item switch
+        {
+            CollectionRowViewModel => CollectionTemplate,
+            EntryRowViewModel => EntryTemplate,
+            _ => null
+        };
+}

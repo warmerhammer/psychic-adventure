@@ -1,0 +1,245 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Inkwell dark theme for the Library page (matches VnStoreBrowser.xaml). Colors come from Colors.xaml. -->
+
+    <!-- Small Steam mark for Steam link rows: a disc with the piston (ring, rod, small wheel). -->
+    <DataTemplate x:Key="SteamGlyph">
+        <Viewbox Width="14" Height="14" ToolTip="Steam link">
+            <Canvas Width="16" Height="16">
+                <Ellipse Width="16" Height="16" Fill="{StaticResource Ink300ColorBrush}" />
+                <Line X1="4.6" Y1="11" X2="10.4" Y2="6" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round" Stroke="{StaticResource Ink900ColorBrush}" />
+                <Ellipse Canvas.Left="7.6" Canvas.Top="3.2" Width="5.6" Height="5.6" StrokeThickness="1.4"
+                         Stroke="{StaticResource Ink900ColorBrush}" Fill="{StaticResource Ink300ColorBrush}" />
+                <Ellipse Canvas.Left="3" Canvas.Top="9.4" Width="3.2" Height="3.2"
+                         Fill="{StaticResource Ink900ColorBrush}" />
+            </Canvas>
+        </Viewbox>
+    </DataTemplate>
+
+    <!-- ===== Buttons ===== -->
+    <Style x:Key="LibQuietButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Ink400ColorBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="LibButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+        <Setter Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="16 0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderThickness="1"
+                            BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="18"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="LibPrimaryButton" TargetType="Button" BasedOn="{StaticResource LibButton}">
+        <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
+        <Setter Property="Background" Value="{StaticResource Amber400ColorBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Card row in the collection page -->
+    <Style x:Key="LibCardButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{StaticResource Ink900ColorBrush}" BorderThickness="1"
+                            BorderBrush="{StaticResource Ink800ColorBrush}" CornerRadius="12" Padding="16 12"
+                            Margin="0 0 0 8">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Inline name box ===== -->
+    <Style x:Key="LibNameBox" TargetType="TextBox">
+        <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource Amber400ColorBrush}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource Amber500ColorBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border Background="{StaticResource Ink950ColorBrush}" BorderThickness="1" CornerRadius="6"
+                            BorderBrush="{StaticResource Amber400Alpha50Brush}" Padding="6 3">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Nav rows (ListBoxItem) ===== -->
+    <Style x:Key="LibNavItem" TargetType="ListBoxItem">
+        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{StaticResource Ink200ColorBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Bd" Margin="8 1" CornerRadius="8" BorderThickness="1"
+                            BorderBrush="Transparent" Background="Transparent">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink700ColorBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400Alpha20Brush}" />
+                            <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Context menus ===== -->
+    <Style x:Key="LibMenuItem" TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Bd" Padding="10 7" CornerRadius="6" Background="Transparent" MinWidth="180">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="14" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter Grid.Column="0" ContentSource="Header" RecognizesAccessKey="True"
+                                              VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{TemplateBinding InputGestureText}" Margin="24 0 0 0"
+                                       VerticalAlignment="Center" Foreground="{StaticResource Ink500ColorBrush}" />
+                            <Path x:Name="Arrow" Grid.Column="2" Data="M0,0 L4,4 L0,8" StrokeThickness="1.5"
+                                  Stroke="{StaticResource Ink400ColorBrush}" HorizontalAlignment="Right"
+                                  VerticalAlignment="Center" Visibility="Collapsed" />
+                            <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="12" VerticalOffset="-8"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"
+                                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                                <Border Background="{StaticResource Ink900ColorBrush}" CornerRadius="10" Padding="4"
+                                        BorderThickness="1" BorderBrush="{StaticResource Ink700ColorBrush}" Margin="0 0 8 8"
+                                        Effect="{StaticResource InkPopupShadow}">
+                                    <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink700ColorBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource Ink500ColorBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="LibContextMenu" TargetType="ContextMenu">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="FontFamily" Value="{StaticResource InkBodyFont}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{StaticResource Ink900ColorBrush}" CornerRadius="10" Padding="4"
+                            BorderThickness="1" BorderBrush="{StaticResource Ink700ColorBrush}" Margin="0 0 8 8"
+                            Effect="{StaticResource InkPopupShadow}">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Resources>
+            <Style TargetType="MenuItem" BasedOn="{StaticResource LibMenuItem}" />
+            <Style TargetType="Separator">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Separator">
+                            <Border Height="1" Margin="6 4" Background="{StaticResource Ink800ColorBrush}" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </Style.Resources>
+    </Style>
+
+    <!-- Tooltips on (disabled) menu items -->
+    <Style x:Key="LibToolTip" TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
+    </Style>
+</ResourceDictionary>

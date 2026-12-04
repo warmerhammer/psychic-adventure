@@ -1,0 +1,234 @@
+﻿namespace ImageViewer_AVN.DataModels.Browser.Store;
+
+/// <summary>Display model for one visual novel card in VnStoreBrowser.xaml (the home page catalog).</summary>
+public class VnStoreItem : ObservableObject
+{
+    private bool _isReadLater;
+
+    /// <summary>Whether the title is on the user's Read Later list (toggled from the card).</summary>
+    public bool IsReadLater
+    {
+        get => _isReadLater;
+        set => SetProperty(ref _isReadLater, value);
+    }
+
+    public string Title { get; init; } = "";
+    public string Description { get; init; } = "";
+    public string Developer { get; init; } = "";
+    public string Thumbnail { get; init; } = "";
+
+    /// <summary>Landscape art for the 16:9 grid cards. Stores without one leave it empty.</summary>
+    public string WideThumbnail { get; init; } = "";
+
+    /// <summary>The image shown on grid cards: <see cref="WideThumbnail"/>, else <see cref="Thumbnail"/>.</summary>
+    public string GridImage => string.IsNullOrEmpty(WideThumbnail) ? Thumbnail : WideThumbnail;
+
+    public string Price { get; init; } = "";
+
+    /// <summary>Version / build label shown in the card corner (e.g. F95zone "v0.12.2").</summary>
+    public string Version { get; init; } = "";
+
+    /// <summary>Short score next to the like icon, e.g. "92%" or "4.7". Hidden when empty.</summary>
+    public string ScoreText { get; init; } = "";
+
+    /// <summary>Text after the score, e.g. "Very Positive" or "13,246 likes".</summary>
+    public string ScoreLabel { get; init; } = "";
+
+    /// <summary>Longer review line for list mode, e.g. "Very Positive (1,234 reviews)".</summary>
+    public string ReviewSummary { get; init; } = "";
+
+    /// <summary>Rating stat: the store score, or 0 as a placeholder when the store gives none.</summary>
+    public string RatingText => string.IsNullOrEmpty(ScoreText) ? "0" : ScoreText;
+
+    /// <summary>The score as a number for ranking ("92%" → 92, "4.5" → 4.5); 0 when there is none.</summary>
+    public double ScoreValue =>
+        double.TryParse(ScoreText.TrimEnd('%'), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.CurrentCulture, out var v) ? v : 0;
+
+    /// <summary>Tooltip for the rating stat, e.g. "Very Positive (1,234 reviews)".</summary>
+    public string RatingTooltip => string.IsNullOrEmpty(ReviewSummary) ? "No rating yet" : ReviewSummary;
+
+    /// <summary>Total votes, reviews and likes across the sites carrying the title (VNDB, Steam, F95zone).</summary>
+    public long Engagement { get; init; }
+    public string EngagementText => Engagement.ToString("N0");
+
+    /// <summary>Short form for the grid cards, e.g. "12.3K".</summary>
+    public string EngagementShortText => ToShort(Engagement);
+
+    /// <summary>Tooltip for the engagement stat, e.g. "350 VNDB votes · 873 Steam reviews · 221 F95zone likes".</summary>
+    public string EngagementTooltip { get; init; } = "";
+
+    private static string ToShort(long n) => n switch
+    {
+        >= 1_000_000 => $"{n / 1_000_000d:0.#}M",
+        >= 1_000 => $"{n / 1_000d:0.#}K",
+        _ => n.ToString()
+    };
+
+    /// <summary>How many times the title has been downloaded into the app. Not tracked yet, so it shows 0 as a placeholder.</summary>
+    public int Downloads { get; init; }
+    public string DownloadsText => Downloads.ToString("N0");
+    public string DownloadsShortText => ToShort(Downloads);
+
+    /// <summary>Estimated playtime. No store fills this yet, so it shows 0:00 as a placeholder.</summary>
+    public TimeSpan Playtime { get; init; }
+    public string PlaytimeText => $"{(int)Playtime.TotalHours}:{Playtime.Minutes:00}";
+
+    public List<string> Tags { get; init; } = [];
+
+    public DateTime? Date { get; init; }
+    public string DateText => Date?.ToString("MMM d, yyyy") ?? "";
+
+    /// <summary>Tooltip for the date, e.g. "Released on Steam" or "Last updated".</summary>
+    public string DateLabel { get; init; } = "Released";
+
+    /// <summary>Sites hosting the title (F95zone, Steam, itch.io, …), shown as links on the card. Hidden when empty.</summary>
+    public IReadOnlyList<SourceLink> Sources { get; init; } = [];
+
+    public bool HasSources => Sources.Count > 0;
+
+    /// <summary>VNDB id ("v17") when the title is on VNDB; used to look up its store links.</summary>
+    public string? VndbId { get; init; }
+
+    /// <summary>Page opened (in the app's browser) when the card is clicked.</summary>
+    public string StoreUrl { get; init; } = "";
+
+    public string ActionText { get; init; } = "Install";
+    public string ActionTooltip { get; init; } = "";
+}
+
+/// <summary>One selectable entry in the tag dropdown or site chips. <see cref="Id"/> is what the query filters on.</summary>
+public class VnTagOption(string id, string name) : ObservableObject
+{
+    private bool _isSelected;
+
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+}
+
+/// <summary>One entry in the Sort dropdown. <see cref="Value"/> is the store-specific sort key.</summary>
+public record VnSortOption(string Label, string Value);
+
+/// <summary>
+/// One hosting site on a card. <see cref="Url"/> is known up front for F95zone (the thread); for VNDB store links
+/// (Steam, itch.io, …) it's null and looked up from VNDB's release links when clicked.
+/// </summary>
+/// <param name="SiteId">"f95" or a VNDB external-link site name (see CatalogSites).</param>
+/// <param name="IsFirst">First in the list (no "·" separator before it).</param>
+public record SourceLink(string SiteId, string Name, string? Url, bool IsFirst)
+{
+    /// <summary>Hover text: the title's user rating on this site (or that it has none), then what a click does.</summary>
+    public string ToolTip { get; init; } = $"Open on {Name}";
+}
+
+/// <summary>A click on one of <paramref name="Item"/>'s source links.</summary>
+public record SourceLinkRequest(VnStoreItem Item, SourceLink Link);
+
+/// <summary>One stop on the date-range slider (e.g. "30d"). <see cref="Days"/> is null for "All time".</summary>
+public class DateRangeOption(int index, string label, int? days) : ObservableObject
+{
+    private bool _isSelected;
+
+    public int Index { get; } = index;
+    public string Label { get; } = label;
+    public int? Days { get; } = days;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+}
+
+/// <summary>One stop of a <see cref="FilterStopSlider"/>: its label under the slider and the minimum it sets.</summary>
+public class FilterStopOption(int index, string label, string summary, int? minimum) : ObservableObject
+{
+    private bool _isSelected;
+
+    public int Index { get; } = index;
+    public string Label { get; } = label;
+
+    /// <summary>Shown beside the slider's title while this stop is selected, e.g. "7.0+".</summary>
+    public string Summary { get; } = summary;
+
+    /// <summary>The filter's minimum; null = no filter.</summary>
+    public int? Minimum { get; } = minimum;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+}
+
+/// <summary>
+/// A "minimum" filter shown as a slider with clickable stop labels (the home page's Rating and Engagement filters).
+/// </summary>
+public class FilterStopSlider : ObservableObject
+{
+    private readonly Action _changed;
+    private int _index;
+
+    /// <param name="title">Heading above the slider, e.g. "RATING".</param>
+    /// <param name="options">Stops, left to right; their indexes must be 0, 1, 2…</param>
+    /// <param name="changed">Called after the position changes.</param>
+    public FilterStopSlider(string title, string toolTip, IReadOnlyList<FilterStopOption> options, Action changed)
+    {
+        Title = title;
+        ToolTip = toolTip;
+        Options = options;
+        _changed = changed;
+        Options[0].IsSelected = true;
+        SetCommand = new Commands.RelayCommand(p =>
+        {
+            if (p is FilterStopOption option) Index = option.Index;
+        });
+    }
+
+    public string Title { get; }
+    public string ToolTip { get; }
+    public IReadOnlyList<FilterStopOption> Options { get; }
+
+    /// <summary>Highest slider value (the slider runs 0 … MaxIndex).</summary>
+    public int MaxIndex => Options.Count - 1;
+
+    /// <summary>Slider position; 0 (the first stop, no filter) by default.</summary>
+    public int Index
+    {
+        get => _index;
+        set
+        {
+            value = Math.Clamp(value, 0, MaxIndex);
+            if (_index == value) return;
+            _index = value;
+            foreach (var option in Options) option.IsSelected = option.Index == value;
+            OnPropertyChanged(nameof(Index));
+            OnPropertyChanged(nameof(Summary));
+            _changed();
+        }
+    }
+
+    /// <summary>Moves the slider without calling back (when restoring a saved search before the first load).</summary>
+    public void SetIndexQuietly(int index)
+    {
+        _index = Math.Clamp(index, 0, MaxIndex);
+        foreach (var option in Options) option.IsSelected = option.Index == _index;
+        OnPropertyChanged(nameof(Index));
+        OnPropertyChanged(nameof(Summary));
+    }
+
+    public int? Minimum => Options[_index].Minimum;
+    public string Summary => Options[_index].Summary;
+
+    /// <summary>Moves the slider to the <see cref="FilterStopOption"/> given as the parameter (its label).</summary>
+    public System.Windows.Input.ICommand SetCommand { get; }
+}
+
+/// <summary>One page of results. <see cref="Total"/> is null when the store doesn't report a total.</summary>
+public record VnStorePage(IReadOnlyList<VnStoreItem> Items, int? Total, bool HasMore);

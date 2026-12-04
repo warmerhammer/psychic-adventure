@@ -1,0 +1,365 @@
+<UserControl x:Class="ImageViewer_AVN.View.Browser.SavedSearches"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Browser"
+             xmlns:store="clr-namespace:ImageViewer_AVN.DataModels.Browser.Store"
+             xmlns:searchBox="clr-namespace:ImageViewer_AVN.View.Components.SearchBoxWithPlaceHolderControl"
+             xmlns:converters="clr-namespace:ImageViewer_AVN.Utilities.Converters"
+             mc:Ignorable="d"
+             FontFamily="{StaticResource InkBodyFont}"
+             Foreground="{StaticResource Ink50ColorBrush}"
+             TextOptions.TextFormattingMode="Display"
+             TextOptions.TextRenderingMode="ClearType"
+             d:DataContext="{d:DesignInstance Type=vm:SavedSearchesViewModel, IsDesignTimeCreatable=False}">
+
+    <!-- The Searches page (Inkwell theme, like the home page): Trending / Popular / Saved / History lists of search
+         configurations. Opening a row shows the home page with that configuration. -->
+    <UserControl.Resources>
+        <converters:EqualityMultiConverter x:Key="EqualityMulti" />
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Section button: ink at rest, solid amber while its section (the Tag) is shown -->
+        <Style x:Key="SectionButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource Ink300ColorBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="16 0" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Command" Value="{Binding SetSectionCommand}" />
+            <Setter Property="CommandParameter" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="16"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+                </Trigger>
+                <DataTrigger Value="True">
+                    <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource EqualityMulti}">
+                            <Binding Path="Section" />
+                            <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
+                        </MultiBinding>
+                    </DataTrigger.Binding>
+                    <Setter Property="Background" Value="{StaticResource Amber400ColorBrush}" />
+                    <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Row actions -->
+        <Style x:Key="RowButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource Ink200ColorBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="12 0" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="6 0 0 0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="15" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OpenButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
+            <Setter Property="Background" Value="{StaticResource Amber400ColorBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Amber500ColorBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Amber500ColorBrush}" />
+                    <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="QuietButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Ink400ColorBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="2">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Title box with a placeholder (the Tag), ink-900 field, amber border while focused -->
+        <Style x:Key="TitleBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource Amber400ColorBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="{StaticResource Ink950ColorBrush}" BorderThickness="1"
+                                BorderBrush="{StaticResource Ink700ColorBrush}" CornerRadius="15" Padding="12 0">
+                            <Grid VerticalAlignment="Center">
+                                <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Visibility="Collapsed"
+                                           Foreground="{StaticResource Ink500ColorBrush}" IsHitTestVisible="False" />
+                                <ScrollViewer x:Name="PART_ContentHost" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400Alpha50Brush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="Chip">
+            <Border Background="{StaticResource Ink800ColorBrush}" CornerRadius="10" Padding="10 2" Margin="0 0 6 6">
+                <TextBlock Text="{Binding}" Foreground="{StaticResource Ink300ColorBrush}" FontSize="11"
+                           FontWeight="Medium" />
+            </Border>
+        </DataTemplate>
+
+        <!-- One search configuration -->
+        <DataTemplate x:Key="EntryTemplate" DataType="{x:Type store:SearchEntry}">
+            <Border x:Name="Row" Background="{StaticResource Ink900ColorBrush}" BorderThickness="1"
+                    BorderBrush="{StaticResource Ink800ColorBrush}" CornerRadius="12" Padding="18 14"
+                    Margin="0 0 0 10">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="16 0 0 0">
+                        <!-- Saved rows: saved searches are public -->
+                        <Border Visibility="{Binding IsSavedRow, Converter={StaticResource BoolToVis}}"
+                                Background="{StaticResource Amber400Alpha15Brush}" CornerRadius="15" Height="30"
+                                Padding="12 0" Margin="6 0 0 0"
+                                ToolTip="{Binding DataContext.PublicBadgeToolTip, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <fluent:FluentIcon Icon="Globe" IconSize="Size16" Margin="0 0 6 0"
+                                                   Foreground="{StaticResource Amber400ColorBrush}" />
+                                <TextBlock Text="Public" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{StaticResource Amber400ColorBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <!-- History / trending / popular rows: save -->
+                        <Button x:Name="SaveButton" Style="{StaticResource RowButton}"
+                                Command="{Binding DataContext.SaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" ToolTip="Save with a title (saved searches are public)">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon x:Name="SaveIcon" Icon="Bookmark" IconSize="Size16" Margin="0 0 6 0"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                <TextBlock x:Name="SaveText" Text="Save" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="DeleteButton" Style="{StaticResource RowButton}" Padding="8 0"
+                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" ToolTip="Remove" Visibility="Collapsed">
+                            <fluent:FluentIcon Icon="Delete" IconSize="Size16"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                        <Button Style="{StaticResource OpenButton}" Padding="16 0"
+                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" ToolTip="Open the home page with this search">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Open" VerticalAlignment="Center" />
+                                <fluent:FluentIcon Icon="ArrowRight" IconSize="Size16" Margin="6 0 0 0"
+                                                   Foreground="{StaticResource Ink950ColorBrush}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Ink50ColorBrush}" TextTrimming="CharacterEllipsis" />
+                        <ItemsControl ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource Chip}"
+                                      Margin="0 8 0 0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0 2 0 0">
+                            <TextBlock Text="{Binding CountText}" FontSize="12" Margin="0 0 12 0"
+                                       Foreground="{StaticResource Amber400ColorBrush}" />
+                            <TextBlock Text="{Binding WhenText}" FontSize="12"
+                                       Foreground="{StaticResource Ink400ColorBrush}" />
+                        </StackPanel>
+
+                        <!-- Title box, shown after clicking Save: a title is required -->
+                        <StackPanel Margin="0 12 0 0" Visibility="{Binding IsNaming, Converter={StaticResource BoolToVis}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource RowButton}" Content="Cancel"
+                                        Command="{Binding DataContext.CancelSaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" />
+                                <Button DockPanel.Dock="Right" Style="{StaticResource OpenButton}" Content="Save"
+                                        Padding="16 0" IsEnabled="{Binding HasDraftTitle}"
+                                        Command="{Binding DataContext.ConfirmSaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" />
+                                <TextBox Style="{StaticResource TitleBox}" Tag="Give this search a title"
+                                         Text="{Binding DraftTitle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter"
+                                                    Command="{Binding DataContext.ConfirmSaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        <KeyBinding Key="Escape"
+                                                    Command="{Binding DataContext.CancelSaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                            </DockPanel>
+                            <TextBlock Text="Saved searches are public: other users see the title and filters, never who saved them."
+                                       FontSize="11" Margin="2 6 0 0" Foreground="{StaticResource Ink400ColorBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsSaved}" Value="True">
+                    <Setter TargetName="SaveText" Property="Text" Value="Saved" />
+                    <Setter TargetName="SaveIcon" Property="Icon" Value="CheckmarkCircle" />
+                    <Setter TargetName="SaveButton" Property="IsEnabled" Value="False" />
+                    <Setter TargetName="SaveButton" Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSavedRow}" Value="True">
+                    <Setter TargetName="SaveButton" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="DeleteButton" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="DeleteButton" Property="ToolTip" Value="Delete this saved search" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHistoryRow}" Value="True">
+                    <Setter TargetName="DeleteButton" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="DeleteButton" Property="ToolTip" Value="Remove from history" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource Ink950ColorBrush}" Padding="40 32">
+        <StackPanel MaxWidth="1100">
+            <!-- Header -->
+            <TextBlock Text="Searches" FontFamily="{StaticResource InkDisplayFont}" FontSize="30"
+                       FontWeight="SemiBold" Foreground="{StaticResource Ink50ColorBrush}" />
+            <TextBlock Text="Trending and popular public searches, your saved searches and your history. Open one to browse with it."
+                       FontSize="13" Foreground="{StaticResource Ink400ColorBrush}" Margin="0 6 0 22"
+                       TextWrapping="Wrap" />
+
+            <!-- Sections + filter -->
+            <DockPanel Margin="0 0 0 10">
+                <Border DockPanel.Dock="Right" Width="320" Height="36" Background="{StaticResource Ink900ColorBrush}"
+                        BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="1" CornerRadius="18">
+                    <Grid>
+                        <fluent:FluentIcon Icon="Search" IconSize="Size16" Margin="12 0 0 0"
+                                           HorizontalAlignment="Left" VerticalAlignment="Center"
+                                           Foreground="{StaticResource Ink400ColorBrush}" />
+                        <searchBox:SearchBoxWithPlaceHolder
+                            Margin="36 0 30 0"
+                            PlaceholderText="Filter by name, tag, site..."
+                            FontSize="13"
+                            Foreground="{StaticResource Ink400ColorBrush}"
+                            TextForeground="{StaticResource Ink50ColorBrush}"
+                            Text="{Binding FilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            VerticalAlignment="Center" Height="22" />
+                        <Button Style="{StaticResource QuietButton}" HorizontalAlignment="Right" Margin="0 0 10 0"
+                                Command="{Binding ClearFilterCommand}" ToolTip="Clear">
+                            <fluent:FluentIcon Icon="Dismiss" IconSize="Size12"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Border HorizontalAlignment="Left" Background="{StaticResource Ink900ColorBrush}" CornerRadius="18"
+                        BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="1" Padding="2">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource SectionButton}" Tag="{x:Static store:SearchEntryKind.Trending}">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon Icon="ArrowTrending" IconSize="Size16" Margin="0 0 6 0"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                <TextBlock Text="Trending" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SectionButton}" Tag="{x:Static store:SearchEntryKind.Popular}">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon Icon="Fire" IconSize="Size16" Margin="0 0 6 0"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                <TextBlock Text="Popular" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SectionButton}" Tag="{x:Static store:SearchEntryKind.Saved}">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon Icon="Bookmark" IconSize="Size16" Margin="0 0 6 0"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                <TextBlock Text="Saved" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SectionButton}" Tag="{x:Static store:SearchEntryKind.History}">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon Icon="History" IconSize="Size16" Margin="0 0 6 0"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                <TextBlock Text="History" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+
+            <!-- What this list is (+ Clear history) -->
+            <DockPanel Margin="4 6 0 18">
+                <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" FontSize="12"
+                        Command="{Binding ClearHistoryCommand}"
+                        Visibility="{Binding IsHistorySection, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <fluent:FluentIcon Icon="Delete" IconSize="Size12" Margin="0 0 4 0" VerticalAlignment="Center"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="Clear history" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{Binding SectionHint}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{StaticResource Ink400ColorBrush}" />
+            </DockPanel>
+
+            <!-- Rows -->
+            <TextBlock Text="{Binding StatusText}" FontSize="14" Margin="4 24 0 0"
+                       Foreground="{StaticResource Ink400ColorBrush}" />
+            <ItemsControl ItemsSource="{Binding Entries}" ItemTemplate="{StaticResource EntryTemplate}" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -80,6 +80,9 @@ public partial class App : Application
         {
             await library.StartAsync();
 
+            // One AVN row per library entry (play time, saved scenes), kept up to date with the library.
+            ServiceProvider!.GetRequiredService<LibraryAvnSync>().Start();
+
             // The Import Manager watches for downloads from startup, not only once its page is opened.
             var queue = ServiceProvider!.GetRequiredService<ImportQueue>();
             ServiceProvider.GetRequiredService<IMessenger>()
@@ -167,6 +170,7 @@ public partial class App : Application
         services.AddSingleton<IRecycleBin, WindowsRecycleBin>();
         services.AddSingleton<LibraryService>();
         services.AddSingleton<IExecutablePicker, WpfExecutablePicker>();
+        services.AddSingleton<LibraryAvnSync>();
         services.AddSingleton<IVnLauncher, VnLauncher>();
         services.AddSingleton<GalleryFactory>();
 

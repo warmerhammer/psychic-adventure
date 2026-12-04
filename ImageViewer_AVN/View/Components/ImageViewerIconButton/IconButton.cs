@@ -105,6 +105,17 @@ public class IconButton : Button
         set => SetValue(HoverCursorProperty, value);
     }
 
+    /// <summary>Rotates the glyph (not the button or its hover background) around its center, in degrees.</summary>
+    public static readonly DependencyProperty IconAngleProperty = DependencyProperty.Register(
+        nameof(IconAngle), typeof(double), typeof(IconButton), new PropertyMetadata(0.0d)
+    );
+
+    public double IconAngle
+    {
+        get => (double)GetValue(IconAngleProperty);
+        set => SetValue(IconAngleProperty, value);
+    }
+
     public static readonly DependencyProperty StrokeThicknessProperty = DependencyProperty.Register(
         nameof(StrokeThickness), typeof(double), typeof(IconButton), new PropertyMetadata(1.1)
     );

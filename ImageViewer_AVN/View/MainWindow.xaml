@@ -6,7 +6,6 @@
         xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
         xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
         xmlns:local="clr-namespace:ImageViewer_AVN.View"
-        xmlns:browserVw="clr-namespace:ImageViewer_AVN.View.Browser"
         xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces"
         mc:Ignorable="d"
         SizeToContent="Manual"
@@ -209,10 +208,9 @@
             </Border>
 
             <!-- ========= CONTENT ======== -->
-            <!-- IsCoveredByOverlay: web pages show a snapshot while the menu is open over them (WebView2 draws above
-                 WPF content, so the menu would otherwise slide out behind the page). -->
-            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}"
-                              browserVw:WebView.IsCoveredByOverlay="{Binding NavigationSidebarViewModel.IsOverlayOpen}" />
+            <!-- Web pages (WebView.xaml.cs) watch the menu and show a snapshot while it's open over them: WebView2
+                 draws above WPF content, so the menu would otherwise slide out behind the page. -->
+            <ContentPresenter Grid.Row="1" Content="{Binding SelectedWorkspace}" />
             </Grid>
 
             <!-- =========== NAV BAR =========== -->

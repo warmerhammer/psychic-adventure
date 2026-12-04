@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using FluentIcons.Common;
 using ImageViewer_AVN.Commands;
 using ImageViewer_AVN.DataModels;
+using ImageViewer_AVN.Services.Library;
 using Wpf.Ui.Controls;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces;
@@ -17,6 +18,12 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
     /// <summary>The thumbtack: pins the menu open beside the page, or unpins (and closes) it.</summary>
     public ICommand TogglePinCommand { get; }
     public event EventHandler<string>? NavigateEvent;
+
+    /// <summary>A library folder was clicked: show the Library page with that collection (after NavigateEvent).</summary>
+    public event EventHandler<Guid>? LibraryFolderRequested;
+
+    private readonly LibraryService? _library;
+    private NavMenuItem? _libraryItem;
 
     private bool _isOpen;
     private bool _isPinned;
@@ -59,8 +66,9 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
 
     public ObservableCollection<NavMenuItem> MenuItems { get; } = [];
 
-    public NavigationSidebarViewModel(IMessenger messenger)
+    public NavigationSidebarViewModel(IMessenger messenger, LibraryService? library = null)
     {
+        _library = library;
         messenger.Register<NavigateTo>(this,
             (n, msg) =>
             {
@@ -74,6 +82,59 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         TogglePinCommand = new RelayCommand(_ => IsPinned = !IsPinned);
 
         ConstructMenu();
+
+        if (_library != null)
+        {
+            // Raised on the UI thread after every rescan. Weak: the service outlives this window's view model.
+            System.Windows.WeakEventManager<LibraryService, EventArgs>.AddHandler(_library,
+                nameof(LibraryService.Changed), (_, _) => RefreshFolders());
+            RefreshFolders();
+        }
+    }
+
+    /// <summary>Mirrors the library's collections under the Library item: Read Later first, then by name.</summary>
+    private void RefreshFolders()
+    {
+        if (_library == null || _libraryItem == null) return;
+        var desired = _library.Collections
+            .OrderByDescending(c => c.IsSystem)
+            .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        var folders = _libraryItem.Folders;
+
+        // Keep existing rows (by id) so the list doesn't flicker on every rescan.
+        for (var i = folders.Count - 1; i >= 0; i--)
+            if (desired.All(c => c.Id != folders[i].Id)) folders.RemoveAt(i);
+
+        for (var i = 0; i < desired.Count; i++)
+        {
+            var collection = desired[i];
+            var row = folders.FirstOrDefault(f => f.Id == collection.Id);
+            if (row == null)
+            {
+                var id = collection.Id;
+                row = new NavFolderItem
+                {
+                    Id = id,
+                    IsSystem = collection.IsSystem,
+                    NavigateCommand = new RelayCommand(_ => OnFolderNavigate(id))
+                };
+                folders.Insert(i, row);
+            }
+            else if (folders.IndexOf(row) != i)
+            {
+                folders.Move(folders.IndexOf(row), i);
+            }
+
+            row.Name = collection.Name;
+            row.Count = collection.Entries.Count;
+        }
+    }
+
+    private void OnFolderNavigate(Guid collectionId)
+    {
+        OnNavigate(this, _libraryItem); // shows the Library page (and closes an unpinned menu)
+        LibraryFolderRequested?.Invoke(this, collectionId);
     }
 
     private void ConstructMenu()
@@ -104,6 +165,7 @@ public class NavigationSidebarViewModel : WorkspaceViewModel
         localLibrary.NavigateCommand = new RelayCommand(_ => OnNavigate(this, localLibrary));
         localLibrary.IsSelected = true;
         _selectedMenuItem = localLibrary;
+        _libraryItem = localLibrary;
 
         // Add to menu
         MenuItems.Add(browserPage);

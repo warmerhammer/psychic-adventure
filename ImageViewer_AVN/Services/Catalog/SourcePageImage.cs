@@ -53,7 +53,7 @@ public static partial class SourcePageImage
             html.LoadHtml(System.Text.Encoding.UTF8.GetString(buffer, 0, read));
             var content = html.DocumentNode
                 .SelectSingleNode("//meta[@property='og:image' or @name='og:image' or @name='twitter:image']")
-                ?.GetAttributeValue("content", null);
+                ?.GetAttributeValue("content", "");
             if (string.IsNullOrWhiteSpace(content)) return null;
 
             // Relative URLs are resolved against the page.

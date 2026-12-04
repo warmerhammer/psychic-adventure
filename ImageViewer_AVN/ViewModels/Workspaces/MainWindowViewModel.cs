@@ -41,7 +41,10 @@ public class MainWindowViewModel : WorkspaceViewModel
         _libraryViewModel = App.ServiceProvider.GetService<LibraryShellViewModel>();
 
         if (NavigationSidebarViewModel != null)
+        {
             NavigationSidebarViewModel.NavigateEvent += OnNavigate;
+            NavigationSidebarViewModel.LibraryFolderRequested += (_, id) => _libraryViewModel?.ShowCollection(id);
+        }
         if (_libraryViewModel != null)
         {
             Workspaces.Add(_libraryViewModel);

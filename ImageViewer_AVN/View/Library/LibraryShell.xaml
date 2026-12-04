@@ -274,6 +274,8 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid.Resources>
                                 <Style TargetType="TextBlock">
@@ -297,6 +299,17 @@
                                        Visibility="{Binding Engine, Converter={StaticResource NotEmptyStringToVis}}" />
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Engine}"
                                        Visibility="{Binding Engine, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                            <!-- From the AVN table: total of every session started from the Library. -->
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Play time" Foreground="{StaticResource Ink500ColorBrush}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding PlaytimeText}"
+                                       FontWeight="SemiBold" Foreground="{StaticResource Ink100ColorBrush}"
+                                       AutomationProperties.Name="Total play time" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Last played" Foreground="{StaticResource Ink500ColorBrush}"
+                                       Visibility="{Binding LastPlayedText, Converter={StaticResource NotEmptyStringToVis}}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding LastPlayedText}"
+                                       Visibility="{Binding LastPlayedText, Converter={StaticResource NotEmptyStringToVis}}" />
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>

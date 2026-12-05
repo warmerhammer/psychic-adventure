@@ -6,6 +6,13 @@ using Microsoft.Data.Sqlite;
 
 namespace ImageViewer_AVN.Services.Library;
 
+/// <summary>The Wishlist page's saved choices.</summary>
+public interface IWishlistPageSettings
+{
+    /// <summary>"Hide VNs I already have" (off by default).</summary>
+    bool HideOwnedOnWishlist { get; set; }
+}
+
 /// <summary>One visual novel on the wishlist.</summary>
 /// <param name="CoverUrl">The cover shown on the wishlist card, or null.</param>
 /// <param name="SourceIds">Every id the visual novel is known by, so ownership can be matched later.</param>

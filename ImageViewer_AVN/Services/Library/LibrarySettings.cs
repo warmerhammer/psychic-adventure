@@ -6,7 +6,7 @@ using ImageViewer_AVN.Services.Steam;
 namespace ImageViewer_AVN.Services.Library;
 
 /// <summary><see cref="ILibrarySettings"/> and <see cref="ISteamSettings"/> over the app's settings (<see cref="GlobalContext"/>).</summary>
-public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings, ISteamSettings
+public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings, ISteamSettings, IWishlistPageSettings
 {
     public Task Ready => global.Initialization;
 
@@ -104,6 +104,14 @@ public sealed class LibrarySettings(GlobalContext global) : ILibrarySettings, IS
                 value ? DateTimeOffset.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "");
             global.SetSetting(SettingsKeys.SteamAutoAddNewVns, value ? "true" : "false");
         }
+    }
+
+    // ---- Wishlist page (IWishlistPageSettings)
+
+    public bool HideOwnedOnWishlist
+    {
+        get => bool.TryParse(global.GetSetting(SettingsKeys.WishlistHideOwned), out var on) && on;
+        set => global.SetSetting(SettingsKeys.WishlistHideOwned, value ? "true" : "false");
     }
 
     public DateTimeOffset? AutoAddEnabledAt =>

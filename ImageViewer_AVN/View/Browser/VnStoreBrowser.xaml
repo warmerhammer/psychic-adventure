@@ -23,6 +23,17 @@
 
         <converters:EqualityMultiConverter x:Key="EqualityMulti" />
 
+        <!-- Right-click menu of a store card. The card's Tag holds this page's view model (a context menu isn't in
+             the visual tree, so it can't reach the UserControl itself); its DataContext is the card's VnStoreItem. -->
+        <ContextMenu x:Key="StoreCardMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
+            <MenuItem Header="Open" FontWeight="SemiBold" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Open its page in a new tab" InputGestureText="Middle-click" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Open its page in a new window" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenInNewWindowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        </ContextMenu>
+
         <!-- ============ Header controls ============ -->
 
         <!-- Filters toggle: ink-900 at rest, solid amber-400 when open -->
@@ -721,7 +732,9 @@
                             </Grid>
                         </Border>
 
+                        <!-- Stays on until turned off, across pages and restarts (AreFiltersOpen is a saved setting) -->
                         <ToggleButton x:Name="FiltersToggle" Style="{StaticResource FilterToggleButton}"
+                                      IsChecked="{Binding AreFiltersOpen, Mode=TwoWay}"
                                       Margin="10 0 0 0" ToolTip="Toggle filters">
                             <fluent:FluentIcon Icon="Options" IconSize="Size16"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
@@ -1114,10 +1127,15 @@
 
                 <Border x:Name="Hero" DataContext="{Binding FeaturedItem}" CornerRadius="24" BorderThickness="1"
                         BorderBrush="{StaticResource Ink800ColorBrush}" Background="{StaticResource Ink900ColorBrush}"
-                        Cursor="Hand">
+                        Cursor="Hand"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        ContextMenu="{StaticResource StoreCardMenu}">
                     <Border.InputBindings>
                         <MouseBinding Gesture="LeftClick"
                                       Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      CommandParameter="{Binding}" />
+                        <MouseBinding Gesture="MiddleClick"
+                                      Command="{Binding DataContext.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       CommandParameter="{Binding}" />
                     </Border.InputBindings>
                     <Border.Triggers>

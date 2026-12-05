@@ -37,12 +37,20 @@ public class VnProcessService(
 
     public bool IsRunning => _process is { HasExited: false };
 
+    /// <summary>The AVN id (= library entry id) of the visual novel running now; null when none is.</summary>
+    public Guid? CurrentVnId => IsRunning ? _currentGameId : null;
+
     /// <summary>True when a game is running and the player allowed Saved Scenes for it.</summary>
     public bool SavedScenesEnabled => IsRunning && _bridge is not null;
 
     // ---------------------------------------------------------------- launch
 
-    public async Task StartVn(Guid gameId)
+    /// <param name="gameId">AVN id; a library entry's AVN row has the entry's id (see LibraryAvnSync).</param>
+    /// <param name="executable">
+    /// The program to run (the library's choice, saved in the sidecar), started in its own folder. Without one, the
+    /// first .exe in the game folder is used, started in the game folder.
+    /// </param>
+    public async Task StartVn(Guid gameId, string? executable = null)
     {
         if (IsRunning)
             throw new InvalidOperationException("A visual novel is already running.");
@@ -56,17 +64,22 @@ public class VnProcessService(
             if (!Directory.Exists(gameFolder))
                 throw new DirectoryNotFoundException($"Visual novel folder not found: {gameFolder}");
 
-            var exe = FindVnExecutable(gameFolder)
+            var exe = executable ?? FindVnExecutable(gameFolder)
                       ?? throw new FileNotFoundException($"No executable found in {gameFolder}");
+            if (!File.Exists(exe)) throw new FileNotFoundException("The program couldn't be found.", exe);
+
+            // A chosen program may sit one level down (e.g. "<folder>/Game-1.0-pc/Game.exe"): the Ren'Py root and
+            // the working directory are the program's own folder.
+            var exeFolder = executable != null ? Path.GetDirectoryName(Path.GetFullPath(exe))! : gameFolder;
 
             _currentGame = game;
             _currentGameId = gameId;
 
             // Before launch, so the hook is in place when Ren'Py compiles scripts at startup
             // and the save watcher is running before the player can save.
-            _bridge = await SetUpSavedScenesAsync(gameId, gameFolder);
+            _bridge = await SetUpSavedScenesAsync(gameId, exeFolder);
 
-            _process = LaunchProcess(exe, gameFolder);
+            _process = LaunchProcess(exe, exeFolder);
             _startTime = DateTime.UtcNow;
         }
         catch (Exception ex)
@@ -185,10 +198,11 @@ public class VnProcessService(
     }
 
     /// <summary>Jump to a saved scene, launching its game first if it isn't running.</summary>
-    public async Task LoadSceneAsync(FavoriteScene scene, CancellationToken ct = default)
+    /// <param name="executable">The program to start when the game isn't running (see <see cref="StartVn"/>).</param>
+    public async Task LoadSceneAsync(FavoriteScene scene, string? executable = null, CancellationToken ct = default)
     {
         if (!IsRunning)
-            await StartVn(scene.GameId);
+            await StartVn(scene.GameId, executable);
         else if (scene.GameId != _currentGameId)
             throw new InvalidOperationException("Close the running visual novel before loading a scene from another one.");
 
@@ -213,21 +227,25 @@ public class VnProcessService(
         if (game is not null)
         {
             game.Playtime += playtime;
-            _ = SavePlaytimeAsync(game);
+            _ = SavePlaytimeAsync(game.Id, playtime, game.GameFolder);
         }
 
         VnExited?.Invoke(this, EventArgs.Empty);
     }
 
-    private async Task SavePlaytimeAsync(VisualNovel game)
+    /// <summary>
+    /// Adds the session to the stored total (one UPDATE of Playtime and LastOpenedAtUtc), so nothing else in the row
+    /// is rewritten from the copy read at launch.
+    /// </summary>
+    private async Task SavePlaytimeAsync(Guid gameId, TimeSpan session, string folder)
     {
         try
         {
-            await avnRepo.UpdateAvn(game);
+            await avnRepo.AddPlaytimeAsync(gameId, session);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to save playtime for {Folder}", game.GameFolder);
+            logger.LogError(ex, "Failed to save playtime for {Folder}", folder);
         }
     }
 

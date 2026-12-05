@@ -46,6 +46,9 @@ public static class SettingsKeys
     /// <summary>When auto-add was turned on (ISO 8601); only installs first seen after that are added.</summary>
     public const string SteamAutoAddEnabledAt = "SteamAutoAddEnabledAt";
 
+    /// <summary>"true" keeps the store browser's filter row open (the filters toggle) until the user turns it off.</summary>
+    public const string StoreFiltersOpen = "StoreFiltersOpen";
+
     public static string DownloadsFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
@@ -66,7 +69,8 @@ public static class SettingsKeys
         [SteamLibraryEnabled] = "true",
         [SteamPath] = "",
         [SteamAutoAddNewVns] = "false",
-        [SteamAutoAddEnabledAt] = ""
+        [SteamAutoAddEnabledAt] = "",
+        [StoreFiltersOpen] = "false"
     };
 }
 

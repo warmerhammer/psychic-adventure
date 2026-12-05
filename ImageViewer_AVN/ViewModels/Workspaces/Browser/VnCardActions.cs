@@ -27,6 +27,15 @@ public interface IVnCardHost
 
     /// <summary>One of the card's site links ("F95zone · Steam").</summary>
     ICommand OpenSourceCommand { get; }
+
+    /// <summary>Middle-click, or "Open its page in a new tab": the card's own page in a background tab.</summary>
+    ICommand OpenInNewTabCommand { get; }
+
+    /// <summary>"Open its page in a new window": the card's own page in a new main window.</summary>
+    ICommand OpenInNewWindowCommand { get; }
+
+    /// <summary>Hovering one of the card's site links: looks up that site's main image for the popup, once.</summary>
+    Task LoadSourceImageAsync(VnStoreItem item, SourceLink link);
 }
 
 /// <summary>
@@ -101,6 +110,31 @@ public sealed class VnCardActions
         catch (Exception ex)
         {
             await Console.Error.WriteLineAsync($"VnCardActions > MarkWishlistedAsync() :: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Looks up the main image shown when hovering a site link, the first time it's hovered, when the catalog doesn't
+    /// have one (itch.io, Steam pages known only from VNDB). <paramref name="resolveUrl"/> finds the page when the
+    /// link has no URL up front.
+    /// </summary>
+    public static async Task LoadSourceImageAsync(SourceLink link, Func<Task<string?>> resolveUrl)
+    {
+        if (link.Image != null || link.ImageLookupStarted) return;
+        link.ImageLookupStarted = true;
+
+        try
+        {
+            var url = link.Url ?? await resolveUrl();
+            var image = url == null || !LinkPolicy.IsAllowed(url) ? null : await Services.Catalog.SourcePageImage.FindAsync(url);
+            link.Image = image;
+            link.ImageStatus = image == null ? $"No image found on {link.Name}" : "";
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync($"VnCardActions > LoadSourceImageAsync() :: {ex.Message}");
+            link.ImageStatus = $"Couldn't load the {link.Name} image";
+            link.ImageLookupStarted = false; // try again on the next hover
         }
     }
 

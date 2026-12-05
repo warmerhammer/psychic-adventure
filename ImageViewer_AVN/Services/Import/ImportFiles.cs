@@ -35,6 +35,18 @@ public static partial class ImportFiles
         return null;
     }
 
+    /// <summary>
+    /// Files the in-app browser may download: visual novel archives (.zip, .7z, .rar), including the volumes of a
+    /// multi-part archive. Ren'Py, Godot and Unreal games are distributed in these archives; anything else (installers,
+    /// documents, torrents) is cancelled.
+    /// </summary>
+    public static bool IsAllowedDownload(string fileName)
+    {
+        var name = Path.GetFileName(fileName);
+        if (name.Length == 0) return false;
+        return ArchiveExtensions.Contains(Path.GetExtension(name)) || MultiPartName().IsMatch(name);
+    }
+
     /// <summary>A download in progress (.crdownload, .part, ...), a temporary file or an Office-style "~$" lock file.</summary>
     public static bool IsPartialOrTemporary(string fileName) =>
         fileName.StartsWith("~$", StringComparison.Ordinal) ||

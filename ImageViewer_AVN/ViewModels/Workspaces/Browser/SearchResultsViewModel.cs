@@ -148,12 +148,12 @@ public class SearchResultsViewModel : WorkspaceViewModel
 
         try
         {
-            _messenger.Send(new BrowserLoadingState(true, 10, BrowserLoadSource.Search));
+            _messenger.Send(new BrowserLoadingState(true, 10, BrowserLoadSource.Search, this));
 
             var googleSearchResults = await _googleSearchRepo.GoogleSearchApi(query) ??
                                       throw new Exception("Google Search API returned null");
 
-            _messenger.Send(new BrowserLoadingState(true, 60, BrowserLoadSource.Search));
+            _messenger.Send(new BrowserLoadingState(true, 60, BrowserLoadSource.Search, this));
 
             switch (googleSearchResults.OrganicResults.Count)
             {
@@ -169,7 +169,7 @@ public class SearchResultsViewModel : WorkspaceViewModel
 
             SeedAllResults(googleSearchResults.OrganicResults);
 
-            _messenger.Send(new BrowserLoadingState(true, 100, BrowserLoadSource.Search));
+            _messenger.Send(new BrowserLoadingState(true, 100, BrowserLoadSource.Search, this));
         }
         catch (Exception ex)
         {
@@ -178,7 +178,7 @@ public class SearchResultsViewModel : WorkspaceViewModel
         }
 
         await CacheSearchResults();
-        _messenger.Send(new BrowserLoadingState(false, 100, BrowserLoadSource.Search));
+        _messenger.Send(new BrowserLoadingState(false, 100, BrowserLoadSource.Search, this));
     }
 
     private async Task CacheSearchResults()
@@ -301,7 +301,7 @@ public class SearchResultsViewModel : WorkspaceViewModel
                 NavigateCommand = new Commands_RelayCommand(Navigate)
             });
 
-            _messenger.Send(new BrowserLoadingState(false, currentProgress++, BrowserLoadSource.Search));
+            _messenger.Send(new BrowserLoadingState(false, currentProgress++, BrowserLoadSource.Search, this));
         }
     }
 

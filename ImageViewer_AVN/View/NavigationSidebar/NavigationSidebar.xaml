@@ -6,12 +6,12 @@
              xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces"
              xmlns:local="clr-namespace:ImageViewer_AVN.View"
              xmlns:imageViewerButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerButton"
+             xmlns:imageViewerIconButton="clr-namespace:ImageViewer_AVN.View.Components.ImageViewerIconButton"
              mc:Ignorable="d"
              FontFamily="{StaticResource InkBodyFont}"
              Foreground="{StaticResource Ink50ColorBrush}"
              TextOptions.TextFormattingMode="Display"
-             TextOptions.TextRenderingMode="ClearType"
-             HorizontalAlignment="Stretch">
+             TextOptions.TextRenderingMode="ClearType">
 
     <!-- Inkwell dark theme (matches VnStoreBrowser.xaml and ImportManager_claude.xaml). All colors come from Colors.xaml. -->
     <d:UserControl.DataContext>
@@ -30,31 +30,122 @@
 
         <!-- ============ PANEL ============ -->
         <Border Grid.Column="0" Width="260" VerticalAlignment="Stretch"
-                Background="{StaticResource Ink900ColorBrush}"
                 BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="0 0 1 0"
                 CornerRadius="5 0 0 5"
                 Effect="{StaticResource InkPopupShadow}">
+            <!-- Pinned: the window's own background (Ink950), so the menu reads as part of the window. Animated
+                 rather than set, so it keeps that color until the slide-out after unpinning is over. -->
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{StaticResource Ink900ColorBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource Ink950ColorBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0:0:0.25" Value="{StaticResource Ink900ColorBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.ExitActions>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <DockPanel>
-                <!-- Header: app mark + "Navigation", close button -->
-                <Border DockPanel.Dock="Top" Padding="20 18 14 18"
+                <!-- Top row: the close button alone, in the top right corner. Fixed height so the
+                     header doesn't jump up when the button collapses while pinned. -->
+                <Grid DockPanel.Dock="Top" Height="30" Margin="0 8 14 0">
+                    <imageViewerButton:ImageViewerButton
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        ToolTip="Close navigation"
+                        ButtonSize="10"
+                        Height="30"
+                        Width="30"
+                        Background="Transparent"
+                        ButtonIconData="{StaticResource CloseIconRegularGeometry}"
+                        ButtonForeground="{StaticResource Ink400ColorBrush}"
+                        ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
+                        ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                        HoverCursor="Hand"
+                        Command="{Binding CloseCommand}"
+                        StrokeThickness="2">
+                        <imageViewerButton:ImageViewerButton.Style>
+                            <Style TargetType="imageViewerButton:ImageViewerButton"
+                                   BasedOn="{StaticResource {x:Type imageViewerButton:ImageViewerButton}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </imageViewerButton:ImageViewerButton.Style>
+                    </imageViewerButton:ImageViewerButton>
+                </Grid>
+
+                <!-- Header: app mark + "Navigation", thumbtack -->
+                <Border DockPanel.Dock="Top" Padding="20 4 14 18"
                         BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="0 0 0 1">
                     <DockPanel>
-                        <imageViewerButton:ImageViewerButton
+                        <!-- Thumbtack: pin the menu open beside the page. While pinned it is filled amber
+                             and turns upright (the Fluent glyph is drawn at 45 degrees). -->
+                        <imageViewerIconButton:IconButton
+                            x:Name="PinButton"
                             DockPanel.Dock="Right"
                             VerticalAlignment="Center"
-                            ToolTip="Close navigation"
-                            ButtonSize="10"
-                            Height="30"
-                            Width="30"
-                            Background="Transparent"
-                            ButtonIconData="{StaticResource CloseIconRegularGeometry}"
-                            ButtonForeground="{StaticResource Ink400ColorBrush}"
-                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
-                            ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                            Width="40"
+                            Height="40"
+                            ButtonSize="16"
+                            CornerRadius="6"
                             HoverCursor="Hand"
-                            Command="{Binding CloseCommand}"
-                            StrokeThickness="2" />
-
+                            FluentSymbolIcon="Pin"
+                            ButtonBackgroundHover="{StaticResource Ink800ColorBrush}"
+                            ButtonForegroundHover="{StaticResource Ink50ColorBrush}"
+                            AutomationProperties.Name="Keep navigation open"
+                            Command="{Binding TogglePinCommand}">
+                            <imageViewerIconButton:IconButton.Style>
+                                <Style TargetType="imageViewerIconButton:IconButton"
+                                       BasedOn="{StaticResource {x:Type imageViewerIconButton:IconButton}}">
+                                    <Setter Property="ToolTip" Value="Keep navigation open" />
+                                    <Setter Property="FluentIconVariant" Value="Regular" />
+                                    <Setter Property="ButtonForeground" Value="{StaticResource Ink400ColorBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                            <Setter Property="ToolTip" Value="Unpin navigation" />
+                                            <Setter Property="FluentIconVariant" Value="Filled" />
+                                            <Setter Property="ButtonForeground" Value="{StaticResource Amber400ColorBrush}" />
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="IconAngle"
+                                                                         To="-45" Duration="0:0:0.15" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="IconAngle"
+                                                                         To="0" Duration="0:0:0.15" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </imageViewerIconButton:IconButton.Style>
+                        </imageViewerIconButton:IconButton>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="34" Height="34" CornerRadius="11" Padding="6" BorderThickness="1"
                                     Background="{StaticResource Ink950ColorBrush}"
@@ -73,13 +164,15 @@
                     </DockPanel>
                 </Border>
 
-                <!-- Section label + menu -->
-                <StackPanel Margin="12 18 12 12">
-                    <TextBlock Text="MENU" FontSize="11" FontWeight="SemiBold" Margin="10 0 0 8"
-                               Foreground="{StaticResource Ink500ColorBrush}" />
-                    <ItemsControl ItemsSource="{Binding MenuItems}"
-                                  ItemTemplate="{StaticResource NavMenuItem}" />
-                </StackPanel>
+                <!-- Section label + menu (scrolls when the Library's folders don't fit) -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="12 18 12 12">
+                        <TextBlock Text="MENU" FontSize="11" FontWeight="SemiBold" Margin="10 0 0 8"
+                                   Foreground="{StaticResource Ink500ColorBrush}" />
+                        <ItemsControl ItemsSource="{Binding MenuItems}"
+                                      ItemTemplate="{StaticResource NavMenuItem}" />
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
@@ -89,6 +182,18 @@
             <Border.InputBindings>
                 <MouseBinding Gesture="LeftClick" Command="{Binding CloseCommand}" />
             </Border.InputBindings>
+            <Border.Style>
+                <Style TargetType="Border">
+                    <!-- Only while the menu is open over the page: not while pinned (the page sits beside it), and not
+                         while it slides out, so unpinning doesn't flash a dimmed page. -->
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsOverlayOpen}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
         </Border>
     </Grid>
 
@@ -96,6 +201,7 @@
         <Style TargetType="{x:Type local:NavigationSidebar}">
             <Setter Property="Visibility" Value="Collapsed" />
             <Setter Property="Opacity" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="RenderTransform">
                 <Setter.Value>
                     <TranslateTransform X="-20" />
@@ -116,6 +222,10 @@
                     </DataTrigger.ExitActions>
                 </DataTrigger>
 
+                <!-- PINNED: just the panel, docked at the left (the window moves the page beside it) -->
+                <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                    <Setter Property="HorizontalAlignment" Value="Left" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Style>

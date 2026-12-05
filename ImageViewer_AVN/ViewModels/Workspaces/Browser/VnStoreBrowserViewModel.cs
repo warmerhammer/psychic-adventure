@@ -3,7 +3,13 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels;
+using ImageViewer_AVN.Services.Catalog;
 using ImageViewer_AVN.DataModels.Browser.Store;
+using ImageViewer_AVN.Data.Enums;
+using ImageViewer_AVN.Services.ScrapingEngine;
+using ImageViewer_AVN.View;
+using Microsoft.Extensions.DependencyInjection;
 using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
@@ -184,6 +190,29 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
             _isTagDropdownOpen = value;
             OnPropertyChanged(nameof(IsTagDropdownOpen));
             if (!value) TagSearchText = "";
+        }
+    }
+
+    /// <summary>Without the app's settings (tests): shared by every store browser for this run.</summary>
+    private static bool _filtersOpenFallback;
+
+    private static GlobalContext? Settings => App.ServiceProvider?.GetService<GlobalContext>();
+
+    /// <summary>
+    /// The filters toggle: the filter row stays open until the user turns it off, on every store page (going back,
+    /// a new tab) and after a restart. Saved as <see cref="SettingsKeys.StoreFiltersOpen"/>.
+    /// </summary>
+    public bool AreFiltersOpen
+    {
+        get => Settings is { } settings
+            ? settings.GetSetting(SettingsKeys.StoreFiltersOpen) == "true"
+            : _filtersOpenFallback;
+        set
+        {
+            if (AreFiltersOpen == value) return;
+            if (Settings is { } settings) settings.SetSetting(SettingsKeys.StoreFiltersOpen, value ? "true" : "false");
+            else _filtersOpenFallback = value;
+            OnPropertyChanged(nameof(AreFiltersOpen));
         }
     }
 
@@ -560,6 +589,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
     public ICommand OpenDetailsCommand { get; }
     public ICommand GetCommand { get; }
     public ICommand ToggleWishlistCommand { get; }
+
+    /// <summary>Middle-click or right-click on a card: its own page (F95zone thread, VNDB, Steam) in a background tab.</summary>
+    public ICommand OpenInNewTabCommand { get; }
+
+    /// <summary>Right-click on a card: its own page in a new main window.</summary>
+    public ICommand OpenInNewWindowCommand { get; }
     public ICommand ShowTagsCommand { get; }
 
     /// <summary>Opens one of a card's source links (a <see cref="SourceLink"/>; the card item is found by the view).</summary>
@@ -591,6 +626,8 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
             if (p is string mode) ViewMode = mode;
         });
         OpenStorePageCommand = new RelayCommand(OnOpenStorePage);
+        OpenInNewTabCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewTab));
+        OpenInNewWindowCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewWindow));
         OpenDetailsCommand = new RelayCommand(OnOpenDetails);
         GetCommand = new AsyncRelayCommand<VnStoreItem?>(item => item == null ? Task.CompletedTask : _cardActions.GetAsync(item));
         ToggleWishlistCommand = new AsyncRelayCommand<VnStoreItem?>(item =>
@@ -985,6 +1022,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         OpenUrl(item.StoreUrl);
     }
 
+    private void OpenStorePageIn(object? parameter, OpenTarget target)
+    {
+        if (parameter is not VnStoreItem item || string.IsNullOrEmpty(item.StoreUrl)) return;
+        RequestOpen(OpenRequest.ForUrl(item.StoreUrl, target));
+    }
+
     private void OpenUrl(string url)
     {
         SearchQuery = url;
@@ -1009,6 +1052,13 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         if (!string.IsNullOrEmpty(url) && Services.Library.LinkPolicy.IsAllowed(url)) OpenUrl(url);
         else OnOpenStorePage(item);
     }
+
+    /// <summary>
+    /// Looks up the main image shown when hovering one of <paramref name="item"/>'s source links, the first time it's
+    /// hovered, when the catalog doesn't have one (itch.io, Steam pages known only from VNDB).
+    /// </summary>
+    public Task LoadSourceImageAsync(VnStoreItem item, SourceLink link) =>
+        VnCardActions.LoadSourceImageAsync(link, () => ResolveSourceUrlAsync(item, link));
 
     /// <summary>The page of <paramref name="item"/> on a source whose URL isn't known up front. Null = not found.</summary>
     protected virtual Task<string?> ResolveSourceUrlAsync(VnStoreItem item, SourceLink link) =>

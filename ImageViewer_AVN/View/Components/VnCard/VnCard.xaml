@@ -133,14 +133,44 @@
         </Setter>
     </Style>
 
+    <!-- Right-click menu of a card. The card's Tag holds its Host (a context menu isn't in the visual tree); its
+         DataContext is the card's VnStoreItem. -->
+    <ContextMenu x:Key="VnCardMenu" x:Shared="False" Style="{DynamicResource LibContextMenu}">
+        <MenuItem Header="Open" FontWeight="SemiBold" CommandParameter="{Binding}"
+                  Command="{Binding PlacementTarget.Tag.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Open its page in a new tab" InputGestureText="Middle-click" CommandParameter="{Binding}"
+                  Command="{Binding PlacementTarget.Tag.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Open its page in a new window" CommandParameter="{Binding}"
+                  Command="{Binding PlacementTarget.Tag.OpenInNewWindowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+    </ContextMenu>
+
     <!-- Source links: a horizontal row with " · " between them -->
     <DataTemplate x:Key="VnCardSourceLink">
         <StackPanel Orientation="Horizontal">
             <TextBlock x:Name="Separator" Text=" · " FontSize="11" Foreground="{StaticResource Ink500ColorBrush}" />
-            <Button Style="{StaticResource VnCardSourceLinkButton}" Content="{Binding Name}"
-                    ToolTip="{Binding ToolTip}"
+            <!-- Hover: the title's main image on that site (looked up on first hover if not in the catalog) -->
+            <card:VnCardSourceLinkButton Style="{StaticResource VnCardSourceLinkButton}" Content="{Binding Name}"
                     Command="{Binding OpenSourceLinkCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
-                    CommandParameter="{Binding}" />
+                    CommandParameter="{Binding}"
+                    ToolTipService.InitialShowDelay="250"
+                    ToolTipService.ShowDuration="60000"
+                    ToolTipService.Placement="Top">
+                <Button.ToolTip>
+                    <ToolTip Background="{StaticResource Ink900ColorBrush}"
+                             BorderBrush="{StaticResource Ink700ColorBrush}"
+                             BorderThickness="1" Padding="4">
+                        <StackPanel MaxWidth="360">
+                            <Image Source="{Binding Image, TargetNullValue={x:Null}}"
+                                   MaxWidth="360" MaxHeight="260" Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Visibility="{Binding Image, Converter={StaticResource VnCardNotEmptyToVis}}" />
+                            <TextBlock Text="{Binding ImageStatus}" FontSize="12" Margin="8 6"
+                                       Foreground="{StaticResource Ink300ColorBrush}"
+                                       Visibility="{Binding ImageStatus, Converter={StaticResource VnCardNotEmptyToVis}}" />
+                        </StackPanel>
+                    </ToolTip>
+                </Button.ToolTip>
+            </card:VnCardSourceLinkButton>
         </StackPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsFirst}" Value="True">
@@ -224,13 +254,18 @@
     <DataTemplate x:Key="VnCardGridTemplate">
         <Border x:Name="Card" CornerRadius="16" BorderThickness="1"
                 Background="{StaticResource Ink900ColorBrush}"
-                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
+                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand"
+                Tag="{Binding Host, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                ContextMenu="{StaticResource VnCardMenu}">
             <Border.RenderTransform>
                 <TranslateTransform />
             </Border.RenderTransform>
             <Border.InputBindings>
                 <MouseBinding Gesture="LeftClick"
                               Command="{Binding Host.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                              CommandParameter="{Binding}" />
+                <MouseBinding Gesture="MiddleClick"
+                              Command="{Binding Host.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                               CommandParameter="{Binding}" />
             </Border.InputBindings>
 
@@ -436,10 +471,15 @@
     <DataTemplate x:Key="VnCardRowTemplate">
         <Border x:Name="Row" Padding="16" CornerRadius="16" BorderThickness="1"
                 Background="{StaticResource Ink900ColorBrush}"
-                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
+                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand"
+                Tag="{Binding Host, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                ContextMenu="{StaticResource VnCardMenu}">
             <Border.InputBindings>
                 <MouseBinding Gesture="LeftClick"
                               Command="{Binding Host.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                              CommandParameter="{Binding}" />
+                <MouseBinding Gesture="MiddleClick"
+                              Command="{Binding Host.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                               CommandParameter="{Binding}" />
             </Border.InputBindings>
             <Grid>

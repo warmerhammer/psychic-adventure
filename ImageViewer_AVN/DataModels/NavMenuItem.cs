@@ -19,7 +19,6 @@ public class NavMenuItem : ObservableObject
     {
         if (!IsLibrary) return;
         IsExpanded = !IsExpanded;
-        OnPropertyChanged(nameof(IsExpanded));
     });
 
     public Symbol Icon { get; set; }
@@ -37,5 +36,33 @@ public class NavMenuItem : ObservableObject
         }
     }
 
-    public bool IsExpanded { get; set; }
+    private bool _isExpanded;
+    private object? _expandedContent;
+
+    /// <summary>Library only: its collections list is shown under it (it slides down and back up).</summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (_isExpanded == value) return;
+            _isExpanded = value;
+            OnPropertyChanged(nameof(IsExpanded));
+        }
+    }
+
+    /// <summary>
+    /// Library only: what is shown under the item while it's expanded, the window's LibraryShellViewModel (shown by
+    /// LibraryNav). Null for the other items.
+    /// </summary>
+    public object? ExpandedContent
+    {
+        get => _expandedContent;
+        set
+        {
+            if (ReferenceEquals(_expandedContent, value)) return;
+            _expandedContent = value;
+            OnPropertyChanged(nameof(ExpandedContent));
+        }
+    }
 }

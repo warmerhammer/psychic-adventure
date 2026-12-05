@@ -4,8 +4,12 @@ using System.IO;
 using System.Windows.Input;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Library;
 using ImageViewer_AVN.Interfaces.Library;
+using ImageViewer_AVN.Repos.LocalDB;
+using ImageViewer_AVN.Services.GameProcess;
+using PlaytimeText_ = ImageViewer_AVN.DataModels.Library.PlaytimeText;
 using ImageViewer_AVN.Services.Library;
 using ImageViewer_AVN.Services.Steam;
 using ImageViewer_AVN.Services.Import;
@@ -45,10 +49,21 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     private string _newCollectionName = "";
     private string? _newCollectionError;
     private bool _refreshing;
+    private readonly GalleryFactory? _galleryFactory;
+    private readonly VnTableRepo? _avnRepo;
+    private GalleryViewModel? _gallery;
 
     public LibraryShellViewModel(LibraryService library, IVnLauncher launcher, ILogger<LibraryShellViewModel>? logger = null,
-        CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null, SteamLibraryService? steam = null)
+        CommunityToolkit.Mvvm.Messaging.IMessenger? messenger = null, SteamLibraryService? steam = null,
+        GalleryFactory? galleryFactory = null, VnTableRepo? avnRepo = null, VnProcessService? sessions = null)
     {
+        _galleryFactory = galleryFactory;
+        _avnRepo = avnRepo;
+
+        // A session that ends updates the play time shown. Weak: the service outlives this window's view model.
+        if (sessions != null)
+            System.Windows.WeakEventManager<VnProcessService, EventArgs>.AddHandler(sessions, nameof(VnProcessService.VnExited),
+                OnVnExited);
         if (messenger != null)
             CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<LibraryShellViewModel, DataModels.ShowLibraryEntry>(
                 messenger, this, (shell, message) => shell.ShowEntry(message.EntryId));
@@ -100,7 +115,37 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     public LibraryNavRow? Current
     {
         get => _current;
-        set => SetField(ref _current, value);
+        set
+        {
+            if (SetField(ref _current, value) && value is EntryRowViewModel entry) _ = LoadPlayStatsAsync(entry);
+        }
+    }
+
+    // ---------------------------------------------------------------- play time (AVN table)
+
+    /// <summary>Reads an entry's play time and last session from its AVN row, for the entry page.</summary>
+    internal async Task LoadPlayStatsAsync(EntryRowViewModel entry)
+    {
+        if (_avnRepo == null) return;
+        try
+        {
+            var stats = await _avnRepo.GetPlayStatsAsync(entry.Id);
+            entry.SetPlayStats(stats);
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Reading the play time of {Title} failed", entry.Title);
+        }
+    }
+
+    private void OnVnExited(object? sender, EventArgs e)
+    {
+        // Raised on a thread-pool thread once the session's play time is being saved.
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(500); // let the UPDATE land
+            if (Current is EntryRowViewModel entry) await LoadPlayStatsAsync(entry);
+        });
     }
 
     public IReadOnlyList<EntryRowViewModel> SelectedEntries =>
@@ -191,6 +236,14 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
     /// <summary>F2: rename the current collection.</summary>
     public ICommand RenameCurrentCommand { get; }
 
+    /// <summary>
+    /// The collections list (in the navigation sidebar) should be shown: a rename started from the page, and its
+    /// name box is in that list.
+    /// </summary>
+    public event EventHandler? NavRevealRequested;
+
+    internal void RequestNavReveal() => NavRevealRequested?.Invoke(this, EventArgs.Empty);
+
     private void StartNewCollection()
     {
         _newCollectionName = "";
@@ -226,11 +279,63 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
         }
     }
 
+    // ---------------------------------------------------------------- gallery
+
+    /// <summary>The gallery page shown over the main area (the entry's "Open"); null = the selected row's page.</summary>
+    public GalleryViewModel? Gallery
+    {
+        get => _gallery;
+        private set
+        {
+            var old = _gallery;
+            if (!SetField(ref _gallery, value)) return;
+            if (old != null) old.OpenRequested -= OnGalleryOpenRequested;
+            if (value != null) value.OpenRequested += OnGalleryOpenRequested;
+        }
+    }
+
+    /// <summary>
+    /// Opens an entry's gallery: here (over the main area), or, through the window, in a new browser tab or window.
+    /// </summary>
+    internal void OpenEntry(EntryRowViewModel row, OpenTarget target)
+    {
+        if (target != OpenTarget.Current)
+        {
+            RequestOpen(OpenRequest.ForEntry(row.Id, target));
+            if (target is OpenTarget.NewTab) ShowMessage($"Opened “{row.Title}” in a new browser tab.", isError: false);
+            return;
+        }
+
+        if (_galleryFactory?.Create(row.Id) is not { } gallery)
+        {
+            ShowMessage($"“{row.Title}” is no longer in the library.", isError: true);
+            return;
+        }
+
+        Select(row);
+        Gallery = gallery;
+    }
+
+    /// <summary>Back to Library closes the gallery; anything else (its store page) goes to the window.</summary>
+    private void OnGalleryOpenRequested(OpenRequest request)
+    {
+        if (request is { Target: OpenTarget.Library, LibraryEntryId: { } id })
+        {
+            Gallery = null;
+            ShowEntry(id);
+            return;
+        }
+
+        RequestOpen(request);
+    }
+
     // ---------------------------------------------------------------- selection
 
     internal void OnRowSelected(LibraryNavRow row)
     {
-        if (!_refreshing) Current = row;
+        if (_refreshing) return;
+        Gallery = null;
+        Current = row;
     }
 
     /// <summary>Selects one row only (expanding its collection for an entry) and shows it.</summary>
@@ -245,8 +350,17 @@ public sealed class LibraryShellViewModel : WorkspaceViewModel
         return true;
     }
 
+    /// <summary>Selects a collection (a folder clicked in the navigation sidebar). False when it's gone.</summary>
+    public bool ShowCollection(Guid collectionId)
+    {
+        if (Collections.FirstOrDefault(c => c.Id == collectionId) is not { } row) return false;
+        Select(row);
+        return true;
+    }
+
     public void Select(LibraryNavRow row)
     {
+        Gallery = null;
         if (row is EntryRowViewModel { CollectionRow: { } parent }) parent.IsExpanded = true;
         if (row is SteamAppRowViewModel steamApp)
         {
@@ -696,6 +810,7 @@ public sealed class CollectionRowViewModel : LibraryNavRow, IExpandableRow
         OnPropertyChanged(nameof(EditName));
         EditError = null;
         IsEditing = true;
+        Shell.RequestNavReveal();
     }
 
     /// <summary>Saves the new name; a name that can't be used keeps the box open with the error under it.</summary>
@@ -835,10 +950,39 @@ public sealed class EntryRowViewModel : LibraryNavRow
             () => Shell.Launcher.ChooseExecutableAsync(Entry)));
         SelectCommand = new RelayCommand(() => Shell.Select(this));
         LinkToTitleCommand = new AsyncRelayCommand(LinkToTitleAsync);
+        OpenCommand = new RelayCommand(() => Shell.OpenEntry(this, OpenTarget.Current));
+        OpenInNewTabCommand = new RelayCommand(() =>
+        {
+            foreach (var row in Shell.ActionTargets(this)) Shell.OpenEntry(row, OpenTarget.NewTab);
+        });
+        OpenInNewWindowCommand = new RelayCommand(() => Shell.OpenEntry(this, OpenTarget.NewWindow));
     }
 
     public LibraryEntry Entry { get; }
     public override Guid Id => Entry.Id;
+
+    private string _playtimeText = "";
+    private string? _lastPlayedText;
+
+    /// <summary>Total play time from the AVN table ("12 h 34 m", "Not played yet"); Steam keeps its own.</summary>
+    public string PlaytimeText
+    {
+        get => IsSteamLink ? "Tracked in Steam" : _playtimeText;
+        private set => SetProperty(ref _playtimeText, value);
+    }
+
+    /// <summary>"Today", "3 days ago", a date; null when never played (or a Steam link).</summary>
+    public string? LastPlayedText
+    {
+        get => IsSteamLink ? null : _lastPlayedText;
+        private set => SetProperty(ref _lastPlayedText, value);
+    }
+
+    internal void SetPlayStats(VnPlayStats? stats)
+    {
+        PlaytimeText = PlaytimeText_.Format(stats?.Playtime);
+        LastPlayedText = PlaytimeText_.FormatLastPlayed(stats?.LastPlayedUtc);
+    }
     public override int Level => 2;
 
     public string Title => Entry.Title;
@@ -903,6 +1047,15 @@ public sealed class EntryRowViewModel : LibraryNavRow
     public ICommand InstallViaSteamCommand { get; }
 
     public ICommand SelectCommand { get; }
+
+    /// <summary>Shows the gallery page over the Library's main area.</summary>
+    public ICommand OpenCommand { get; }
+
+    /// <summary>Opens the gallery (of every selected entry, if this one is selected) in background browser tabs.</summary>
+    public ICommand OpenInNewTabCommand { get; }
+
+    /// <summary>Opens the gallery in a new main window.</summary>
+    public ICommand OpenInNewWindowCommand { get; }
 
     /// <summary>
     /// "Link to a title…" for a local visual novel: the user picks the title, which is written into its .vnlib.json

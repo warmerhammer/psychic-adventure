@@ -65,13 +65,17 @@ public sealed class VnTitlePickerViewModel : ObservableObject, IVnCardHost
 
         OpenDetailsCommand = new RelayCommand(p => Choose(p as VnStoreItem));
         GetCommand = new AsyncRelayCommand<VnStoreItem?>(item => item == null ? Task.CompletedTask : _cardActions.GetAsync(item));
-        ToggleWishlistCommand = new RelayCommand(p => Choose(p as VnStoreItem)); // the heart picks the card too
+        ToggleWishlistCommand = new RelayCommand(p => Choose(p as VnStoreItem)); // the star picks the card too
         ShowTagsCommand = new RelayCommand(p => Choose(p as VnStoreItem));
         OpenSourceCommand = new RelayCommand(p =>
         {
             if (p is SourceLinkRequest { Link.Url: { } url } && Uri.TryCreate(url, UriKind.Absolute, out var uri))
                 VnCardActions.OpenInBrowser(uri);
         });
+        // A dialog has no tabs: a card's "open its page" (menu, middle-click) goes to the default browser, like its site
+        // links, so it never picks the card.
+        OpenInNewTabCommand = new RelayCommand(OpenCardPageInBrowser);
+        OpenInNewWindowCommand = OpenInNewTabCommand;
         CancelCommand = new RelayCommand(_ => Close(null));
         ClearSearchCommand = new RelayCommand(_ => SearchText = "");
     }
@@ -123,6 +127,21 @@ public sealed class VnTitlePickerViewModel : ObservableObject, IVnCardHost
     public ICommand ToggleWishlistCommand { get; }
     public ICommand ShowTagsCommand { get; }
     public ICommand OpenSourceCommand { get; }
+    public ICommand OpenInNewTabCommand { get; }
+    public ICommand OpenInNewWindowCommand { get; }
+
+    public Task LoadSourceImageAsync(VnStoreItem item, SourceLink link) =>
+        VnCardActions.LoadSourceImageAsync(link, async () =>
+            item.VndbId != null && App.ServiceProvider?.GetService<Services.Catalog.StoreLinkResolver>() is { } resolver
+                ? await resolver.ResolveAsync(item.VndbId, link.SiteId)
+                : null);
+
+    private static void OpenCardPageInBrowser(object? parameter)
+    {
+        if (parameter is VnStoreItem { StoreUrl: { Length: > 0 } url } && LinkPolicy.IsAllowed(url)
+            && Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            VnCardActions.OpenInBrowser(uri);
+    }
     public ICommand CancelCommand { get; }
     public ICommand ClearSearchCommand { get; }
 

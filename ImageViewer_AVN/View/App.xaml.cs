@@ -80,6 +80,9 @@ public partial class App : Application
         {
             await library.StartAsync();
 
+            // One AVN row per library entry (play time, saved scenes), kept up to date with the library.
+            ServiceProvider!.GetRequiredService<LibraryAvnSync>().Start();
+
             // Steam: the visual novels installed through Steam (after the library, so linked apps are known), and the
             // ownership index every card's badge reads. A finished catalog sync can change which apps are visual novels.
             var services = ServiceProvider!;
@@ -102,6 +105,32 @@ public partial class App : Application
         {
             await Console.Error.WriteLineAsync("App.xaml.cs > StartLibraryAsync() Exception :: " + ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Opens another main window: its own sidebar, Library, browser (tabs, downloads) and Import Manager, over the
+    /// same library and database. <paramref name="initial"/> is the page it starts on, if any.
+    /// </summary>
+    public static void OpenNewMainWindow(OpenRequest? initial = null)
+    {
+        if (ServiceProvider == null) return;
+
+        var viewModel = ServiceProvider.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = viewModel };
+
+        // Cascade from the window the request came from, so the new one doesn't sit exactly on top of it.
+        var from = Current.Windows.OfType<MainWindow>().FirstOrDefault(w => w.IsActive) ?? Current.MainWindow;
+        if (from is { WindowState: WindowState.Normal })
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = from.Left + 32;
+            window.Top = from.Top + 32;
+            window.Width = from.ActualWidth;
+            window.Height = from.ActualHeight;
+        }
+
+        window.Show();
+        if (initial != null) viewModel.Open(initial);
     }
 
     private void ConfigureServices(IServiceCollection services, SqliteConnectionFactory connectionFactory)
@@ -153,7 +182,9 @@ public partial class App : Application
         services.AddSingleton<IRecycleBin, WindowsRecycleBin>();
         services.AddSingleton<LibraryService>();
         services.AddSingleton<IExecutablePicker, WpfExecutablePicker>();
+        services.AddSingleton<LibraryAvnSync>();
         services.AddSingleton<IVnLauncher, VnLauncher>();
+        services.AddSingleton<GalleryFactory>();
 
         // Steam library and ownership (docs/ARCHITECTURE.md, "Steam" and "Ownership")
         services.AddSingleton<ISteamSettings>(sp => (LibrarySettings)sp.GetRequiredService<ILibrarySettings>());

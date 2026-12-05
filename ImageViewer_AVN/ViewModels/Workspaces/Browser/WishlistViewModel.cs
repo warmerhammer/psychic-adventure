@@ -97,11 +97,13 @@ public sealed class WishlistViewModel : WorkspaceViewModel, IVnCardHost
             if (p is VnStoreItem card) RequestNavigate(new VnDetailsViewModel(card));
         });
         GetCommand = new AsyncRelayCommand<VnStoreItem?>(card => card == null ? Task.CompletedTask : _cardActions.GetAsync(card));
-        // The heart on a wishlist card removes it.
+        // The star on a wishlist card removes it.
         ToggleWishlistCommand = new AsyncRelayCommand<VnStoreItem?>(card =>
             _rows.FirstOrDefault(r => ReferenceEquals(r.Card, card)) is { } row ? RemoveAsync([row]) : Task.CompletedTask);
         ShowTagsCommand = OpenDetailsCommand;
         OpenSourceCommand = new AsyncRelayCommand<SourceLinkRequest?>(OpenSourceAsync);
+        OpenInNewTabCommand = new RelayCommand(p => OpenCardPageIn(p, DataModels.OpenTarget.NewTab));
+        OpenInNewWindowCommand = new RelayCommand(p => OpenCardPageIn(p, DataModels.OpenTarget.NewWindow));
         _cardActions.Failed += (_, message) => StatusText = message;
     }
 
@@ -213,6 +215,19 @@ public sealed class WishlistViewModel : WorkspaceViewModel, IVnCardHost
     public ICommand ToggleWishlistCommand { get; }
     public ICommand ShowTagsCommand { get; }
     public ICommand OpenSourceCommand { get; }
+    public ICommand OpenInNewTabCommand { get; }
+    public ICommand OpenInNewWindowCommand { get; }
+
+    public Task LoadSourceImageAsync(VnStoreItem item, SourceLink link) =>
+        VnCardActions.LoadSourceImageAsync(link, async () =>
+            item.VndbId != null && App.ServiceProvider?.GetService<Services.Catalog.StoreLinkResolver>() is { } resolver
+                ? await resolver.ResolveAsync(item.VndbId, link.SiteId)
+                : null);
+
+    private void OpenCardPageIn(object? parameter, DataModels.OpenTarget target)
+    {
+        if (parameter is VnStoreItem { StoreUrl: { Length: > 0 } url }) RequestOpen(DataModels.OpenRequest.ForUrl(url, target));
+    }
 
     // ---------- lifetime (called by the view)
 

@@ -87,6 +87,19 @@ public class VnCard : Control
     }
 }
 
+/// <summary>A card's site link ("F95zone"). Hovering it asks the card's host for that site's image, for its popup.</summary>
+public class VnCardSourceLinkButton : Button
+{
+    protected override void OnToolTipOpening(ToolTipEventArgs e)
+    {
+        base.OnToolTipOpening(e);
+        if (DataContext is not SourceLink link) return;
+        DependencyObject? node = this;
+        while (node != null && node is not VnCard) node = System.Windows.Media.VisualTreeHelper.GetParent(node);
+        if (node is VnCard { DataContext: VnStoreItem item, Host: { } host }) _ = host.LoadSourceImageAsync(item, link);
+    }
+}
+
 /// <summary>A card's two-line description. Raises <see cref="VnCard.DescriptionHoverStartedEvent"/> / Ended.</summary>
 public class VnCardDescription : Border
 {

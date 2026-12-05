@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Browser.Store;
 using ImageViewer_AVN.DataModels.Library;
 using ImageViewer_AVN.Interfaces.Library;
@@ -100,6 +101,8 @@ public sealed class VnDetailsViewModel : WorkspaceViewModel, IVnCardHost
         ToggleWishlistCommand = new AsyncRelayCommand<VnStoreItem?>(ToggleCardWishlistAsync);
         ShowTagsCommand = OpenDetailsCommand; // a similar card's "…" opens its page, which lists every tag
         OpenSourceCommand = new AsyncRelayCommand<SourceLinkRequest?>(OpenCardSourceAsync);
+        OpenInNewTabCommand = new RelayCommand(p => OpenCardPageIn(p, OpenTarget.NewTab));
+        OpenInNewWindowCommand = new RelayCommand(p => OpenCardPageIn(p, OpenTarget.NewWindow));
 
         _cardActions.Failed += (_, message) => StatusText = message;
         Item.PropertyChanged += (_, e) =>
@@ -260,6 +263,17 @@ public sealed class VnDetailsViewModel : WorkspaceViewModel, IVnCardHost
     public ICommand ToggleWishlistCommand { get; }
     public ICommand ShowTagsCommand { get; }
     public ICommand OpenSourceCommand { get; }
+    public ICommand OpenInNewTabCommand { get; }
+    public ICommand OpenInNewWindowCommand { get; }
+
+    public Task LoadSourceImageAsync(VnStoreItem item, SourceLink link) =>
+        VnCardActions.LoadSourceImageAsync(link, async () =>
+            item.VndbId != null && _storeLinks != null ? await _storeLinks.ResolveAsync(item.VndbId, link.SiteId) : null);
+
+    private void OpenCardPageIn(object? parameter, OpenTarget target)
+    {
+        if (parameter is VnStoreItem { StoreUrl: { Length: > 0 } url }) RequestOpen(OpenRequest.ForUrl(url, target));
+    }
 
     // ---------- lifetime (called by the view)
 

@@ -186,7 +186,7 @@
 
             <!-- Title and count -->
             <StackPanel Orientation="Horizontal">
-                <fluent:FluentIcon Icon="Heart" IconVariant="Filled" IconSize="Size28" VerticalAlignment="Center"
+                <fluent:FluentIcon Icon="Star" IconVariant="Filled" IconSize="Size28" VerticalAlignment="Center"
                                    Margin="0 0 12 0" Foreground="{StaticResource Amber400ColorBrush}" />
                 <TextBlock Text="Wishlist" FontFamily="{StaticResource InkDisplayFont}" FontSize="34"
                            FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -250,13 +250,13 @@
                     Background="{StaticResource Ink900ColorBrush}" BorderBrush="{StaticResource Ink800ColorBrush}"
                     Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
                 <StackPanel HorizontalAlignment="Center">
-                    <fluent:FluentIcon Icon="Heart" IconSize="Size48" HorizontalAlignment="Center"
+                    <fluent:FluentIcon Icon="Star" IconSize="Size48" HorizontalAlignment="Center"
                                        Foreground="{StaticResource Ink600ColorBrush}" />
                     <TextBlock Margin="0 16 0 0" Text="Your wishlist is empty" FontSize="20" FontWeight="SemiBold"
                                HorizontalAlignment="Center" FontFamily="{StaticResource InkDisplayFont}" />
                     <TextBlock Margin="0 8 0 0" TextWrapping="Wrap" TextAlignment="Center" FontSize="14"
                                Foreground="{StaticResource Ink400ColorBrush}"
-                               Text="Browse visual novels and tap the heart on any card to save it here for later." />
+                               Text="Browse visual novels and tap the star on any card to save it here for later." />
                     <Button Margin="0 20 0 0" HorizontalAlignment="Center" Style="{StaticResource AmberButton}"
                             Command="{Binding BrowseStoreCommand}" Content="Browse visual novels" />
                 </StackPanel>

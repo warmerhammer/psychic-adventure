@@ -23,6 +23,17 @@
 
         <converters:EqualityMultiConverter x:Key="EqualityMulti" />
 
+        <!-- Right-click menu of a store card. The card's Tag holds this page's view model (a context menu isn't in
+             the visual tree, so it can't reach the UserControl itself); its DataContext is the card's VnStoreItem. -->
+        <ContextMenu x:Key="StoreCardMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
+            <MenuItem Header="Open" FontWeight="SemiBold" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Open its page in a new tab" InputGestureText="Middle-click" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Open its page in a new window" CommandParameter="{Binding}"
+                      Command="{Binding PlacementTarget.Tag.OpenInNewWindowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        </ContextMenu>
+
         <!-- ============ Header controls ============ -->
 
         <!-- Filters toggle: ink-900 at rest, solid amber-400 when open -->
@@ -454,6 +465,38 @@
             </Border>
         </DataTemplate>
 
+        <!-- Excluded tag pill (bg-red-400 text-ink-950, a "no" icon) with a remove (x) button -->
+        <DataTemplate x:Key="ExcludedTagPill">
+            <Border x:Name="Pill" Background="{StaticResource Red400ColorBrush}" CornerRadius="16"
+                    Padding="14 5 5 5" Margin="0 0 6 6">
+                <StackPanel Orientation="Horizontal">
+                    <fluent:FluentIcon Icon="Prohibited" IconSize="Size12" Margin="0 0 5 0"
+                                       VerticalAlignment="Center" Foreground="{StaticResource Ink950ColorBrush}" />
+                    <TextBlock x:Name="PillText" Text="{Binding Name}" FontSize="13" FontWeight="Medium"
+                               VerticalAlignment="Center" Foreground="{StaticResource Ink950ColorBrush}" />
+                    <Button x:Name="RemoveButton" Margin="6 0 0 0" Cursor="Hand" ToolTip="Stop excluding this tag"
+                            Command="{Binding DataContext.RemoveExcludedTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Width="20" Height="20">
+                                    <fluent:FluentIcon Icon="Dismiss" IconSize="Size12"
+                                                       Foreground="{StaticResource Ink950ColorBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background"
+                                                Value="{StaticResource Red500ColorBrush}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
         <!-- Sort option in the "Sort" segmented control; highlighted when it is the selected sort -->
         <Style x:Key="SortSegmentButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource Ink300ColorBrush}" />
@@ -721,7 +764,9 @@
                             </Grid>
                         </Border>
 
+                        <!-- Stays on until turned off, across pages and restarts (AreFiltersOpen is a saved setting) -->
                         <ToggleButton x:Name="FiltersToggle" Style="{StaticResource FilterToggleButton}"
+                                      IsChecked="{Binding AreFiltersOpen, Mode=TwoWay}"
                                       Margin="10 0 0 0" ToolTip="Toggle filters">
                             <fluent:FluentIcon Icon="Options" IconSize="Size16"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
@@ -776,7 +821,7 @@
                         <Grid Margin="10 0 0 0">
                             <Button Style="{StaticResource HeaderIconButton}" Command="{Binding OpenWishlistCommand}"
                                     ToolTip="Wishlist: visual novels you saved">
-                                <fluent:FluentIcon Icon="Heart" IconSize="Size16"
+                                <fluent:FluentIcon Icon="Star" IconSize="Size16"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                             </Button>
                             <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0 -6 -6 0"
@@ -968,7 +1013,7 @@
                         <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" FontSize="12"
                                 VerticalAlignment="Top" Margin="16 8 0 0"
                                 Command="{Binding ClearTagsCommand}"
-                                Visibility="{Binding HasSelectedTags, Converter={StaticResource BoolToVis}}">
+                                Visibility="{Binding HasTagFilters, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
                                 <fluent:FluentIcon Icon="Dismiss" IconSize="Size12" Margin="0 0 4 0"
                                                    VerticalAlignment="Center"
@@ -977,115 +1022,224 @@
                             </StackPanel>
                         </Button>
 
+                        <StackPanel>
                         <WrapPanel>
-                            <TextBlock Text="TAGS" FontSize="11" FontWeight="SemiBold" Margin="0 9 16 6"
-                                       Foreground="{StaticResource Ink400ColorBrush}" VerticalAlignment="Top" />
+                                <TextBlock Text="TAGS" FontSize="11" FontWeight="SemiBold" Margin="0 9 16 6"
+                                           Foreground="{StaticResource Ink400ColorBrush}" VerticalAlignment="Top" />
 
-                            <!-- Tag dropdown -->
-                            <Grid VerticalAlignment="Top" Margin="0 0 6 6">
-                                <ToggleButton x:Name="TagToggle" Style="{StaticResource FilterDropdownToggle}"
-                                              IsChecked="{Binding IsTagDropdownOpen, Mode=TwoWay}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <fluent:FluentIcon Icon="Tag" IconSize="Size16" Margin="0 0 6 0"
-                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
-                                        <TextBlock Text="Add tags" VerticalAlignment="Center" />
-                                        <Border Background="{StaticResource Amber400ColorBrush}" CornerRadius="8"
-                                                Padding="6 0" Margin="6 0 0 0" MinWidth="16" Height="16"
-                                                VerticalAlignment="Center"
-                                                Visibility="{Binding HasSelectedTags, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="{Binding SelectedTags.Count}"
-                                                       Foreground="{StaticResource Ink950ColorBrush}"
-                                                       FontSize="10" FontWeight="Bold"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <fluent:FluentIcon Icon="ChevronDown" IconSize="Size12" Margin="8 0 0 0"
-                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
-                                    </StackPanel>
-                                </ToggleButton>
-
-                                <Popup PlacementTarget="{Binding ElementName=TagToggle}" Placement="Bottom"
-                                       VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
-                                       PopupAnimation="Fade"
-                                       IsOpen="{Binding IsTagDropdownOpen, Mode=TwoWay}">
-                                    <Border Width="300" Background="{StaticResource Ink900ColorBrush}"
-                                            CornerRadius="14"
-                                            BorderThickness="1" BorderBrush="{StaticResource Ink800ColorBrush}"
-                                            Padding="8" Margin="0 0 12 12" Effect="{StaticResource InkPopupShadow}">
-                                        <DockPanel>
-                                            <Border DockPanel.Dock="Top" Style="{StaticResource SearchFieldBorder}"
-                                                    Background="{StaticResource Ink950ColorBrush}"
-                                                    Height="34" Margin="0 0 0 6">
-                                                <Grid>
-                                                    <fluent:FluentIcon Icon="Search" IconSize="Size16"
-                                                                       Margin="12 0 0 0"
-                                                                       HorizontalAlignment="Left"
-                                                                       VerticalAlignment="Center"
-                                                                       Foreground="{StaticResource Ink400ColorBrush}" />
-                                                    <searchBox:SearchBoxWithPlaceHolder
-                                                        Margin="32 0 10 0"
-                                                        PlaceholderText="Search tags..."
-                                                        FontSize="13"
-                                                        Foreground="{StaticResource Ink400ColorBrush}"
-                                                        TextForeground="{StaticResource Ink50ColorBrush}"
-                                                        Text="{Binding TagSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                        VerticalAlignment="Center" Height="22" />
-                                                </Grid>
+                                <!-- Tag dropdown -->
+                                <Grid VerticalAlignment="Top" Margin="0 0 6 6">
+                                    <ToggleButton x:Name="TagToggle" Style="{StaticResource FilterDropdownToggle}"
+                                                  IsChecked="{Binding IsTagDropdownOpen, Mode=TwoWay}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <fluent:FluentIcon Icon="Tag" IconSize="Size16" Margin="0 0 6 0"
+                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                                            <TextBlock Text="Add tags" VerticalAlignment="Center" />
+                                            <Border Background="{StaticResource Amber400ColorBrush}" CornerRadius="8"
+                                                    Padding="6 0" Margin="6 0 0 0" MinWidth="16" Height="16"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{Binding HasSelectedTags, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding SelectedTags.Count}"
+                                                           Foreground="{StaticResource Ink950ColorBrush}"
+                                                           FontSize="10" FontWeight="Bold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
-                                            <TextBlock DockPanel.Dock="Bottom" Margin="4 6 0 0" FontSize="11"
-                                                       Foreground="{StaticResource Ink400ColorBrush}"
-                                                       TextWrapping="Wrap"
-                                                       Text="{Binding TagHint}" />
+                                            <fluent:FluentIcon Icon="ChevronDown" IconSize="Size12" Margin="8 0 0 0"
+                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                                        </StackPanel>
+                                    </ToggleButton>
 
-                                            <!-- Virtualized list of all tags -->
-                                            <ItemsControl ItemsSource="{Binding TagOptionsView}" MaxHeight="340"
-                                                          VirtualizingPanel.IsVirtualizing="True"
-                                                          VirtualizingPanel.VirtualizationMode="Recycling"
-                                                          ScrollViewer.CanContentScroll="True">
-                                                <ItemsControl.Template>
-                                                    <ControlTemplate TargetType="ItemsControl">
-                                                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                                                      HorizontalScrollBarVisibility="Disabled"
-                                                                      CanContentScroll="True">
-                                                            <ItemsPresenter />
-                                                        </ScrollViewer>
-                                                    </ControlTemplate>
-                                                </ItemsControl.Template>
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <VirtualizingStackPanel />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border x:Name="TagRow" CornerRadius="8" Padding="8 5"
-                                                                Background="Transparent">
-                                                            <CheckBox Content="{Binding Name}"
-                                                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                                      FontSize="13" Cursor="Hand"
-                                                                      Foreground="{StaticResource Ink200ColorBrush}" />
-                                                        </Border>
-                                                        <DataTemplate.Triggers>
-                                                            <Trigger SourceName="TagRow" Property="IsMouseOver"
-                                                                     Value="True">
-                                                                <Setter TargetName="TagRow" Property="Background"
-                                                                        Value="{StaticResource Ink800ColorBrush}" />
-                                                            </Trigger>
-                                                        </DataTemplate.Triggers>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </DockPanel>
-                                    </Border>
-                                </Popup>
-                            </Grid>
+                                    <Popup PlacementTarget="{Binding ElementName=TagToggle}" Placement="Bottom"
+                                           VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
+                                           PopupAnimation="Fade"
+                                           IsOpen="{Binding IsTagDropdownOpen, Mode=TwoWay}">
+                                        <Border Width="300" Background="{StaticResource Ink900ColorBrush}"
+                                                CornerRadius="14"
+                                                BorderThickness="1" BorderBrush="{StaticResource Ink800ColorBrush}"
+                                                Padding="8" Margin="0 0 12 12" Effect="{StaticResource InkPopupShadow}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Top" Style="{StaticResource SearchFieldBorder}"
+                                                        Background="{StaticResource Ink950ColorBrush}"
+                                                        Height="34" Margin="0 0 0 6">
+                                                    <Grid>
+                                                        <fluent:FluentIcon Icon="Search" IconSize="Size16"
+                                                                           Margin="12 0 0 0"
+                                                                           HorizontalAlignment="Left"
+                                                                           VerticalAlignment="Center"
+                                                                           Foreground="{StaticResource Ink400ColorBrush}" />
+                                                        <searchBox:SearchBoxWithPlaceHolder
+                                                            Margin="32 0 10 0"
+                                                            PlaceholderText="Search tags..."
+                                                            FontSize="13"
+                                                            Foreground="{StaticResource Ink400ColorBrush}"
+                                                            TextForeground="{StaticResource Ink50ColorBrush}"
+                                                            Text="{Binding TagSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            VerticalAlignment="Center" Height="22" />
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock DockPanel.Dock="Bottom" Margin="4 6 0 0" FontSize="11"
+                                                           Foreground="{StaticResource Ink400ColorBrush}"
+                                                           TextWrapping="Wrap"
+                                                           Text="{Binding TagHint}" />
 
+                                                <!-- Virtualized list of all tags -->
+                                                <ItemsControl ItemsSource="{Binding TagOptionsView}" MaxHeight="340"
+                                                              VirtualizingPanel.IsVirtualizing="True"
+                                                              VirtualizingPanel.VirtualizationMode="Recycling"
+                                                              ScrollViewer.CanContentScroll="True">
+                                                    <ItemsControl.Template>
+                                                        <ControlTemplate TargetType="ItemsControl">
+                                                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                                          HorizontalScrollBarVisibility="Disabled"
+                                                                          CanContentScroll="True">
+                                                                <ItemsPresenter />
+                                                            </ScrollViewer>
+                                                        </ControlTemplate>
+                                                    </ItemsControl.Template>
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <VirtualizingStackPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border x:Name="TagRow" CornerRadius="8" Padding="8 5"
+                                                                    Background="Transparent">
+                                                                <CheckBox Content="{Binding Name}"
+                                                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                          FontSize="13" Cursor="Hand"
+                                                                          Foreground="{StaticResource Ink200ColorBrush}" />
+                                                            </Border>
+                                                            <DataTemplate.Triggers>
+                                                                <Trigger SourceName="TagRow" Property="IsMouseOver"
+                                                                         Value="True">
+                                                                    <Setter TargetName="TagRow" Property="Background"
+                                                                            Value="{StaticResource Ink800ColorBrush}" />
+                                                                </Trigger>
+                                                            </DataTemplate.Triggers>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </DockPanel>
+                                        </Border>
+                                    </Popup>
+                                </Grid>
 
-                            <!-- Currently selected (chained) tags as active pills -->
-                            <ItemsControl ItemsSource="{Binding SelectedTags}"
-                                          ItemTemplate="{StaticResource SelectedTagPill}"
-                                          ItemsPanel="{StaticResource WrapItemsPanel}"
-                                          Visibility="{Binding HasSelectedTags, Converter={StaticResource BoolToVis}}" />
-                        </WrapPanel>
+                                <!-- Currently selected (chained) tags as active pills -->
+                                <ItemsControl ItemsSource="{Binding SelectedTags}"
+                                              ItemTemplate="{StaticResource SelectedTagPill}"
+                                              ItemsPanel="{StaticResource WrapItemsPanel}"
+                                              Visibility="{Binding HasSelectedTags, Converter={StaticResource BoolToVis}}" />
+                            </WrapPanel>
+                            <WrapPanel Margin="0 4 0 0">
+                                <TextBlock Text="EXCLUDE" FontSize="11" FontWeight="SemiBold" Margin="0 9 16 6"
+                                           Foreground="{StaticResource Ink400ColorBrush}" VerticalAlignment="Top" />
+
+                                <!-- Exclude dropdown: titles with any ticked tag are left out -->
+                                <Grid VerticalAlignment="Top" Margin="0 0 6 6">
+                                    <ToggleButton x:Name="ExcludeToggle" Style="{StaticResource FilterDropdownToggle}"
+                                                  IsChecked="{Binding IsExcludeDropdownOpen, Mode=TwoWay}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <fluent:FluentIcon Icon="Prohibited" IconSize="Size16" Margin="0 0 6 0"
+                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                                            <TextBlock Text="Exclude tags" VerticalAlignment="Center" />
+                                            <Border Background="{StaticResource Red400ColorBrush}" CornerRadius="8"
+                                                    Padding="6 0" Margin="6 0 0 0" MinWidth="16" Height="16"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{Binding HasExcludedTags, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding ExcludedTags.Count}"
+                                                           Foreground="{StaticResource Ink950ColorBrush}"
+                                                           FontSize="10" FontWeight="Bold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <fluent:FluentIcon Icon="ChevronDown" IconSize="Size12" Margin="8 0 0 0"
+                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+
+                                    <Popup PlacementTarget="{Binding ElementName=ExcludeToggle}" Placement="Bottom"
+                                           VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
+                                           PopupAnimation="Fade"
+                                           IsOpen="{Binding IsExcludeDropdownOpen, Mode=TwoWay}">
+                                        <Border Width="300" Background="{StaticResource Ink900ColorBrush}"
+                                                CornerRadius="14"
+                                                BorderThickness="1" BorderBrush="{StaticResource Ink800ColorBrush}"
+                                                Padding="8" Margin="0 0 12 12" Effect="{StaticResource InkPopupShadow}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Top" Style="{StaticResource SearchFieldBorder}"
+                                                        Background="{StaticResource Ink950ColorBrush}"
+                                                        Height="34" Margin="0 0 0 6">
+                                                    <Grid>
+                                                        <fluent:FluentIcon Icon="Search" IconSize="Size16"
+                                                                           Margin="12 0 0 0"
+                                                                           HorizontalAlignment="Left"
+                                                                           VerticalAlignment="Center"
+                                                                           Foreground="{StaticResource Ink400ColorBrush}" />
+                                                        <searchBox:SearchBoxWithPlaceHolder
+                                                            Margin="32 0 10 0"
+                                                            PlaceholderText="Search tags to exclude..."
+                                                            FontSize="13"
+                                                            Foreground="{StaticResource Ink400ColorBrush}"
+                                                            TextForeground="{StaticResource Ink50ColorBrush}"
+                                                            Text="{Binding ExcludeSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            VerticalAlignment="Center" Height="22" />
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock DockPanel.Dock="Bottom" Margin="4 6 0 0" FontSize="11"
+                                                           Foreground="{StaticResource Ink400ColorBrush}"
+                                                           TextWrapping="Wrap"
+                                                           Text="Titles with any ticked tag are left out, on every site." />
+
+                                                <!-- Virtualized list of all tags -->
+                                                <ItemsControl ItemsSource="{Binding ExcludeOptionsView}" MaxHeight="340"
+                                                              VirtualizingPanel.IsVirtualizing="True"
+                                                              VirtualizingPanel.VirtualizationMode="Recycling"
+                                                              ScrollViewer.CanContentScroll="True">
+                                                    <ItemsControl.Template>
+                                                        <ControlTemplate TargetType="ItemsControl">
+                                                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                                          HorizontalScrollBarVisibility="Disabled"
+                                                                          CanContentScroll="True">
+                                                                <ItemsPresenter />
+                                                            </ScrollViewer>
+                                                        </ControlTemplate>
+                                                    </ItemsControl.Template>
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <VirtualizingStackPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border x:Name="TagRow" CornerRadius="8" Padding="8 5"
+                                                                    Background="Transparent">
+                                                                <CheckBox Content="{Binding Name}"
+                                                                          IsChecked="{Binding IsExcluded, Mode=TwoWay}"
+                                                                          FontSize="13" Cursor="Hand"
+                                                                          Foreground="{StaticResource Ink200ColorBrush}" />
+                                                            </Border>
+                                                            <DataTemplate.Triggers>
+                                                                <Trigger SourceName="TagRow" Property="IsMouseOver"
+                                                                         Value="True">
+                                                                    <Setter TargetName="TagRow" Property="Background"
+                                                                            Value="{StaticResource Ink800ColorBrush}" />
+                                                                </Trigger>
+                                                            </DataTemplate.Triggers>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </DockPanel>
+                                        </Border>
+                                    </Popup>
+                                </Grid>
+
+                                <!-- Excluded tags as red pills -->
+                                <ItemsControl ItemsSource="{Binding ExcludedTags}"
+                                              ItemTemplate="{StaticResource ExcludedTagPill}"
+                                              ItemsPanel="{StaticResource WrapItemsPanel}"
+                                              Visibility="{Binding HasExcludedTags, Converter={StaticResource BoolToVis}}" />
+                            </WrapPanel>
+                        </StackPanel>
                     </DockPanel>
                 </Border>
             </StackPanel>
@@ -1131,10 +1285,15 @@
 
                 <Border x:Name="Hero" DataContext="{Binding FeaturedItem}" CornerRadius="24" BorderThickness="1"
                         BorderBrush="{StaticResource Ink800ColorBrush}" Background="{StaticResource Ink900ColorBrush}"
-                        Cursor="Hand">
+                        Cursor="Hand"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        ContextMenu="{StaticResource StoreCardMenu}">
                     <Border.InputBindings>
                         <MouseBinding Gesture="LeftClick"
                                       Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      CommandParameter="{Binding}" />
+                        <MouseBinding Gesture="MiddleClick"
+                                      Command="{Binding DataContext.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       CommandParameter="{Binding}" />
                     </Border.InputBindings>
                     <Border.Triggers>
@@ -1247,20 +1406,9 @@
                                 </StackPanel>
                             </WrapPanel>
 
-                            <!-- Actions -->
+                            <!-- Actions ("Get ↗" is hidden for now; GetCommand is kept) -->
                             <StackPanel Orientation="Horizontal" Margin="0 20 0 0">
-                                <Button Style="{StaticResource AmberButton}"
-                                        ToolTip="Open the developer's page (or the best known page) in your browser"
-                                        Command="{Binding DataContext.GetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Get" VerticalAlignment="Center" />
-                                        <fluent:FluentIcon Icon="Open" IconSize="Size16" Margin="8 0 0 0"
-                                                           VerticalAlignment="Center"
-                                                           Foreground="{StaticResource Ink950ColorBrush}" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource GhostButton}" Margin="10 0 0 0"
+                                <Button Style="{StaticResource GhostButton}"
                                         ToolTip="Open the details page"
                                         Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}">

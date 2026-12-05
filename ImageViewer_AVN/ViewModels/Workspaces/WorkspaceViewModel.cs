@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using ImageViewer_AVN.Commands;
+using ImageViewer_AVN.DataModels;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces;
 
@@ -42,6 +43,14 @@ public class WorkspaceViewModel : ViewModelBase
     public event Action<WorkspaceViewModel>? NavigateToWorkspace;
 
     protected void RequestNavigate(WorkspaceViewModel workspace) => NavigateToWorkspace?.Invoke(workspace);
+
+    /// <summary>
+    /// Asks the hosting shell or window to open a page in a new tab, a new window or the library. Shells handle what
+    /// they can (a browser shell: new tabs) and pass the rest up by raising this event themselves.
+    /// </summary>
+    public event Action<OpenRequest>? OpenRequested;
+
+    protected internal void RequestOpen(OpenRequest request) => OpenRequested?.Invoke(request);
 
     protected WorkspaceViewModel()
     {

@@ -220,6 +220,28 @@ public class LibraryServicePhase2Tests : LibraryFixture
     }
 
     [Fact]
+    public async Task A_confirmed_catalog_match_is_saved_in_the_sidecar()
+    {
+        var vn = MakeVn(MakeCollection("A"), "VN");
+        await Library.StartAsync();
+        var id = Entry("VN").Id;
+        var path = Path.Combine(vn, VnSidecar.FileName);
+        var before = LibraryJson.TryRead<VnSidecar>(path)!;
+        before.SourceIds.Itch = "https://dev.itch.io/vn";
+        LibraryJson.Write(path, before);
+
+        await Library.SetSourceIdsAsync(id, "V17", 555, null);
+
+        var sidecar = LibraryJson.TryRead<VnSidecar>(path)!;
+        Assert.Equal("v17", sidecar.SourceIds.Vndb);
+        Assert.Equal(555, sidecar.SourceIds.F95);
+        Assert.Null(sidecar.SourceIds.Steam);
+        Assert.Equal("https://dev.itch.io/vn", sidecar.SourceIds.Itch); // kept
+        Assert.Equal(id, sidecar.Id);
+        Assert.Equal("v17", Entry("VN").Sidecar!.SourceIds.Vndb);
+    }
+
+    [Fact]
     public async Task Removing_a_steam_link_recycles_only_the_url_file()
     {
         var a = MakeCollection("A");

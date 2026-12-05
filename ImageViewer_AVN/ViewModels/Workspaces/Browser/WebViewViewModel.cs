@@ -1,9 +1,11 @@
 using System.IO;
 using CommunityToolkit.Mvvm.Messaging;
 using ImageViewer_AVN.Data.Enums;
+using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.DataModels.Browser;
 using ImageViewer_AVN.DataModels.DownloadManager;
 using ImageViewer_AVN.Interfaces;
+using ImageViewer_AVN.Services.Import;
 using Microsoft.Web.WebView2.Core;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
@@ -20,11 +22,6 @@ public class WebViewViewModel : WorkspaceViewModel
 
     private readonly string _downloadFolder =
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads";
-
-    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".cbz", ".zip", ".7z", ".rar", ".pdf", ".torrent"
-    };
 
     private IWebBrowser? _browser;
 
@@ -84,15 +81,19 @@ public class WebViewViewModel : WorkspaceViewModel
         _browser?.Reload();
     }
 
+    /// <summary>A link on the page asked for a new window: open it in a new tab of this browser.</summary>
+    public void OnNewWindowRequested(string url, bool background) =>
+        RequestOpen(OpenRequest.ForUrl(url, background ? OpenTarget.NewTab : OpenTarget.NewTabForeground));
+
     public void OnNavigationStarting()
     {
         // -1 signals indeterminate to the shell
-        _messenger.Send(new BrowserLoadingState(true, -1, BrowserLoadSource.WebView));
+        _messenger.Send(new BrowserLoadingState(true, -1, BrowserLoadSource.WebView, this));
     }
 
     public void OnNavigationCompleted(bool isSuccess)
     {
-        _messenger.Send(new BrowserLoadingState(false, 100, BrowserLoadSource.WebView));
+        _messenger.Send(new BrowserLoadingState(false, 100, BrowserLoadSource.WebView, this));
     }
 
     public void OnHandleDownload(
@@ -105,8 +106,8 @@ public class WebViewViewModel : WorkspaceViewModel
         var fileName = Path.GetFileName(originalSuggested);
         var ext = Path.GetExtension(fileName);
 
-        // Reject early (before touching paths / registering)
-        if (!Enumerable.Contains(AllowedExtensions, ext, StringComparer.OrdinalIgnoreCase))
+        // Only visual novel archives (see ImportFiles.IsAllowedDownload). Reject early, before touching paths.
+        if (!ImportFiles.IsAllowedDownload(fileName))
         {
             e.Cancel = true;
             return;

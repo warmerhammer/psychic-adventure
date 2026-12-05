@@ -58,7 +58,7 @@
         </StackPanel>
     </DataTemplate>
 
-    <!-- Round wishlist toggle (a heart; filled amber once on the wishlist) -->
+    <!-- Round wishlist toggle (a star; filled amber once on the wishlist) -->
     <Style x:Key="VnCardRoundButtonBase" TargetType="Button">
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="34" />
@@ -133,14 +133,44 @@
         </Setter>
     </Style>
 
+    <!-- Right-click menu of a card. The card's Tag holds its Host (a context menu isn't in the visual tree); its
+         DataContext is the card's VnStoreItem. -->
+    <ContextMenu x:Key="VnCardMenu" x:Shared="False" Style="{DynamicResource LibContextMenu}">
+        <MenuItem Header="Open" FontWeight="SemiBold" CommandParameter="{Binding}"
+                  Command="{Binding PlacementTarget.Tag.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Open its page in a new tab" InputGestureText="Middle-click" CommandParameter="{Binding}"
+                  Command="{Binding PlacementTarget.Tag.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="Open its page in a new window" CommandParameter="{Binding}"
+                  Command="{Binding PlacementTarget.Tag.OpenInNewWindowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+    </ContextMenu>
+
     <!-- Source links: a horizontal row with " · " between them -->
     <DataTemplate x:Key="VnCardSourceLink">
         <StackPanel Orientation="Horizontal">
             <TextBlock x:Name="Separator" Text=" · " FontSize="11" Foreground="{StaticResource Ink500ColorBrush}" />
-            <Button Style="{StaticResource VnCardSourceLinkButton}" Content="{Binding Name}"
-                    ToolTip="{Binding ToolTip}"
+            <!-- Hover: the title's main image on that site (looked up on first hover if not in the catalog) -->
+            <card:VnCardSourceLinkButton Style="{StaticResource VnCardSourceLinkButton}" Content="{Binding Name}"
                     Command="{Binding OpenSourceLinkCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
-                    CommandParameter="{Binding}" />
+                    CommandParameter="{Binding}"
+                    ToolTipService.InitialShowDelay="250"
+                    ToolTipService.ShowDuration="60000"
+                    ToolTipService.Placement="Top">
+                <Button.ToolTip>
+                    <ToolTip Background="{StaticResource Ink900ColorBrush}"
+                             BorderBrush="{StaticResource Ink700ColorBrush}"
+                             BorderThickness="1" Padding="4">
+                        <StackPanel MaxWidth="360">
+                            <Image Source="{Binding Image, TargetNullValue={x:Null}}"
+                                   MaxWidth="360" MaxHeight="260" Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Visibility="{Binding Image, Converter={StaticResource VnCardNotEmptyToVis}}" />
+                            <TextBlock Text="{Binding ImageStatus}" FontSize="12" Margin="8 6"
+                                       Foreground="{StaticResource Ink300ColorBrush}"
+                                       Visibility="{Binding ImageStatus, Converter={StaticResource VnCardNotEmptyToVis}}" />
+                        </StackPanel>
+                    </ToolTip>
+                </Button.ToolTip>
+            </card:VnCardSourceLinkButton>
         </StackPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsFirst}" Value="True">
@@ -220,17 +250,22 @@
     </Style>
 
     <!-- ============ Grid layout ============ -->
-    <!-- 16:9 cover, then title (+ Get), developer, sources, tags, summary, stats. -->
+    <!-- 16:9 cover, then title, developer, sources, tags, summary, stats. -->
     <DataTemplate x:Key="VnCardGridTemplate">
         <Border x:Name="Card" CornerRadius="16" BorderThickness="1"
                 Background="{StaticResource Ink900ColorBrush}"
-                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
+                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand"
+                Tag="{Binding Host, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                ContextMenu="{StaticResource VnCardMenu}">
             <Border.RenderTransform>
                 <TranslateTransform />
             </Border.RenderTransform>
             <Border.InputBindings>
                 <MouseBinding Gesture="LeftClick"
                               Command="{Binding Host.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                              CommandParameter="{Binding}" />
+                <MouseBinding Gesture="MiddleClick"
+                              Command="{Binding Host.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                               CommandParameter="{Binding}" />
             </Border.InputBindings>
 
@@ -296,19 +331,13 @@
                             ToolTip="Add to Wishlist"
                             Command="{Binding Host.ToggleWishlistCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                             CommandParameter="{Binding}">
-                        <fluent:FluentIcon x:Name="WishlistIcon" Icon="Heart" IconSize="Size16"
+                        <fluent:FluentIcon x:Name="WishlistIcon" Icon="Star" IconSize="Size16"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </Button>
                 </Grid>
 
                 <StackPanel Margin="20">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource VnCardPillButton}"
-                                Margin="12 0 0 0" VerticalAlignment="Center"
-                                ToolTip="Open the developer's page (or the best known page) in your browser"
-                                ContentTemplate="{StaticResource VnCardGetContent}"
-                                Command="{Binding Host.GetCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
-                                CommandParameter="{Binding}" />
                         <TextBlock x:Name="Title" Text="{Binding Title}"
                                    FontFamily="{StaticResource InkDisplayFont}" FontSize="18"
                                    FontWeight="Medium" TextTrimming="CharacterEllipsis"
@@ -432,14 +461,19 @@
     </DataTemplate>
 
     <!-- ============ Row layout ============ -->
-    <!-- Cover on the left; title, developer, sources (+ wishlist toggle), tags, summary, stats, Get on the right. -->
+    <!-- Cover on the left; title, developer, sources (+ wishlist toggle), tags, summary, stats on the right. -->
     <DataTemplate x:Key="VnCardRowTemplate">
         <Border x:Name="Row" Padding="16" CornerRadius="16" BorderThickness="1"
                 Background="{StaticResource Ink900ColorBrush}"
-                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand">
+                BorderBrush="{StaticResource Ink800ColorBrush}" Cursor="Hand"
+                Tag="{Binding Host, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                ContextMenu="{StaticResource VnCardMenu}">
             <Border.InputBindings>
                 <MouseBinding Gesture="LeftClick"
                               Command="{Binding Host.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
+                              CommandParameter="{Binding}" />
+                <MouseBinding Gesture="MiddleClick"
+                              Command="{Binding Host.OpenInNewTabCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                               CommandParameter="{Binding}" />
             </Border.InputBindings>
             <Grid>
@@ -479,17 +513,13 @@
                     <DockPanel DockPanel.Dock="Top">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"
                                     Margin="12 0 0 0">
-                            <Button Style="{StaticResource VnCardPillButton}" VerticalAlignment="Center"
-                                    ToolTip="Open the developer's page (or the best known page) in your browser"
-                                    ContentTemplate="{StaticResource VnCardGetContent}"
-                                    Command="{Binding Host.GetCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
-                                    CommandParameter="{Binding}" />
-                            <Button x:Name="RowWishlist" Margin="8 0 0 0"
+                            <!-- "Get ↗" is hidden for now (Host.GetCommand and VnCardGetContent are kept) -->
+                            <Button x:Name="RowWishlist"
                                     Style="{StaticResource VnCardRoundButton}"
                                     ToolTip="Add to Wishlist"
                                     Command="{Binding Host.ToggleWishlistCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                                     CommandParameter="{Binding}">
-                                <fluent:FluentIcon x:Name="RowWishlistIcon" Icon="Heart" IconSize="Size16"
+                                <fluent:FluentIcon x:Name="RowWishlistIcon" Icon="Star" IconSize="Size16"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                             </Button>
                         </StackPanel>

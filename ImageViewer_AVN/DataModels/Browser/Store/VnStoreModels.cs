@@ -123,14 +123,23 @@ public class VnStoreItem : ObservableObject
 public class VnTagOption(string id, string name) : ObservableObject
 {
     private bool _isSelected;
+    private bool _isExcluded;
 
     public string Id { get; } = id;
     public string Name { get; } = name;
 
+    /// <summary>Results must have this tag.</summary>
     public bool IsSelected
     {
         get => _isSelected;
         set => SetProperty(ref _isSelected, value);
+    }
+
+    /// <summary>Results must not have this tag. A tag isn't both: the store browser turns the other off.</summary>
+    public bool IsExcluded
+    {
+        get => _isExcluded;
+        set => SetProperty(ref _isExcluded, value);
     }
 }
 
@@ -138,15 +147,50 @@ public class VnTagOption(string id, string name) : ObservableObject
 public record VnSortOption(string Label, string Value);
 
 /// <summary>
-/// One hosting site on a card. <see cref="Url"/> is known up front for F95zone (the thread); for VNDB store links
-/// (Steam, itch.io, …) it's null and looked up from VNDB's release links when clicked.
+/// One site on a card (F95zone, Steam, itch.io, VNDB). <see cref="Url"/> is known up front for F95zone, VNDB and
+/// mirrored Steam games; for other VNDB store links (itch.io) it's null and looked up from VNDB's release links.
+/// Hovering the link shows the title's main image on that site (<see cref="Image"/>), looked up on first hover when
+/// the catalog doesn't have it.
 /// </summary>
-/// <param name="SiteId">"f95" or a VNDB external-link site name (see CatalogSites).</param>
-/// <param name="IsFirst">First in the list (no "·" separator before it).</param>
-public record SourceLink(string SiteId, string Name, string? Url, bool IsFirst)
+public class SourceLink : ObservableObject
 {
-    /// <summary>Hover text: the title's user rating on this site (or that it has none), then what a click does.</summary>
-    public string ToolTip { get; init; } = $"Open on {Name}";
+    private string? _image;
+    private string _imageStatus;
+
+    /// <param name="siteId">An id from CatalogSites ("f95", "steam", "itch", "vndb").</param>
+    /// <param name="isFirst">First in the list (no "·" separator before it).</param>
+    /// <param name="image">The site's main image URL when the catalog has it.</param>
+    public SourceLink(string siteId, string name, string? url, bool isFirst, string? image = null)
+    {
+        SiteId = siteId;
+        Name = name;
+        Url = url;
+        IsFirst = isFirst;
+        _image = string.IsNullOrEmpty(image) ? null : image;
+        _imageStatus = _image == null ? "Loading image…" : "";
+    }
+
+    public string SiteId { get; }
+    public string Name { get; }
+    public string? Url { get; }
+    public bool IsFirst { get; }
+
+    /// <summary>The title's main image on this site (cover, capsule, page preview); null while unknown or none.</summary>
+    public string? Image
+    {
+        get => _image;
+        set => SetProperty(ref _image, value);
+    }
+
+    /// <summary>Shown in the hover popup in place of the image ("Loading image…", "No image on itch.io").</summary>
+    public string ImageStatus
+    {
+        get => _imageStatus;
+        set => SetProperty(ref _imageStatus, value);
+    }
+
+    /// <summary>Set once the image has been looked up (so hovering again doesn't repeat it).</summary>
+    internal bool ImageLookupStarted { get; set; }
 }
 
 /// <summary>A click on one of <paramref name="Item"/>'s source links.</summary>

@@ -21,303 +21,6 @@
                 <ResourceDictionary Source="LibraryShellResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- Row menus live on the ListBoxItem (set by the container styles below), so Shift+F10 and the
-                 Menu key open them for the focused row, and a right-click anywhere on the row does too. -->
-            <ContextMenu x:Key="CollectionMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
-                <MenuItem Header="Rename" InputGestureText="F2" Command="{Binding BeginRenameCommand}" />
-                <MenuItem Header="Show in Explorer" Command="{Binding ShowInExplorerCommand}" />
-                <Separator />
-                <MenuItem Header="Delete collection" Command="{Binding DeleteCommand}"
-                          IsEnabled="{Binding CanDelete}"
-                          ToolTip="{Binding DeleteToolTip}"
-                          ToolTipService.ShowOnDisabled="True" />
-            </ContextMenu>
-
-            <ContextMenu x:Key="EntryMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
-                <MenuItem Header="Play" Command="{Binding PlayCommand}" FontWeight="SemiBold" />
-                <MenuItem Header="Install via Steam" Command="{Binding InstallViaSteamCommand}"
-                          Visibility="{Binding IsNotInstalled, Converter={StaticResource BoolToVis}}" />
-                <MenuItem Header="Show in Explorer" Command="{Binding ShowInExplorerCommand}"
-                          IsEnabled="{Binding CanShowInExplorer}" />
-                <MenuItem Header="Store page" Command="{Binding StorePageCommand}"
-                          Visibility="{Binding IsSteamLink, Converter={StaticResource BoolToVis}}" />
-                <Separator />
-                <MenuItem Header="Move to" ItemsSource="{Binding Shell.Collections}">
-                    <MenuItem.ItemContainerStyle>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource LibMenuItem}">
-                            <Setter Property="Header" Value="{Binding Name}" />
-                            <Setter Property="Command" Value="{Binding MoveSelectionHereCommand}" />
-                        </Style>
-                    </MenuItem.ItemContainerStyle>
-                </MenuItem>
-                <MenuItem Header="Choose program…" Command="{Binding ChangeExecutableCommand}"
-                          Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
-                <MenuItem Header="Remove from collection" Command="{Binding RemoveFromCollectionCommand}"
-                          ToolTip="Sends the link file to the Recycle Bin. The game itself isn't touched."
-                          Visibility="{Binding IsSteamLink, Converter={StaticResource BoolToVis}}" />
-            </ContextMenu>
-
-            <!-- Steam rows are read-only: no rename, delete or drops. They can be linked into a collection. -->
-            <ContextMenu x:Key="SteamSectionMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
-                <MenuItem Header="Refresh Steam library" Command="{Binding Shell.SteamSection.RefreshCommand}" />
-            </ContextMenu>
-
-            <ContextMenu x:Key="SteamAppMenu" x:Shared="False" Style="{StaticResource LibContextMenu}">
-                <MenuItem Header="Play" Command="{Binding PlayCommand}" FontWeight="SemiBold" />
-                <MenuItem Header="Show in Explorer" Command="{Binding ShowInExplorerCommand}" />
-                <MenuItem Header="Store page" Command="{Binding StorePageCommand}" />
-                <Separator />
-                <MenuItem Header="{Binding AddToCollectionHeader}" ItemsSource="{Binding Shell.Collections}">
-                    <MenuItem.ItemContainerStyle>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource LibMenuItem}">
-                            <Setter Property="Header" Value="{Binding Name}" />
-                            <Setter Property="Command" Value="{Binding AddSteamSelectionHereCommand}" />
-                        </Style>
-                    </MenuItem.ItemContainerStyle>
-                </MenuItem>
-                <MenuItem Header="Remove from collection" Command="{Binding RemoveFromCollectionCommand}"
-                          ToolTip="Sends the link file to the Recycle Bin. The game stays installed."
-                          Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}}" />
-                <Separator />
-                <MenuItem Header="This is a visual novel" Command="{Binding MarkAsVnCommand}"
-                          Visibility="{Binding CanMarkAsVn, Converter={StaticResource BoolToVis}}" />
-                <MenuItem Header="Not a visual novel" Command="{Binding UnmarkAsVnCommand}"
-                          Visibility="{Binding CanUnmarkAsVn, Converter={StaticResource BoolToVis}}" />
-                <MenuItem Header="Refresh Steam library" Command="{Binding Shell.SteamSection.RefreshCommand}" />
-            </ContextMenu>
-
-            <Style x:Key="CollectionItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource LibNavItem}">
-                <Setter Property="ContextMenu" Value="{StaticResource CollectionMenu}" />
-            </Style>
-            <Style x:Key="EntryItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource LibNavItem}">
-                <Setter Property="ContextMenu" Value="{StaticResource EntryMenu}" />
-            </Style>
-            <Style x:Key="SteamSectionItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource LibNavItem}">
-                <Setter Property="ContextMenu" Value="{StaticResource SteamSectionMenu}" />
-            </Style>
-            <Style x:Key="SteamAppItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource LibNavItem}">
-                <Setter Property="ContextMenu" Value="{StaticResource SteamAppMenu}" />
-            </Style>
-            <libVw:LibraryNavItemStyleSelector x:Key="NavItemStyleSelector"
-                                               CollectionStyle="{StaticResource CollectionItemStyle}"
-                                               EntryStyle="{StaticResource EntryItemStyle}"
-                                               SteamSectionStyle="{StaticResource SteamSectionItemStyle}"
-                                               SteamAppStyle="{StaticResource SteamAppItemStyle}" />
-
-            <!-- ===== Nav: collection row ===== -->
-            <DataTemplate x:Key="CollectionRowTemplate" DataType="{x:Type lib:CollectionRowViewModel}">
-                <Border x:Name="Row" Padding="2 5 8 5" CornerRadius="8" BorderThickness="1"
-                        BorderBrush="Transparent" Background="Transparent">
-                    <StackPanel>
-                        <DockPanel>
-                            <!-- Expand / collapse -->
-                            <Button DockPanel.Dock="Left" Style="{StaticResource LibQuietButton}" Width="22" Height="22"
-                                    Command="{Binding ToggleExpandCommand}"
-                                    ToolTip="Show or hide its visual novels"
-                                    AutomationProperties.Name="Expand or collapse">
-                                <fluent:SymbolIcon x:Name="Chevron" Symbol="ChevronRight" FontSize="12"
-                                                   Foreground="{StaticResource Ink500ColorBrush}"
-                                                   RenderTransformOrigin="0.5,0.5">
-                                    <fluent:SymbolIcon.RenderTransform>
-                                        <RotateTransform Angle="0" />
-                                    </fluent:SymbolIcon.RenderTransform>
-                                </fluent:SymbolIcon>
-                            </Button>
-
-                            <fluent:SymbolIcon x:Name="FolderIcon" DockPanel.Dock="Left" Symbol="Folder" FontSize="16"
-                                               Margin="2 0 8 0" Foreground="{StaticResource Ink400ColorBrush}"
-                                               VerticalAlignment="Center" />
-
-                            <!-- Count badge -->
-                            <Border DockPanel.Dock="Right" MinWidth="22" Height="18" CornerRadius="9" Padding="6 0"
-                                    Margin="6 0 0 0" VerticalAlignment="Center"
-                                    Background="{StaticResource Ink800ColorBrush}"
-                                    ToolTip="Visual novels in this collection">
-                                <TextBlock Text="{Binding Count}" FontSize="11" FontWeight="SemiBold"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Foreground="{StaticResource Ink300ColorBrush}" />
-                            </Border>
-
-                            <Grid VerticalAlignment="Center">
-                                <TextBlock x:Name="NameText" Text="{Binding Name}" FontSize="13" FontWeight="Medium"
-                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                           ToolTip="{Binding Path}">
-                                    <TextBlock.InputBindings>
-                                        <MouseBinding Gesture="LeftDoubleClick" Command="{Binding BeginRenameCommand}" />
-                                    </TextBlock.InputBindings>
-                                </TextBlock>
-                                <TextBox x:Name="NameBox" Style="{StaticResource LibNameBox}" Visibility="Collapsed"
-                                         Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="Collection name"
-                                         IsVisibleChanged="OnEditBoxVisibleChanged"
-                                         LostKeyboardFocus="OnRenameBoxLostFocus">
-                                    <TextBox.InputBindings>
-                                        <KeyBinding Key="Enter" Command="{Binding CommitRenameCommand}" />
-                                        <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}" />
-                                    </TextBox.InputBindings>
-                                </TextBox>
-                            </Grid>
-                        </DockPanel>
-
-                        <!-- Inline validation error (no dialog) -->
-                        <TextBlock Text="{Binding EditError}" Margin="46 4 0 0" FontSize="11.5" TextWrapping="Wrap"
-                                   Foreground="{StaticResource Red300ColorBrush}"
-                                   Visibility="{Binding EditError, Converter={StaticResource NotEmptyStringToVis}}" />
-                    </StackPanel>
-                </Border>
-
-                <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                        <Setter TargetName="Chevron" Property="RenderTransform">
-                            <Setter.Value>
-                                <RotateTransform Angle="90" />
-                            </Setter.Value>
-                        </Setter>
-                        <Setter TargetName="FolderIcon" Property="Symbol" Value="FolderOpen" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding IsSystem}" Value="True">
-                        <Setter TargetName="FolderIcon" Property="Symbol" Value="Bookmark" />
-                        <Setter TargetName="FolderIcon" Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding IsEditing}" Value="True">
-                        <Setter TargetName="NameText" Property="Visibility" Value="Collapsed" />
-                        <Setter TargetName="NameBox" Property="Visibility" Value="Visible" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
-                        <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
-                        <Setter TargetName="Row" Property="Background" Value="{StaticResource Amber400Alpha15Brush}" />
-                    </DataTrigger>
-                </DataTemplate.Triggers>
-            </DataTemplate>
-
-            <!-- ===== Nav: entry row ===== -->
-            <DataTemplate x:Key="EntryRowTemplate" DataType="{x:Type lib:EntryRowViewModel}">
-                <DockPanel x:Name="RowPanel" Margin="46 0 8 0" Height="30" Background="Transparent">
-                    <Grid DockPanel.Dock="Left" Width="16" Margin="0 0 8 0" VerticalAlignment="Center">
-                        <fluent:SymbolIcon Symbol="Games" FontSize="14" Foreground="{StaticResource Ink500ColorBrush}"
-                                           Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
-                        <ContentPresenter ContentTemplate="{StaticResource SteamGlyph}"
-                                          Visibility="{Binding IsSteamLink, Converter={StaticResource BoolToVis}}" />
-                    </Grid>
-                    <TextBlock DockPanel.Dock="Right" Text="Not installed" FontSize="11" Margin="6 0 0 0"
-                               VerticalAlignment="Center" Foreground="{StaticResource Ink500ColorBrush}"
-                               Visibility="{Binding IsNotInstalled, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center" ToolTip="{Binding Path}" />
-                </DockPanel>
-                <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding IsNotInstalled}" Value="True">
-                        <Setter TargetName="RowPanel" Property="Opacity" Value="0.55" />
-                    </DataTrigger>
-                </DataTemplate.Triggers>
-            </DataTemplate>
-
-            <!-- ===== Nav: the Steam section (read-only) ===== -->
-            <DataTemplate x:Key="SteamSectionRowTemplate" DataType="{x:Type lib:SteamSectionRowViewModel}">
-                <StackPanel>
-                    <Border Height="1" Margin="10 8 10 10" Background="{StaticResource Ink800ColorBrush}" />
-                    <DockPanel Margin="2 3 8 3" Background="Transparent">
-                        <Button DockPanel.Dock="Left" Style="{StaticResource LibQuietButton}" Width="22" Height="22"
-                                Command="{Binding ToggleExpandCommand}"
-                                ToolTip="Show or hide the visual novels installed on Steam"
-                                AutomationProperties.Name="Expand or collapse">
-                            <fluent:SymbolIcon x:Name="Chevron" Symbol="ChevronRight" FontSize="12"
-                                               Foreground="{StaticResource Ink500ColorBrush}"
-                                               RenderTransformOrigin="0.5,0.5">
-                                <fluent:SymbolIcon.RenderTransform>
-                                    <RotateTransform Angle="0" />
-                                </fluent:SymbolIcon.RenderTransform>
-                            </fluent:SymbolIcon>
-                        </Button>
-                        <ContentPresenter DockPanel.Dock="Left" ContentTemplate="{StaticResource SteamGlyph}"
-                                          Margin="2 0 8 0" VerticalAlignment="Center" />
-
-                        <Button DockPanel.Dock="Right" Style="{StaticResource LibQuietButton}" Width="22" Height="22"
-                                Margin="4 0 0 0" Command="{Binding RefreshCommand}"
-                                ToolTip="Refresh Steam library" AutomationProperties.Name="Refresh Steam library">
-                            <fluent:SymbolIcon Symbol="ArrowClockwise" FontSize="12"
-                                               Foreground="{StaticResource Ink500ColorBrush}" />
-                        </Button>
-                        <Border DockPanel.Dock="Right" MinWidth="22" Height="18" CornerRadius="9" Padding="6 0"
-                                Margin="6 0 0 0" VerticalAlignment="Center"
-                                Background="{StaticResource Ink800ColorBrush}"
-                                ToolTip="Visual novels installed on Steam">
-                            <TextBlock Text="{Binding Count}" FontSize="11" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{StaticResource Ink300ColorBrush}" />
-                        </Border>
-
-                        <TextBlock Text="Steam" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding SteamPath}" />
-                    </DockPanel>
-                </StackPanel>
-                <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                        <Setter TargetName="Chevron" Property="RenderTransform">
-                            <Setter.Value>
-                                <RotateTransform Angle="90" />
-                            </Setter.Value>
-                        </Setter>
-                    </DataTrigger>
-                </DataTemplate.Triggers>
-            </DataTemplate>
-
-            <DataTemplate x:Key="OtherSteamRowTemplate" DataType="{x:Type lib:OtherSteamRowViewModel}">
-                <DockPanel Margin="24 2 8 2" Background="Transparent">
-                    <Button DockPanel.Dock="Left" Style="{StaticResource LibQuietButton}" Width="22" Height="22"
-                            Command="{Binding ToggleExpandCommand}"
-                            ToolTip="Show or hide the other games installed on Steam"
-                            AutomationProperties.Name="Expand or collapse">
-                        <fluent:SymbolIcon x:Name="Chevron" Symbol="ChevronRight" FontSize="12"
-                                           Foreground="{StaticResource Ink500ColorBrush}"
-                                           RenderTransformOrigin="0.5,0.5">
-                            <fluent:SymbolIcon.RenderTransform>
-                                <RotateTransform Angle="0" />
-                            </fluent:SymbolIcon.RenderTransform>
-                        </fluent:SymbolIcon>
-                    </Button>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontSize="11" Margin="6 0 0 0"
-                               VerticalAlignment="Center" Foreground="{StaticResource Ink500ColorBrush}" />
-                    <TextBlock Text="Other Steam games" FontSize="12.5" VerticalAlignment="Center" Margin="4 0 0 0"
-                               Foreground="{StaticResource Ink400ColorBrush}" TextTrimming="CharacterEllipsis" />
-                </DockPanel>
-                <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                        <Setter TargetName="Chevron" Property="RenderTransform">
-                            <Setter.Value>
-                                <RotateTransform Angle="90" />
-                            </Setter.Value>
-                        </Setter>
-                    </DataTrigger>
-                </DataTemplate.Triggers>
-            </DataTemplate>
-
-            <DataTemplate x:Key="SteamAppRowTemplate" DataType="{x:Type lib:SteamAppRowViewModel}">
-                <DockPanel x:Name="RowPanel" Margin="46 0 8 0" MinHeight="30" Background="Transparent"
-                           ToolTip="{Binding InstallFolder}">
-                    <ContentPresenter DockPanel.Dock="Left" ContentTemplate="{StaticResource SteamGlyph}" Width="16"
-                                      Margin="0 0 8 0" VerticalAlignment="Center" />
-                    <StackPanel VerticalAlignment="Center" Margin="0 3">
-                        <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding LinkedText}" FontSize="11" TextTrimming="CharacterEllipsis"
-                                   Foreground="{StaticResource Ink500ColorBrush}"
-                                   Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}}" />
-                    </StackPanel>
-                </DockPanel>
-                <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding Level}" Value="3">
-                        <Setter TargetName="RowPanel" Property="Margin" Value="70 0 8 0" />
-                    </DataTrigger>
-                </DataTemplate.Triggers>
-            </DataTemplate>
-
-            <lib:LibraryNavTemplateSelector x:Key="NavTemplateSelector"
-                                            CollectionTemplate="{StaticResource CollectionRowTemplate}"
-                                            EntryTemplate="{StaticResource EntryRowTemplate}"
-                                            SteamSectionTemplate="{StaticResource SteamSectionRowTemplate}"
-                                            OtherSteamTemplate="{StaticResource OtherSteamRowTemplate}"
-                                            SteamAppTemplate="{StaticResource SteamAppRowTemplate}" />
-
             <!-- ===== Main area: a collection ===== -->
             <DataTemplate x:Key="CollectionPageTemplate" DataType="{x:Type lib:CollectionRowViewModel}">
                 <DockPanel Margin="48 36 48 24">
@@ -345,7 +48,7 @@
                         <TextBlock TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" FontSize="14"
                                    Foreground="{StaticResource Ink400ColorBrush}"
                                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
-                                   Text="Nothing here yet. Drag visual novels onto this collection in the list on the left, or right-click them and choose Move to." />
+                                   Text="Nothing here yet. Drag visual novels onto this collection in the navigation menu (Library), or right-click them and choose Move to." />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Entries}" MinWidth="520" MaxWidth="820" HorizontalAlignment="Left">
                                 <ItemsControl.ItemTemplate>
@@ -406,6 +109,8 @@
                                     Command="{Binding InstallViaSteamCommand}"
                                     ToolTip="Opens Steam's install dialog for this game"
                                     Visibility="{Binding IsNotInstalled, Converter={StaticResource BoolToVis}}" />
+                            <Button Style="{StaticResource LibButton}" Content="Open gallery" Margin="0 0 8 8"
+                                    Command="{Binding OpenCommand}" />
                             <Button Style="{StaticResource LibButton}" Content="Show in Explorer" Margin="0 0 8 8"
                                     Command="{Binding ShowInExplorerCommand}"
                                     IsEnabled="{Binding CanShowInExplorer}" />
@@ -435,6 +140,8 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid.Resources>
                                 <Style TargetType="TextBlock">
@@ -459,9 +166,20 @@
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Engine}"
                                        Visibility="{Binding Engine, Converter={StaticResource NotEmptyStringToVis}}" />
 
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Linked to" Foreground="{StaticResource Ink500ColorBrush}"
+                            <!-- From the AVN table: total of every session started from the Library. -->
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Play time" Foreground="{StaticResource Ink500ColorBrush}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding PlaytimeText}"
+                                       FontWeight="SemiBold" Foreground="{StaticResource Ink100ColorBrush}"
+                                       AutomationProperties.Name="Total play time" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Last played" Foreground="{StaticResource Ink500ColorBrush}"
+                                       Visibility="{Binding LastPlayedText, Converter={StaticResource NotEmptyStringToVis}}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding LastPlayedText}"
+                                       Visibility="{Binding LastPlayedText, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Linked to" Foreground="{StaticResource Ink500ColorBrush}"
                                        Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LinkedText, TargetNullValue='Not linked to a title yet'}"
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding LinkedText, TargetNullValue='Not linked to a title yet'}"
                                        Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
                         </Grid>
                     </StackPanel>
@@ -634,117 +352,58 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
+    <!-- The collections list (LibraryNav) lives in the navigation sidebar, under the Library item; this page shows
+         the row selected there. -->
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300" MinWidth="200" MaxWidth="520" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- ============ LEFT NAV ============ -->
-        <Border Grid.Column="0" Background="{StaticResource Ink900ColorBrush}">
+        <!-- Non-blocking message bar -->
+        <Border x:Name="MessageBar" Grid.Row="0" Margin="24 16 24 0" Padding="16 10" CornerRadius="10"
+                BorderThickness="1"
+                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}"
+                AutomationProperties.LiveSetting="Polite">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{StaticResource Green400Alpha15Brush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Ink800ColorBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                            <Setter Property="Background" Value="{StaticResource Red400Alpha15Brush}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource Red400ColorBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="20 18 16 10">
-                    <TextBlock Text="COLLECTIONS" FontSize="11" FontWeight="SemiBold"
-                               Foreground="{StaticResource Ink500ColorBrush}" />
-                    <TextBlock Text="{Binding SyncDirectory}" FontSize="11" Margin="0 4 0 0"
-                               TextTrimming="CharacterEllipsis" Foreground="{StaticResource Ink600ColorBrush}"
-                               ToolTip="{Binding SyncDirectory}" />
-                </StackPanel>
-
-                <!-- New collection (bottom) -->
-                <Border DockPanel.Dock="Bottom" Padding="12 10 12 14" BorderThickness="0 1 0 0"
-                        BorderBrush="{StaticResource Ink800ColorBrush}">
-                    <StackPanel>
-                        <StackPanel Margin="0 0 0 8"
-                                    Visibility="{Binding IsCreatingCollection, Converter={StaticResource BoolToVis}}">
-                            <TextBox x:Name="NewCollectionBox" Style="{StaticResource LibNameBox}" Height="30"
-                                     Text="{Binding NewCollectionName, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="New collection name"
-                                     IsVisibleChanged="OnEditBoxVisibleChanged"
-                                     LostKeyboardFocus="OnNewCollectionBoxLostFocus">
-                                <TextBox.InputBindings>
-                                    <KeyBinding Key="Enter" Command="{Binding CommitNewCollectionCommand}" />
-                                    <KeyBinding Key="Escape" Command="{Binding CancelNewCollectionCommand}" />
-                                </TextBox.InputBindings>
-                            </TextBox>
-                            <TextBlock Text="{Binding NewCollectionError}" Margin="2 4 0 0" FontSize="11.5"
-                                       TextWrapping="Wrap" Foreground="{StaticResource Red300ColorBrush}"
-                                       Visibility="{Binding NewCollectionError, Converter={StaticResource NotEmptyStringToVis}}" />
-                        </StackPanel>
-                        <Button Style="{StaticResource LibQuietButton}" Focusable="True" HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Left" Padding="8 6"
-                                Command="{Binding StartNewCollectionCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <fluent:SymbolIcon Symbol="Add" FontSize="14" Margin="0 0 8 0" />
-                                <TextBlock Text="New collection" FontSize="13" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Border>
-
-                <ListBox x:Name="Nav" ItemsSource="{Binding Rows}" SelectionMode="Extended"
-                         ItemContainerStyleSelector="{StaticResource NavItemStyleSelector}"
-                         ItemTemplateSelector="{StaticResource NavTemplateSelector}"
-                         Background="Transparent" BorderThickness="0" Padding="0 0 0 8"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         VirtualizingPanel.IsVirtualizing="False"
-                         AutomationProperties.Name="Collections"
-                         AllowDrop="True"
-                         PreviewMouseLeftButtonDown="OnNavPreviewMouseLeftButtonDown"
-                         PreviewMouseLeftButtonUp="OnNavPreviewMouseLeftButtonUp"
-                         PreviewMouseMove="OnNavPreviewMouseMove"
-                         PreviewKeyDown="OnNavPreviewKeyDown"
-                         DragEnter="OnNavDragOver" DragOver="OnNavDragOver" DragLeave="OnNavDragLeave"
-                         Drop="OnNavDrop">
-                    <ListBox.InputBindings>
-                        <KeyBinding Key="F2" Command="{Binding RenameCurrentCommand}" />
-                    </ListBox.InputBindings>
-                </ListBox>
+                <Button DockPanel.Dock="Right" Style="{StaticResource LibQuietButton}" Focusable="True"
+                        Width="26" Height="26" Command="{Binding DismissMessageCommand}" ToolTip="Dismiss"
+                        AutomationProperties.Name="Dismiss message">
+                    <fluent:SymbolIcon Symbol="Dismiss" FontSize="12" />
+                </Button>
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center"
+                           Foreground="{StaticResource Ink100ColorBrush}" />
             </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Column="1" Width="4" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
-                      Background="{StaticResource Ink800ColorBrush}" Focusable="False" />
+        <ContentControl Grid.Row="1" Content="{Binding Current}" Focusable="False"
+                        ContentTemplateSelector="{StaticResource PageTemplateSelector}" />
 
-        <!-- ============ MAIN AREA ============ -->
-        <Grid Grid.Column="2">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <!-- Non-blocking message bar -->
-            <Border x:Name="MessageBar" Grid.Row="0" Margin="24 16 24 0" Padding="16 10" CornerRadius="10"
-                    BorderThickness="1"
-                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}"
-                    AutomationProperties.LiveSetting="Polite">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Background" Value="{StaticResource Green400Alpha15Brush}" />
-                        <Setter Property="BorderBrush" Value="{StaticResource Ink800ColorBrush}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding MessageIsError}" Value="True">
-                                <Setter Property="Background" Value="{StaticResource Red400Alpha15Brush}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource Red400ColorBrush}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource LibQuietButton}" Focusable="True"
-                            Width="26" Height="26" Command="{Binding DismissMessageCommand}" ToolTip="Dismiss"
-                            AutomationProperties.Name="Dismiss message">
-                        <fluent:SymbolIcon Symbol="Dismiss" FontSize="12" />
-                    </Button>
-                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center"
-                               Foreground="{StaticResource Ink100ColorBrush}" />
-                </DockPanel>
-            </Border>
-
-            <ContentControl Grid.Row="1" Content="{Binding Current}" Focusable="False"
-                            ContentTemplateSelector="{StaticResource PageTemplateSelector}" />
-        </Grid>
+        <!-- An entry's gallery ("Open"), over the main area until Back to Library or another row is chosen.
+             The GalleryViewModel template comes from MainWindowResources. -->
+        <ContentControl Grid.Row="1" Content="{Binding Gallery}" Focusable="False">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Gallery}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
     </Grid>
 
 </UserControl>

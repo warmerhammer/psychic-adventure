@@ -1,0 +1,489 @@
+﻿<UserControl x:Class="ImageViewer_AVN.View.Library.Gallery"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Library"
+             xmlns:store="clr-namespace:ImageViewer_AVN.DataModels.Browser.Store"
+             xmlns:comp="clr-namespace:ImageViewer_AVN.View.Components"
+             xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             mc:Ignorable="d"
+             d:DesignHeight="900" d:DesignWidth="1200"
+             d:DataContext="{d:DesignInstance vm:GalleryViewModel}"
+             FontFamily="{StaticResource InkBodyFont}"
+             Foreground="{StaticResource Ink100ColorBrush}">
+
+    <!-- Gallery page of one visual novel, in the Inkwell dark theme of the Library (LibraryShellResources.xaml).
+         Header (cover, details, actions, tags, description, screenshots) / saved scenes / recommended. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="LibraryShellResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="GalleryScrim" Color="{StaticResource Ink950}" Opacity="0.95" />
+
+            <!-- Section card -->
+            <Style x:Key="GallerySection" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource Ink900ColorBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Ink800ColorBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="16" />
+                <Setter Property="Padding" Value="28 24" />
+                <Setter Property="Margin" Value="0 0 0 20" />
+            </Style>
+
+            <Style x:Key="GalleryHeading" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource InkDisplayFont}" />
+                <Setter Property="FontSize" Value="20" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+                <Setter Property="Margin" Value="0 0 0 14" />
+            </Style>
+
+            <Style x:Key="GalleryLabel" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{StaticResource Ink500ColorBrush}" />
+                <Setter Property="Margin" Value="0 0 0 8" />
+            </Style>
+
+            <Style x:Key="GalleryNote" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{StaticResource Ink400ColorBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <!-- Pill (play time, version, release, score) -->
+            <Style x:Key="GalleryPill" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="13" />
+                <Setter Property="Padding" Value="11 4" />
+                <Setter Property="Margin" Value="0 0 8 8" />
+            </Style>
+
+            <!-- Clickable picture card (screenshots, saved scenes, recommended) -->
+            <Style x:Key="GalleryCardButton" TargetType="Button">
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{StaticResource Ink950ColorBrush}" BorderThickness="1"
+                                    BorderBrush="{StaticResource Ink800ColorBrush}" CornerRadius="12">
+                                <ContentPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource Ink800ColorBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber400ColorBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource Ink950ColorBrush}">
+
+        <!-- ============ LOADING ============ -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding TitleString}" FontFamily="{StaticResource InkDisplayFont}" FontSize="28"
+                       Foreground="{StaticResource Ink200ColorBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="Loading…" Style="{StaticResource GalleryNote}" HorizontalAlignment="Center" Margin="0 8 0 0" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding IsLoading, Converter={StaticResource InverseBoolToVis}}">
+            <StackPanel Margin="40 24 40 32" MaxWidth="1180">
+
+                <Button Style="{StaticResource LibQuietButton}" Command="{Binding BackToLibraryCommand}"
+                        HorizontalAlignment="Left" Padding="10 6" Margin="-10 0 0 12"
+                        AutomationProperties.Name="Back to Library">
+                    <StackPanel Orientation="Horizontal">
+                        <fluent:SymbolIcon Symbol="ArrowLeft" FontSize="14" Margin="0 0 8 0" />
+                        <TextBlock Text="Library" FontSize="13" />
+                    </StackPanel>
+                </Button>
+
+                <!-- ============ WHICH VISUAL NOVEL IS THIS? ============ -->
+                <!-- A local visual novel with no source ids: nothing to look its cover and details up by. Likely
+                     catalog titles (from its folder name) or search results; "This is it" saves the ids. -->
+                <Border Style="{StaticResource GallerySection}"
+                        Visibility="{Binding NeedsMatch, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Which visual novel is this?" Style="{StaticResource GalleryHeading}" Margin="0 0 0 4" />
+                        <TextBlock Style="{StaticResource GalleryNote}" FontSize="12" Margin="0 0 0 14" TextWrapping="Wrap"
+                                   Text="Pick it from the catalog to show its cover, details, screenshots and similar titles. It's saved with the visual novel, so you're asked once." />
+
+                        <ItemsControl ItemsSource="{Binding MatchCandidates}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type store:VnStoreItem}">
+                                    <Border Margin="0 0 0 8" Padding="10" CornerRadius="12" BorderThickness="1"
+                                            Background="{StaticResource Ink950ColorBrush}"
+                                            BorderBrush="{StaticResource Ink800ColorBrush}">
+                                        <DockPanel>
+                                            <Grid DockPanel.Dock="Left" Width="60" Height="80" Margin="0 0 14 0">
+                                                <Border CornerRadius="8" Background="{StaticResource Ink800ColorBrush}">
+                                                    <fluent:SymbolIcon Symbol="Image" FontSize="20" Foreground="{StaticResource Ink600ColorBrush}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border CornerRadius="8"
+                                                        Visibility="{Binding Thumbnail, Converter={StaticResource NotEmptyStringToVis}}">
+                                                    <Border.Background>
+                                                        <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                    </Border.Background>
+                                                </Border>
+                                            </Grid>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LibPrimaryButton}" Content="This is it"
+                                                    VerticalAlignment="Center" Margin="12 0 0 0"
+                                                    Command="{Binding DataContext.ConfirmMatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="{Binding Title, StringFormat='This is {0}'}" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{StaticResource Ink100ColorBrush}" ToolTip="{Binding StoreUrl}" />
+                                                <TextBlock Text="{Binding Developer}" FontSize="12" Margin="0 3 0 0" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{StaticResource Ink400ColorBrush}"
+                                                           Visibility="{Binding Developer, Converter={StaticResource NotEmptyStringToVis}}" />
+                                                <TextBlock FontSize="11" Margin="0 3 0 0" Foreground="{StaticResource Ink500ColorBrush}"
+                                                           TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding DateText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Version, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{Binding MatchStatus}" Style="{StaticResource GalleryNote}" Margin="0 0 0 10"
+                                   Visibility="{Binding MatchStatus, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                        <!-- Not listed: search the catalog by title -->
+                        <DockPanel Margin="0 4 0 0">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LibButton}" Content="Search" Margin="8 0 0 0"
+                                    Command="{Binding SearchMatchesCommand}" />
+                            <TextBox Style="{StaticResource LibNameBox}" Height="32"
+                                     Text="{Binding MatchSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Search the catalog by title">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding SearchMatchesCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ HEADER ============ -->
+                <Border Style="{StaticResource GallerySection}" Padding="28">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Cover at its own pixel size (shrunk to fit, never stretched or enlarged); the frame
+                             follows the image. A placeholder while there's none. -->
+                        <Grid Grid.Row="0" Grid.Column="0" Margin="0 0 28 0" VerticalAlignment="Top">
+                            <Border Width="240" Height="320" CornerRadius="12" Background="{StaticResource Ink800ColorBrush}"
+                                    Visibility="{Binding HasCover, Converter={StaticResource InverseBoolToVis}}">
+                                <fluent:SymbolIcon Symbol="Image" FontSize="40" Foreground="{StaticResource Ink600ColorBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border CornerRadius="12" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                    Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.45"
+                                                      Color="{StaticResource InkShadow}" />
+                                </Border.Effect>
+                                <Image Source="{Binding CoverUrl, TargetNullValue={x:Null}}"
+                                       comp:NaturalImageSize.CornerRadius="12" comp:NaturalImageSize.IsEnabled="True"
+                                       MaxWidth="360" MaxHeight="520"
+                                       AutomationProperties.Name="Cover" />
+                            </Border>
+                        </Grid>
+
+                        <!-- Details -->
+                        <StackPanel Grid.Row="0" Grid.Column="1">
+                            <DockPanel>
+                                <!-- AI: not built yet -->
+                                <Button DockPanel.Dock="Right" Style="{StaticResource LibButton}" Command="{Binding AiCommand}"
+                                        Height="32" Padding="12 0" VerticalAlignment="Top"
+                                        ToolTip="AI features are coming soon" AutomationProperties.Name="AI">
+                                    <StackPanel Orientation="Horizontal">
+                                        <fluent:SymbolIcon Symbol="Sparkle" FontSize="14" Margin="0 0 6 0"
+                                                           Foreground="{StaticResource Amber400ColorBrush}" />
+                                        <TextBlock Text="AI" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="{Binding KindString}" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Ink500ColorBrush}" VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <TextBlock Text="{Binding TitleString}" FontFamily="{StaticResource InkDisplayFont}" FontSize="34"
+                                       FontWeight="SemiBold" Foreground="{StaticResource Ink50ColorBrush}"
+                                       TextWrapping="Wrap" Margin="0 6 0 4" />
+
+                            <StackPanel Orientation="Horizontal" Margin="0 0 0 16">
+                                <TextBlock Text="{Binding DeveloperString}" FontSize="14" Foreground="{StaticResource Ink300ColorBrush}" />
+                                <TextBlock Text="  ·  " FontSize="14" Foreground="{StaticResource Ink600ColorBrush}"
+                                           Visibility="{Binding HasDeveloperAndEngine, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text="{Binding EngineString}" FontSize="14" Foreground="{StaticResource Ink300ColorBrush}" />
+                            </StackPanel>
+
+                            <!-- Pills: play time first -->
+                            <WrapPanel Margin="0 0 0 10">
+                                <Border Style="{StaticResource GalleryPill}" BorderBrush="{StaticResource Amber400Alpha40Brush}"
+                                        ToolTip="Total play time of the sessions started from this app"
+                                        AutomationProperties.Name="Total play time">
+                                    <StackPanel Orientation="Horizontal">
+                                        <fluent:SymbolIcon Symbol="Clock" FontSize="13" Margin="0 0 6 0"
+                                                           Foreground="{StaticResource Amber400ColorBrush}" />
+                                        <TextBlock Text="{Binding PlaytimeText}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource Ink50ColorBrush}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource GalleryPill}"
+                                        Visibility="{Binding LastPlayedText, Converter={StaticResource NotEmptyStringToVis}}">
+                                    <TextBlock Text="{Binding LastPlayedText}" FontSize="12" Foreground="{StaticResource Ink200ColorBrush}" />
+                                </Border>
+                                <Border Style="{StaticResource GalleryPill}"
+                                        Visibility="{Binding VersionString, Converter={StaticResource NotEmptyStringToVis}}">
+                                    <TextBlock FontSize="12" Foreground="{StaticResource Ink200ColorBrush}">
+                                        <Run Text="Version" Foreground="{StaticResource Ink500ColorBrush}" />
+                                        <Run Text="{Binding VersionString, Mode=OneWay}" />
+                                    </TextBlock>
+                                </Border>
+                                <Border Style="{StaticResource GalleryPill}"
+                                        Visibility="{Binding ReleasedString, Converter={StaticResource NotEmptyStringToVis}}">
+                                    <TextBlock Text="{Binding ReleasedString}" FontSize="12" Foreground="{StaticResource Ink200ColorBrush}" />
+                                </Border>
+                                <Border Style="{StaticResource GalleryPill}"
+                                        Visibility="{Binding ScoreString, Converter={StaticResource NotEmptyStringToVis}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <fluent:SymbolIcon Symbol="Star" IconVariant="Filled" FontSize="12" Margin="0 0 5 0"
+                                                           Foreground="{StaticResource Amber400ColorBrush}" />
+                                        <TextBlock Text="{Binding ScoreString}" FontSize="12" Foreground="{StaticResource Ink200ColorBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </WrapPanel>
+
+                            <!-- Actions -->
+                            <WrapPanel Margin="0 0 0 6">
+                                <Button Style="{StaticResource LibPrimaryButton}" Command="{Binding PlayCommand}" Margin="0 0 8 8"
+                                        AutomationProperties.Name="Play">
+                                    <StackPanel Orientation="Horizontal">
+                                        <fluent:SymbolIcon Symbol="Play" IconVariant="Filled" FontSize="14" Margin="0 0 8 0"
+                                                           Foreground="{StaticResource Ink950ColorBrush}" />
+                                        <TextBlock Text="Play" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource LibButton}" Content="Show in Explorer" Margin="0 0 8 8"
+                                        Command="{Binding ShowInExplorerCommand}"
+                                        Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
+                                <Button Style="{StaticResource LibButton}" Content="Store page" Margin="0 0 8 8"
+                                        Command="{Binding OpenStorePageCommand}" ToolTip="{Binding StoreUrl}" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource GalleryNote}" Margin="0 0 0 10"
+                                       Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                            <!-- Every tag -->
+                            <TextBlock Text="TAGS" Style="{StaticResource GalleryLabel}" Margin="0 8 0 8"
+                                       Visibility="{Binding HasTags, Converter={StaticResource BoolToVis}}" />
+                            <ItemsControl ItemsSource="{Binding Tags}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Ink800ColorBrush}" CornerRadius="11"
+                                                Padding="10 3" Margin="0 0 6 6">
+                                            <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource Ink200ColorBrush}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Margin="0 10 0 0" FontSize="12" Foreground="{StaticResource Ink500ColorBrush}"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding SourcesString, Converter={StaticResource NotEmptyStringToVis}}">
+                                <Run Text="On" />
+                                <Run Text="{Binding SourcesString, Mode=OneWay}" Foreground="{StaticResource Ink300ColorBrush}" />
+                            </TextBlock>
+                        </StackPanel>
+
+                        <!-- Description, then the screenshots under it -->
+                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 24 0 0">
+                            <Border Height="1" Background="{StaticResource Ink800ColorBrush}" Margin="0 0 0 20" />
+
+                            <TextBlock Text="About" Style="{StaticResource GalleryHeading}" />
+                            <TextBlock Text="{Binding Description}" FontSize="14" LineHeight="22" TextWrapping="Wrap"
+                                       Foreground="{StaticResource Ink200ColorBrush}" MaxWidth="900" HorizontalAlignment="Left"
+                                       Visibility="{Binding HasDescription, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="No description in the catalog for this title." Style="{StaticResource GalleryNote}"
+                                       Visibility="{Binding HasDescription, Converter={StaticResource InverseBoolToVis}}" />
+
+                            <TextBlock Text="SCREENSHOTS" Style="{StaticResource GalleryLabel}" Margin="0 24 0 10" />
+                            <ItemsControl ItemsSource="{Binding GalleryThumbs}" Focusable="False" Margin="-4 0 0 0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:GalleryShot}">
+                                        <Button Style="{StaticResource GalleryCardButton}" Margin="4" Width="232" Height="131"
+                                                Command="{Binding DataContext.ViewPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="Screenshot">
+                                            <Border CornerRadius="11" Margin="1">
+                                                <Border.Background>
+                                                    <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                </Border.Background>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding ScreenshotsStatus}" Style="{StaticResource GalleryNote}"
+                                       Visibility="{Binding ScreenshotsStatus, Converter={StaticResource NotEmptyStringToVis}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ============ SAVED SCENES ============ -->
+                <Border Style="{StaticResource GallerySection}">
+                    <StackPanel>
+                        <TextBlock Text="Saved scenes" Style="{StaticResource GalleryHeading}" />
+                        <ItemsControl ItemsSource="{Binding SavedScenes}" Focusable="False" Margin="-6 0 0 0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:GalleryScene}">
+                                    <Border Width="248" Margin="6" Background="{StaticResource Ink950ColorBrush}"
+                                            BorderBrush="{StaticResource Ink800ColorBrush}" BorderThickness="1" CornerRadius="12">
+                                        <StackPanel>
+                                            <Button Style="{StaticResource GalleryCardButton}" Height="140"
+                                                    Command="{Binding DataContext.ViewSceneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" ToolTip="View full size"
+                                                    AutomationProperties.Name="{Binding Caption}">
+                                                <Grid>
+                                                    <fluent:SymbolIcon Symbol="Image" FontSize="28" Foreground="{StaticResource Ink600ColorBrush}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <Border CornerRadius="11 11 0 0" Margin="1"
+                                                            Visibility="{Binding Thumbnail, Converter={StaticResource NotEmptyStringToVis}}">
+                                                        <Border.Background>
+                                                            <ImageBrush ImageSource="{Binding Thumbnail, TargetNullValue={x:Null}}" Stretch="UniformToFill" />
+                                                        </Border.Background>
+                                                    </Border>
+                                                </Grid>
+                                            </Button>
+                                            <DockPanel Margin="12 10 10 12">
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LibButton}" Height="30" Padding="12 0"
+                                                        Content="Load" VerticalAlignment="Center"
+                                                        Command="{Binding DataContext.LoadSceneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" ToolTip="Start the visual novel at this save" />
+                                                <StackPanel Margin="0 0 8 0">
+                                                    <TextBlock Text="{Binding Caption}" FontSize="13" FontWeight="Medium"
+                                                               Foreground="{StaticResource Ink100ColorBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding SavedText}" FontSize="11" Margin="0 2 0 0"
+                                                               Foreground="{StaticResource Ink500ColorBrush}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding SavedScenesStatus}" Style="{StaticResource GalleryNote}"
+                                   Visibility="{Binding SavedScenesStatus, Converter={StaticResource NotEmptyStringToVis}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ RECOMMENDED ============ -->
+                <Border Style="{StaticResource GallerySection}">
+                    <StackPanel>
+                        <TextBlock Text="Recommended" Style="{StaticResource GalleryHeading}" Margin="0 0 0 4" />
+                        <TextBlock Text="Popular visual novels that share this one's strongest tags."
+                                   Style="{StaticResource GalleryNote}" FontSize="12" Margin="0 0 0 14" />
+                        <ItemsControl ItemsSource="{Binding Recommended}" Focusable="False" Margin="-6 0 0 0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type store:VnStoreItem}">
+                                    <Button Style="{StaticResource GalleryCardButton}" Width="164" Margin="6"
+                                            Command="{Binding DataContext.OpenRecommendedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" ToolTip="{Binding StoreUrl}"
+                                            AutomationProperties.Name="{Binding Title}">
+                                        <StackPanel>
+                                            <Grid Height="218">
+                                                <fluent:SymbolIcon Symbol="Image" FontSize="28" Foreground="{StaticResource Ink600ColorBrush}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Border CornerRadius="11 11 0 0" Margin="1"
+                                                        Visibility="{Binding Thumbnail, Converter={StaticResource NotEmptyStringToVis}}">
+                                                    <Border.Background>
+                                                        <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                    </Border.Background>
+                                                </Border>
+                                            </Grid>
+                                            <StackPanel Margin="10 8 10 10">
+                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                                           MaxHeight="36" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{StaticResource Ink100ColorBrush}" />
+                                                <DockPanel Margin="0 4 0 0">
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                                                Visibility="{Binding ScoreText, Converter={StaticResource NotEmptyStringToVis}}">
+                                                        <fluent:SymbolIcon Symbol="Star" IconVariant="Filled" FontSize="11" Margin="0 0 3 0"
+                                                                           Foreground="{StaticResource Amber400ColorBrush}" />
+                                                        <TextBlock Text="{Binding ScoreText}" FontSize="11"
+                                                                   Foreground="{StaticResource Ink300ColorBrush}" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Developer}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{StaticResource Ink500ColorBrush}" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding RecommendedStatus}" Style="{StaticResource GalleryNote}"
+                                   Visibility="{Binding RecommendedStatus, Converter={StaticResource NotEmptyStringToVis}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============ FULL-SIZE PREVIEW ============ -->
+        <!-- A screenshot or saved scene over the page; a click anywhere (or Esc) closes it. -->
+        <Grid Background="{StaticResource GalleryScrim}" Cursor="Hand"
+              Visibility="{Binding IsPreviewOpen, Converter={StaticResource BoolToVis}}">
+            <Grid.InputBindings>
+                <MouseBinding Gesture="LeftClick" Command="{Binding ClosePreviewCommand}" />
+            </Grid.InputBindings>
+            <Image Source="{Binding PreviewShot.Url, FallbackValue={x:Null}, TargetNullValue={x:Null}}"
+                   Stretch="Uniform" StretchDirection="DownOnly" Margin="48"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+        </Grid>
+    </Grid>
+</UserControl>

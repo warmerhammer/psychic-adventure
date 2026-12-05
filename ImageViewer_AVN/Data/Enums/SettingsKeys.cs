@@ -49,6 +49,9 @@ public static class SettingsKeys
     /// <summary>"true" hides visual novels already in the library from the Wishlist page. Default "false".</summary>
     public const string WishlistHideOwned = "WishlistHideOwned";
 
+    /// <summary>"true" keeps the store browser's filter row open (the filters toggle) until the user turns it off.</summary>
+    public const string StoreFiltersOpen = "StoreFiltersOpen";
+
     public static string DownloadsFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
@@ -70,7 +73,8 @@ public static class SettingsKeys
         [SteamPath] = "",
         [SteamAutoAddNewVns] = "false",
         [SteamAutoAddEnabledAt] = "",
-        [WishlistHideOwned] = "false"
+        [WishlistHideOwned] = "false",
+        [StoreFiltersOpen] = "false"
     };
 }
 

@@ -3,7 +3,13 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using ImageViewer_AVN.DataModels;
+using ImageViewer_AVN.Services.Catalog;
 using ImageViewer_AVN.DataModels.Browser.Store;
+using ImageViewer_AVN.Data.Enums;
+using ImageViewer_AVN.Services.ScrapingEngine;
+using ImageViewer_AVN.View;
+using Microsoft.Extensions.DependencyInjection;
 using RelayCommand = ImageViewer_AVN.Commands.RelayCommand;
 
 namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
@@ -47,6 +53,8 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
     private string _statusText = "";
     private string _tagSearchText = "";
     private bool _isTagDropdownOpen;
+    private bool _isExcludeDropdownOpen;
+    private string _excludeSearchText = "";
     private bool _suppressTagReload;
     private VnSortOption _selectedSort = null!;
     private bool _isSortDropdownOpen;
@@ -161,6 +169,44 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
 
     public bool HasSelectedTags => SelectedTags.Count > 0;
 
+    /// <summary>Tags results must not have (the "Exclude tags" dropdown), in the order picked.</summary>
+    public ObservableCollection<VnTagOption> ExcludedTags { get; } = [];
+
+    public bool HasExcludedTags => ExcludedTags.Count > 0;
+
+    /// <summary>Any tag picked or excluded: shows the Clear button.</summary>
+    public bool HasTagFilters => HasSelectedTags || HasExcludedTags;
+
+    /// <summary>The "Exclude tags" dropdown's own view over <see cref="TagOptions"/>, filtered by <see cref="ExcludeSearchText"/>.</summary>
+    public ICollectionView ExcludeOptionsView { get; }
+
+    public string ExcludeSearchText
+    {
+        get => _excludeSearchText;
+        set
+        {
+            if (_excludeSearchText == value) return;
+            _excludeSearchText = value;
+            OnPropertyChanged(nameof(ExcludeSearchText));
+            ExcludeOptionsView.Refresh();
+        }
+    }
+
+    public bool IsExcludeDropdownOpen
+    {
+        get => _isExcludeDropdownOpen;
+        set
+        {
+            if (_isExcludeDropdownOpen == value) return;
+            _isExcludeDropdownOpen = value;
+            OnPropertyChanged(nameof(IsExcludeDropdownOpen));
+            if (!value) ExcludeSearchText = "";
+        }
+    }
+
+    /// <summary>The ids of <see cref="ExcludedTags"/>, for the query.</summary>
+    protected IReadOnlyList<string> ExcludedTagIds => ExcludedTags.Select(t => t.Id).ToList();
+
     public string TagSearchText
     {
         get => _tagSearchText;
@@ -184,6 +230,29 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
             _isTagDropdownOpen = value;
             OnPropertyChanged(nameof(IsTagDropdownOpen));
             if (!value) TagSearchText = "";
+        }
+    }
+
+    /// <summary>Without the app's settings (tests): shared by every store browser for this run.</summary>
+    private static bool _filtersOpenFallback;
+
+    private static GlobalContext? Settings => App.ServiceProvider?.GetService<GlobalContext>();
+
+    /// <summary>
+    /// The filters toggle: the filter row stays open until the user turns it off, on every store page (going back,
+    /// a new tab) and after a restart. Saved as <see cref="SettingsKeys.StoreFiltersOpen"/>.
+    /// </summary>
+    public bool AreFiltersOpen
+    {
+        get => Settings is { } settings
+            ? settings.GetSetting(SettingsKeys.StoreFiltersOpen) == "true"
+            : _filtersOpenFallback;
+        set
+        {
+            if (AreFiltersOpen == value) return;
+            if (Settings is { } settings) settings.SetSetting(SettingsKeys.StoreFiltersOpen, value ? "true" : "false");
+            else _filtersOpenFallback = value;
+            OnPropertyChanged(nameof(AreFiltersOpen));
         }
     }
 
@@ -580,6 +649,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
     public ICommand OpenDetailsCommand { get; }
     public ICommand GetCommand { get; }
     public ICommand ToggleWishlistCommand { get; }
+
+    /// <summary>Middle-click or right-click on a card: its own page (F95zone thread, VNDB, Steam) in a background tab.</summary>
+    public ICommand OpenInNewTabCommand { get; }
+
+    /// <summary>Right-click on a card: its own page in a new main window.</summary>
+    public ICommand OpenInNewWindowCommand { get; }
     public ICommand ShowTagsCommand { get; }
 
     /// <summary>Opens one of a card's source links (a <see cref="SourceLink"/>; the card item is found by the view).</summary>
@@ -590,6 +665,9 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
     public ICommand PreviousPageCommand { get; }
     public ICommand LoadMoreCommand { get; }
     public ICommand RemoveTagCommand { get; }
+
+    /// <summary>The (x) on an excluded tag's pill.</summary>
+    public ICommand RemoveExcludedTagCommand { get; }
     public ICommand ClearTagsCommand { get; }
     public ICommand SetSortCommand { get; }
     public ICommand ClearSearchCommand { get; }
@@ -611,6 +689,8 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
             if (p is string mode) ViewMode = mode;
         });
         OpenStorePageCommand = new RelayCommand(OnOpenStorePage);
+        OpenInNewTabCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewTab));
+        OpenInNewWindowCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewWindow));
         OpenDetailsCommand = new RelayCommand(OnOpenDetails);
         OpenWishlistCommand = new RelayCommand(_ =>
         {
@@ -636,6 +716,10 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         RemoveTagCommand = new RelayCommand(p =>
         {
             if (p is VnTagOption tag) tag.IsSelected = false;
+        });
+        RemoveExcludedTagCommand = new RelayCommand(p =>
+        {
+            if (p is VnTagOption tag) tag.IsExcluded = false;
         });
         ClearTagsCommand = new RelayCommand(_ => ClearTags());
         ClearSearchCommand = new RelayCommand(_ => FilterText = "");
@@ -670,6 +754,14 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
             o is VnTagOption t &&
             (string.IsNullOrWhiteSpace(TagSearchText) ||
              t.Name.Contains(TagSearchText.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        ExcludeOptionsView = new ListCollectionView(TagOptions)
+        {
+            Filter = o =>
+                o is VnTagOption t &&
+                (string.IsNullOrWhiteSpace(ExcludeSearchText) ||
+                 t.Name.Contains(ExcludeSearchText.Trim(), StringComparison.OrdinalIgnoreCase))
+        };
     }
 
     // ---- Saved searches: the whole search / filter state as one SearchConfig ----
@@ -679,6 +771,7 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
     {
         Text = FilterText.Trim(),
         Tags = SelectedTags.Select(t => new SearchConfigTag(t.Id, t.Name)).ToList(),
+        ExcludedTags = ExcludedTags.Select(t => new SearchConfigTag(t.Id, t.Name)).ToList(),
         Sites = SelectedSiteIds.ToList(),
         Sort = SelectedSort.Value,
         DateRangeIndex = _dateRangeIndex,
@@ -701,18 +794,8 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
 
             foreach (var site in SiteOptions) site.IsSelected = config.Sites.Contains(site.Id);
 
-            foreach (var tag in config.Tags)
-            {
-                var option = TagOptions.FirstOrDefault(t => t.Id == tag.Id);
-                if (option == null)
-                {
-                    option = new VnTagOption(tag.Id, tag.Name);
-                    option.PropertyChanged += OnTagOptionChanged;
-                    TagOptions.Add(option);
-                }
-
-                option.IsSelected = true;
-            }
+            foreach (var tag in config.Tags) TagOption(tag).IsSelected = true;
+            foreach (var tag in config.ExcludedTags) TagOption(tag).IsExcluded = true;
 
             _dateRangeIndex = Math.Clamp(config.DateRangeIndex, 0, DateRangeOptions.Count - 1);
             foreach (var option in DateRangeOptions) option.IsSelected = option.Index == _dateRangeIndex;
@@ -728,10 +811,22 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         foreach (var name in new[]
                  {
                      nameof(FilterText), nameof(SelectedSort), nameof(HasSelectedSites), nameof(HasSelectedTags),
+                     nameof(HasExcludedTags), nameof(HasTagFilters),
                      nameof(DateRangeIndex), nameof(DateRangeText), nameof(ContentFilterIndex),
                      nameof(ContentFilterText)
                  })
             OnPropertyChanged(name);
+    }
+
+    /// <summary>The option for a saved tag, added to the list when the list doesn't have it (yet).</summary>
+    private VnTagOption TagOption(SearchConfigTag tag)
+    {
+        var option = TagOptions.FirstOrDefault(t => t.Id == tag.Id);
+        if (option != null) return option;
+        option = new VnTagOption(tag.Id, tag.Name);
+        option.PropertyChanged += OnTagOptionChanged;
+        TagOptions.Add(option);
+        return option;
     }
 
     /// <summary>Fetches one page of store results. <paramref name="pageIndex"/> is the store's own 0-based page.</summary>
@@ -748,6 +843,7 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
     protected void ReplaceTagOptions(IEnumerable<VnTagOption> tagOptions)
     {
         var selectedIds = SelectedTags.Select(t => t.Id).ToHashSet();
+        var excludedIds = ExcludedTags.Select(t => t.Id).ToHashSet();
         foreach (var option in TagOptions) option.PropertyChanged -= OnTagOptionChanged;
 
         _suppressTagReload = true;
@@ -756,15 +852,16 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
             TagOptions.Clear();
             foreach (var option in tagOptions.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase))
             {
-                var existing = SelectedTags.FirstOrDefault(t => t.Id == option.Id);
+                var existing = SelectedTags.Concat(ExcludedTags).FirstOrDefault(t => t.Id == option.Id);
                 var item = existing ?? option;
                 if (existing == null && selectedIds.Contains(option.Id)) item.IsSelected = true;
+                if (existing == null && excludedIds.Contains(option.Id)) item.IsExcluded = true;
                 item.PropertyChanged += OnTagOptionChanged;
                 TagOptions.Add(item);
             }
 
-            // Keep selected tags the new list lacks, so they can still be removed.
-            foreach (var tag in SelectedTags.Where(t => !TagOptions.Contains(t)).ToList())
+            // Keep picked and excluded tags the new list lacks, so they can still be removed.
+            foreach (var tag in SelectedTags.Concat(ExcludedTags).Where(t => !TagOptions.Contains(t)).ToList())
             {
                 tag.PropertyChanged += OnTagOptionChanged;
                 TagOptions.Add(tag);
@@ -786,23 +883,59 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
 
     private void OnTagOptionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(VnTagOption.IsSelected) || sender is not VnTagOption tag) return;
+        if (sender is not VnTagOption tag) return;
+        switch (e.PropertyName)
+        {
+            case nameof(VnTagOption.IsSelected):
+                // Picking a tag takes it off the excluded list, and excluding it takes it off the picked one.
+                if (tag is { IsSelected: true, IsExcluded: true }) WithoutReload(() => tag.IsExcluded = false);
+                Sync(SelectedTags, tag, tag.IsSelected);
+                break;
+            case nameof(VnTagOption.IsExcluded):
+                if (tag is { IsExcluded: true, IsSelected: true }) WithoutReload(() => tag.IsSelected = false);
+                Sync(ExcludedTags, tag, tag.IsExcluded);
+                break;
+            default:
+                return;
+        }
 
-        if (tag.IsSelected && !SelectedTags.Contains(tag)) SelectedTags.Add(tag);
-        else if (!tag.IsSelected) SelectedTags.Remove(tag);
         OnPropertyChanged(nameof(HasSelectedTags));
-
+        OnPropertyChanged(nameof(HasExcludedTags));
+        OnPropertyChanged(nameof(HasTagFilters));
         if (!_suppressTagReload) _ = ReloadAsync();
+
+        static void Sync(ObservableCollection<VnTagOption> list, VnTagOption tag, bool isIn)
+        {
+            if (isIn && !list.Contains(tag)) list.Add(tag);
+            else if (!isIn) list.Remove(tag);
+        }
     }
 
+    private void WithoutReload(Action change)
+    {
+        var suppressed = _suppressTagReload;
+        _suppressTagReload = true;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            _suppressTagReload = suppressed;
+        }
+    }
+
+    /// <summary>The Clear button: every picked and excluded tag.</summary>
     private void ClearTags()
     {
-        if (SelectedTags.Count == 0) return;
+        if (!HasTagFilters) return;
         _suppressTagReload = true;
         try
         {
             foreach (var tag in SelectedTags.ToList())
                 tag.IsSelected = false;
+            foreach (var tag in ExcludedTags.ToList())
+                tag.IsExcluded = false;
         }
         finally
         {
@@ -1025,6 +1158,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         OpenUrl(item.StoreUrl);
     }
 
+    private void OpenStorePageIn(object? parameter, OpenTarget target)
+    {
+        if (parameter is not VnStoreItem item || string.IsNullOrEmpty(item.StoreUrl)) return;
+        RequestOpen(OpenRequest.ForUrl(item.StoreUrl, target));
+    }
+
     private void OpenUrl(string url)
     {
         SearchQuery = url;
@@ -1049,6 +1188,13 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         if (!string.IsNullOrEmpty(url) && Services.Library.LinkPolicy.IsAllowed(url)) OpenUrl(url);
         else OnOpenStorePage(item);
     }
+
+    /// <summary>
+    /// Looks up the main image shown when hovering one of <paramref name="item"/>'s source links, the first time it's
+    /// hovered, when the catalog doesn't have one (itch.io, Steam pages known only from VNDB).
+    /// </summary>
+    public Task LoadSourceImageAsync(VnStoreItem item, SourceLink link) =>
+        VnCardActions.LoadSourceImageAsync(link, () => ResolveSourceUrlAsync(item, link));
 
     /// <summary>The page of <paramref name="item"/> on a source whose URL isn't known up front. Null = not found.</summary>
     protected virtual Task<string?> ResolveSourceUrlAsync(VnStoreItem item, SourceLink link) =>

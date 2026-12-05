@@ -23,7 +23,8 @@ public sealed record ImportHistoryRecord(
     string? FailureReason,
     DateTimeOffset At,
     string Title = "",
-    string? Engine = null);
+    string? Engine = null,
+    string? Note = null);
 
 public interface IImportHistoryRepo
 {

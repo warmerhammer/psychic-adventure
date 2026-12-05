@@ -40,7 +40,7 @@ dotnet test  ImageViewer_AVN.Core.Tests                        # runs on Linux t
 - [x] Phase 3: Import Manager (watch folders, New tab, extraction, destinations)
 - [x] Phase 4: Steam library reader and Steam links
 - [x] Phase 5: Store cards and the visual novel details page
-- [ ] Phase 6: Wishlist page and matching downloads
+- [x] Phase 6: Wishlist page and matching downloads
 - [ ] Phase 7: Shared reviews and backend (not yet specified)
 
 Update this checklist when a phase is merged.

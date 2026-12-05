@@ -48,7 +48,8 @@
                       $(TestsDir)LibraryFileFormatTests.cs;
                       $(TestsDir)LibraryServiceTests.cs;
                       $(TestsDir)SteamLibraryTests.cs;
-                      $(TestsDir)VnDetailsServiceTests.cs"
+                      $(TestsDir)VnDetailsServiceTests.cs;
+                      $(TestsDir)DownloadMatchingTests.cs"
              LinkBase="Shared" />
   </ItemGroup>
 

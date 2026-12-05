@@ -188,6 +188,7 @@ public partial class App : Application
 
         // Steam library and ownership (docs/ARCHITECTURE.md, "Steam" and "Ownership")
         services.AddSingleton<ISteamSettings>(sp => (LibrarySettings)sp.GetRequiredService<ILibrarySettings>());
+        services.AddSingleton<IWishlistPageSettings>(sp => (LibrarySettings)sp.GetRequiredService<ILibrarySettings>());
         services.AddSingleton<SqliteSteamLibraryStore>();
         services.AddSingleton<ISteamLibraryStore>(sp => sp.GetRequiredService<SqliteSteamLibraryStore>());
         services.AddSingleton<ISteamVnCatalog>(sp => sp.GetRequiredService<SqliteSteamLibraryStore>());
@@ -213,8 +214,13 @@ public partial class App : Application
         services.AddSingleton<IImportStore, SqliteImportStore>();
         services.AddSingleton<IImportHistoryRepo>(sp => sp.GetRequiredService<IImportStore>());
         services.AddSingleton<ArchiveImporter>();
+        // Suggests which visual novel a download is (wishlist first, then the catalog); applied only when confirmed.
+        services.AddSingleton<ICatalogTitleSearch>(_ => new SqliteCatalogTitleSearch(ConnectionStringFactory.Build()));
+        services.AddSingleton(sp => new DownloadMatcher(sp.GetRequiredService<IWishlistService>(),
+            sp.GetRequiredService<ICatalogTitleSearch>()));
         services.AddSingleton<ImportQueue>();
         services.AddSingleton<IImportDialogs, WpfImportDialogs>();
+        services.AddSingleton<ImageViewer_AVN.ViewModels.Workspaces.Browser.IVnTitlePicker, ImageViewer_AVN.View.Browser.WpfVnTitlePicker>();
 
         // Register ViewModels
         services.AddTransient<ImportPanelViewModel>();

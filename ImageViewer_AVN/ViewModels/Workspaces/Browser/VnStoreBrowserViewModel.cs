@@ -286,6 +286,26 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
     /// <summary>Where the results were scrolled to when a details page was opened; restored on the way back.</summary>
     public double SavedScrollOffset { get; set; }
 
+    private int _wishlistCount;
+
+    /// <summary>How many visual novels are on the wishlist (the header button's badge).</summary>
+    public int WishlistCount
+    {
+        get => _wishlistCount;
+        private set
+        {
+            if (_wishlistCount == value) return;
+            _wishlistCount = value;
+            OnPropertyChanged(nameof(WishlistCount));
+            OnPropertyChanged(nameof(HasWishlist));
+        }
+    }
+
+    public bool HasWishlist => WishlistCount > 0;
+
+    /// <summary>Opens the Wishlist page in this tab.</summary>
+    public ICommand OpenWishlistCommand { get; }
+
     /// <summary>Filters the titles that are already fetched (title, developer, tags). Resets to page 1.</summary>
     public string FilterText
     {
@@ -672,6 +692,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         OpenInNewTabCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewTab));
         OpenInNewWindowCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewWindow));
         OpenDetailsCommand = new RelayCommand(OnOpenDetails);
+        OpenWishlistCommand = new RelayCommand(_ =>
+        {
+            LeavingPage?.Invoke(this, EventArgs.Empty);
+            RequestNavigate(new WishlistViewModel());
+        });
+        _ = RefreshWishlistCountAsync();
         GetCommand = new AsyncRelayCommand<VnStoreItem?>(item => item == null ? Task.CompletedTask : _cardActions.GetAsync(item));
         ToggleWishlistCommand = new AsyncRelayCommand<VnStoreItem?>(item =>
             item == null ? Task.CompletedTask : _cardActions.ToggleWishlistAsync(item));
@@ -1091,12 +1117,26 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
         RequestNavigate(new VnDetailsViewModel(item));
     }
 
+    private async Task RefreshWishlistCountAsync()
+    {
+        if (_cardActions.Wishlist == null) return;
+        try
+        {
+            WishlistCount = (await _cardActions.Wishlist.ListAsync()).Count;
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync($"{GetType().Name} > RefreshWishlistCountAsync() :: {ex.Message}");
+        }
+    }
+
     private async void OnWishlistChanged(object? sender, DataModels.Library.VnKey key)
     {
         try
         {
             var matching = _allItems.Where(i => i.Key == key).ToList();
             if (matching.Count > 0) await _cardActions.MarkWishlistedAsync(matching);
+            await RefreshWishlistCountAsync();
         }
         catch (Exception ex)
         {

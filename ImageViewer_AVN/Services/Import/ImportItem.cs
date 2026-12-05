@@ -20,6 +20,9 @@ public sealed class ImportItem : ObservableObject
     private double _progress;
     private string? _reason;
     private bool _isSelected;
+    private TitleMatch? _suggestion;
+    private TitleMatch? _match;
+    private bool _isMatching;
 
     public ImportItem(FileInfo file, ImportFileKind kind, DateTimeOffset arrivedAt, Guid? destinationId)
     {
@@ -120,6 +123,55 @@ public sealed class ImportItem : ObservableObject
         ImportItemStatus.Installer => "Installer: run manually",
         _ => ""
     };
+
+    // ---------------------------------------------------------------- which visual novel it is
+
+    /// <summary>A suggested title, shown as a chip with Accept / Change / Clear. Never applied by itself.</summary>
+    public TitleMatch? Suggestion
+    {
+        get => _suggestion;
+        set
+        {
+            if (SetProperty(ref _suggestion, value)) NotifyMatch();
+        }
+    }
+
+    /// <summary>The title the user confirmed. Only this is written into the visual novel's .vnlib.json on import.</summary>
+    public TitleMatch? Match
+    {
+        get => _match;
+        set
+        {
+            if (SetProperty(ref _match, value)) NotifyMatch();
+        }
+    }
+
+    /// <summary>Looking for a suggestion.</summary>
+    public bool IsMatching
+    {
+        get => _isMatching;
+        set
+        {
+            if (SetProperty(ref _isMatching, value)) NotifyMatch();
+        }
+    }
+
+    /// <summary>The chip: the confirmed match, else the suggestion.</summary>
+    public string? MatchText => (Match ?? Suggestion)?.ChipText;
+
+    public bool HasMatch => Match != null;
+    public bool HasSuggestion => Match == null && Suggestion != null;
+
+    /// <summary>Nothing suggested or chosen: the row offers "Link to a title…".</summary>
+    public bool CanLink => IsArchive && !IsMatching && Match == null && Suggestion == null;
+
+    private void NotifyMatch()
+    {
+        OnPropertyChanged(nameof(MatchText));
+        OnPropertyChanged(nameof(HasMatch));
+        OnPropertyChanged(nameof(HasSuggestion));
+        OnPropertyChanged(nameof(CanLink));
+    }
 
     internal CancellationTokenSource? Cancellation { get; set; }
 

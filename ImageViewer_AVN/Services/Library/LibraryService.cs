@@ -464,8 +464,35 @@ public sealed class LibraryService : IDisposable
     });
 
     /// <summary>
+    /// Links a local visual novel to a known title (only ever from the user's choice: an accepted import match or
+    /// "Link to a title…"). Writes <paramref name="title"/> and <paramref name="sourceIds"/> into its sidecar; ids the
+    /// choice doesn't have are cleared, so a wrong earlier link doesn't linger. The folder keeps its name.
+    /// </summary>
+    public Task LinkToTitleAsync(Guid entryId, string title, VnSourceIds sourceIds) => RunAsync(() =>
+    {
+        var (entry, _) = RequireEntry(entryId);
+        if (entry.Kind != LibraryEntryKind.LocalVn)
+            throw new InvalidOperationException("Only local visual novels can be linked to a title.");
+        if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("The title is empty.", nameof(title));
+
+        var sidecarPath = Path.Combine(entry.Path, VnSidecar.FileName);
+        var sidecar = LibraryJson.TryRead<VnSidecar>(sidecarPath) ?? entry.Sidecar!;
+        sidecar.Title = title.Trim();
+        sidecar.SourceIds = new VnSourceIds
+        {
+            Vndb = sourceIds.Vndb, Steam = sourceIds.Steam, Itch = sourceIds.Itch, F95 = sourceIds.F95,
+            Extra = sidecar.SourceIds.Extra // fields from a newer version of the app
+        };
+        Suppress(sidecarPath);
+        LibraryJson.Write(sidecarPath, sidecar);
+        _sidecarCache.Remove(sidecarPath);
+        return 0;
+    });
+
+    /// <summary>
     /// Saves which catalog title a local visual novel is (its VNDB, F95zone and Steam ids) in its sidecar, after the
-    /// user confirmed the match. Its itch.io link and anything else in the sidecar are kept.
+    /// user confirmed the match on its gallery page. Unlike <see cref="LinkToTitleAsync"/>, its title, itch.io link and
+    /// anything else in the sidecar are kept.
     /// </summary>
     public Task SetSourceIdsAsync(Guid entryId, string? vndbId, long? f95ThreadId, long? steamAppId) => RunAsync(() =>
     {

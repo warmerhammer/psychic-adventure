@@ -58,7 +58,7 @@
         </StackPanel>
     </DataTemplate>
 
-    <!-- Round wishlist toggle (a heart; filled amber once on the wishlist) -->
+    <!-- Round wishlist toggle (a star; filled amber once on the wishlist) -->
     <Style x:Key="VnCardRoundButtonBase" TargetType="Button">
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="34" />

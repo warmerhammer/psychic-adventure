@@ -401,6 +401,13 @@ CREATE TABLE IF NOT EXISTS ImportHistory
 CREATE INDEX IF NOT EXISTS IX_ImportHistory_AtUtc
     ON ImportHistory (AtUtc);
 
+-- A note on an import, e.g. "Matched wishlist entry: Eternum" (a separate table so ImportHistory needs no new column).
+CREATE TABLE IF NOT EXISTS ImportHistoryNotes
+(
+    HistoryId TEXT PRIMARY KEY REFERENCES ImportHistory (Id) ON DELETE CASCADE,
+    Note      TEXT NOT NULL
+);
+
 -- ========== Steam library (SteamLibraryService) ==========
 
 -- The user's choice for one installed Steam app: "This is a visual novel" (1) or unmarked although the catalog

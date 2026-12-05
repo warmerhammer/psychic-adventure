@@ -106,3 +106,69 @@ public class VnDetailsViewModelTests
         Assert.Equal("★★★☆☆", row.Stars);
     }
 }
+
+// Phase 6: the Wishlist page's search, "Hide VNs I already have" and sort.
+public class WishlistViewModelTests
+{
+    private static WishlistRow Row(string title, int daysAgo, bool owned = false, string developer = "")
+    {
+        var entry = new WishlistEntry(VnKey.F95(title.Length * 100 + daysAgo), title, null,
+            new VnSourceIds { F95 = title.Length * 100 + daysAgo }, DateTimeOffset.UtcNow.AddDays(-daysAgo));
+        return new WishlistRow(entry, new VnStoreItem { Title = title, Developer = developer }) { IsOwned = owned };
+    }
+
+    private static readonly WishlistRow[] Rows =
+    [
+        Row("Eternum", 3, owned: true),
+        Row("Being a DIK", 1, developer: "DrPinkCake"),
+        Row("Away From Home", 2)
+    ];
+
+    private static IEnumerable<string> Titles(string search = "", bool hideOwned = false, string sort = "added") =>
+        WishlistViewModel.Arrange(Rows, search, hideOwned, sort).Select(r => r.Entry.Title);
+
+    [Fact]
+    public void Newest_first_by_default() =>
+        Assert.Equal(["Being a DIK", "Away From Home", "Eternum"], Titles());
+
+    [Fact]
+    public void Sorts_by_title_and_owned_first()
+    {
+        Assert.Equal(["Away From Home", "Being a DIK", "Eternum"], Titles(sort: "title"));
+        Assert.Equal(["Eternum", "Being a DIK", "Away From Home"], Titles(sort: "owned"));
+    }
+
+    [Fact]
+    public void Hides_owned_only_when_asked()
+    {
+        Assert.Contains("Eternum", Titles());
+        Assert.DoesNotContain("Eternum", Titles(hideOwned: true));
+    }
+
+    [Fact]
+    public void Searches_titles_and_developers()
+    {
+        Assert.Equal(["Away From Home"], Titles("away"));
+        Assert.Equal(["Being a DIK"], Titles("pinkcake"));
+    }
+
+    [Fact]
+    public void An_entry_maps_to_its_catalog_card_VNDB_first()
+    {
+        Assert.Equal("v17", WishlistViewModel.CardKeyOf(new VnSourceIds { Vndb = "V17", F95 = 5 })?.Id);
+        Assert.Equal("f95:5", WishlistViewModel.CardKeyOf(new VnSourceIds { F95 = 5, Steam = 9 })?.Id);
+        Assert.Equal("steam:9", WishlistViewModel.CardKeyOf(new VnSourceIds { Steam = 9 })?.Id);
+        Assert.Null(WishlistViewModel.CardKeyOf(new VnSourceIds { Itch = "https://x.itch.io/y" }));
+    }
+
+    [Fact]
+    public void A_title_the_catalog_lacks_still_gets_a_card()
+    {
+        var card = WishlistViewModel.CardFor(new WishlistEntry(VnKey.Steam(9), "Steam Only", "https://img/c.jpg",
+            new VnSourceIds { Steam = 9 }, DateTimeOffset.UtcNow));
+        Assert.Equal("Steam Only", card.Title);
+        Assert.Equal("https://img/c.jpg", card.Thumbnail);
+        Assert.Equal(9, card.SteamAppId);
+        Assert.True(card.IsOnWishlist);
+    }
+}

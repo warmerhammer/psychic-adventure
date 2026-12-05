@@ -120,6 +120,10 @@
                             <Button Style="{StaticResource LibButton}" Content="Choose program…" Margin="0 0 8 8"
                                     Command="{Binding ChangeExecutableCommand}"
                                     Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
+                            <Button Style="{StaticResource LibButton}" Content="{Binding LinkButtonText}" Margin="0 0 8 8"
+                                    Command="{Binding LinkToTitleCommand}"
+                                    ToolTip="Pick which visual novel this is, so the wishlist and the store show it as yours. The folder isn't renamed."
+                                    Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
                             <Button Style="{StaticResource LibButton}" Content="Remove from collection" Margin="0 0 8 8"
                                     Command="{Binding RemoveFromCollectionCommand}"
                                     ToolTip="Sends the link file to the Recycle Bin. The game itself isn't touched."
@@ -132,6 +136,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -171,6 +176,11 @@
                                        Visibility="{Binding LastPlayedText, Converter={StaticResource NotEmptyStringToVis}}" />
                             <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding LastPlayedText}"
                                        Visibility="{Binding LastPlayedText, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Linked to" Foreground="{StaticResource Ink500ColorBrush}"
+                                       Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding LinkedText, TargetNullValue='Not linked to a title yet'}"
+                                       Visibility="{Binding IsLocal, Converter={StaticResource BoolToVis}}" />
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>

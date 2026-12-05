@@ -12,6 +12,7 @@ using ImageViewer_AVN.DataModels;
 using ImageViewer_AVN.Interfaces.Library;
 using ImageViewer_AVN.Services.Import;
 using ImageViewer_AVN.Services.Library;
+using ImageViewer_AVN.ViewModels.Workspaces.Browser;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -66,6 +67,9 @@ public sealed class ImportHistoryRow(ImportHistoryRecord record, ImportManagerVi
     public string Engine => Record.Engine is null or "Unknown" ? "—" : VnDetector.DisplayName(Record.Engine);
     public string SourceName => Path.GetFileName(Record.SourcePath);
 
+    /// <summary>"Matched wishlist entry: …" and the like; null for a plain import.</summary>
+    public string? Note => Record.Note;
+
     /// <summary>The collection it's in now (it may have been moved since), or where it was imported to.</summary>
     public string DestinationName
     {
@@ -100,6 +104,7 @@ public sealed class ImportManagerViewModel : WorkspaceViewModel
     private readonly ImportQueue _queue;
     private readonly ILibrarySettings _settings;
     private readonly IImportDialogs _dialogs;
+    private readonly IVnTitlePicker? _titlePicker;
     private readonly IMessenger? _messenger;
     private readonly ILogger _logger;
     private readonly DispatcherTimer? _messageTimer;
@@ -119,7 +124,7 @@ public sealed class ImportManagerViewModel : WorkspaceViewModel
 
     public ImportManagerViewModel(ImportQueue queue, LibraryService library, ILibrarySettings settings,
         IImportDialogs dialogs, IMessenger? messenger = null, ILogger<ImportManagerViewModel>? logger = null,
-        SteamSettingsViewModel? steamSettings = null)
+        SteamSettingsViewModel? steamSettings = null, IVnTitlePicker? titlePicker = null)
     {
         DisplayName = "Import Manager";
         Steam = steamSettings;
@@ -127,6 +132,7 @@ public sealed class ImportManagerViewModel : WorkspaceViewModel
         Library = library;
         _settings = settings;
         _dialogs = dialogs;
+        _titlePicker = titlePicker;
         _messenger = messenger;
         _logger = (ILogger?)logger ?? NullLogger.Instance;
 
@@ -152,6 +158,10 @@ public sealed class ImportManagerViewModel : WorkspaceViewModel
         ImportSelectedCommand = new AsyncRelayCommand(() => ImportAsync(SelectedItems.ToList()));
         DismissSelectedCommand = new AsyncRelayCommand(() => _queue.DismissAsync(SelectedItems.ToList()));
         ClearSelectionCommand = new RelayCommand(() => { foreach (var item in Items) item.IsSelected = false; });
+
+        AcceptMatchCommand = new RelayCommand<ImportItem>(item => { if (item != null) _queue.AcceptMatch(item); });
+        ChangeMatchCommand = new RelayCommand<ImportItem>(PickTitle);
+        ClearMatchCommand = new RelayCommand<ImportItem>(item => { if (item != null) _queue.ClearMatch(item); });
 
         CommitNewCollectionCommand = new AsyncRelayCommand(CommitNewCollectionAsync);
         CancelNewCollectionCommand = new RelayCommand(CancelNewCollection);
@@ -229,6 +239,25 @@ public sealed class ImportManagerViewModel : WorkspaceViewModel
     {
         _settings.DefaultDestinationCollectionId = Library.ReadLater?.Id == id ? null : id;
         OnPropertyChanged(nameof(DefaultDestinationId));
+    }
+
+    // ================================================================ matching downloads to titles
+
+    /// <summary>Confirms the suggested title ("Wishlist: …" / "Catalog: …"); the import then links to it.</summary>
+    public ICommand AcceptMatchCommand { get; }
+
+    /// <summary>"Change" and "Link to a title…": the user picks the title in the title picker.</summary>
+    public ICommand ChangeMatchCommand { get; }
+
+    /// <summary>Drops the suggestion or confirmed match; the import then links to nothing.</summary>
+    public ICommand ClearMatchCommand { get; }
+
+    private void PickTitle(ImportItem? item)
+    {
+        if (item == null || item.IsBusy || _titlePicker == null) return;
+        var current = item.Match ?? item.Suggestion;
+        var match = _titlePicker.Pick(item.FileName, current?.Title ?? DownloadNames.Clean(item.FileName));
+        if (match != null) _queue.SetMatch(item, match);
     }
 
     public ICommand ChangeSyncDirectoryCommand { get; }

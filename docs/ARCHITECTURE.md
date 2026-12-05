@@ -28,6 +28,7 @@ Two separate places, never mixed:
 | `SteamPath` | Steam's folder, when the registry doesn't know it. Empty means detect it. | empty |
 | `SteamAutoAddNewVns` | Newly installed Steam visual novels get a link in the default destination. | `false` |
 | `SteamAutoAddEnabledAt` | When auto-add was turned on: only installs first seen after this are added. | empty |
+| `WishlistHideOwned` | The Wishlist page's "Hide VNs I already have" toggle (`IWishlistPageSettings`). | `false` |
 | `StoreFiltersOpen` | The store browser's filters toggle: the filter row stays open on every store page until turned off. | `false` |
 
 They use the existing settings mechanism: `GlobalContext.GetSetting` / `SetSetting` over `UserSettingsRepo.Settings`.
@@ -156,8 +157,43 @@ and `AllAsync` is the details page's Sources list.
     novel the first time they are listed (made-up `SampleReader_NN` authors, text starting "Sample review:",
     `IsSample = 1`) until shared reviews exist (Phase 7).
   - Import history stays in `Interfaces/Library/ILibraryMetadataRepos.cs` (`IImportHistoryRepo`).
-- Exception: **play time** (and the saved scenes tied to it) lives in the existing `AVN` table, one row per library
+- Exception: **play time** (and the saved scenes tied to it) lives in the existing `AVN` table, one row per library
   entry with **`AVNId` = the entry's id** (see "Play time and saved scenes" below).
+
+## Wishlist page
+
+- `WishlistViewModel` + `View/Browser/WishlistPage.xaml`, opened from the heart button (with a count badge) in the
+  store browser's header. The store browser is also the home page, so this one button covers both.
+- Each entry is a shared `VnCard`: the catalog's card when it has the title (`CatalogRepo.GetCardsAsync`, VNDB id
+  first, then the F95zone thread, then the Steam app), else a card built from the stored entry. The ownership badge
+  is live, so an imported or Steam-installed visual novel shows it while it stays on the wishlist.
+- Under each card: a select box, the date added and Remove. The toolbar has a search box (title and developer), sort
+  (date added, newest first / title / owned first), "Hide VNs I already have" (off by default, saved) and
+  "Remove selected". The empty state points to the store browser.
+- The page follows `IWishlistService.Changed` and `IVnOwnershipService.Changed`, so adding or removing on the details
+  page shows straight away. Only the user's clicks remove entries.
+
+## Matching downloads to titles
+
+- `Services/Import/DownloadMatching.cs`, WPF-free and tested on Linux:
+  - `DownloadNames` cleans a file name: archive extensions, brackets, versions (`v0.9.1`, `1.2.3a`), build words
+    (pc, win, linux, mac, market, final, public, x64, …), camel case and separators.
+  - `TitleSimilarity.Score` compares the file's words with a title (run-together forms, containment, fuzzy word
+    overlap, and "every title word is in the file name"). `Threshold` is 0.75.
+  - `DownloadMatcher.SuggestAsync` returns the best wishlist entry at or above the threshold, else the best catalog
+    title (`SqliteCatalogTitleSearch`: VNDB title keys and titles, unmatched F95zone threads and Steam games).
+- **Never applied silently.** `ImportQueue` stores the result as the row's `Suggestion`. Only `Match`, set by
+  Accept, Change (the title picker) or "Link to a title…", is used by the import. Clear drops both.
+- On import with a `Match`, `LibraryService.LinkToTitleAsync` writes the title and source ids into the new entry's
+  `.vnlib.json` (the folder keeps its name), and the history record gets the match's `VnKey`, title and a note
+  ("Matched wishlist entry: …" / "Matched catalog entry: …"). The wishlist entry stays.
+- Suggestions and confirmed matches live only in memory: after a restart the row is suggested again.
+- **Title picker** (`IVnTitlePicker`, `WpfVnTitlePicker` → `View/Browser/VnTitlePickerWindow.xaml`,
+  `VnTitlePickerViewModel`): a modal window with a search box, "From your wishlist" then "From the catalog" as
+  shared cards. The catalog's own search runs first; when it finds nothing, the matcher's word search does. Clicking
+  a card picks it; Cancel or Esc changes nothing.
+- **Library:** a local visual novel's details panel shows "Linked to" (its ids) and "Link to a title…" /
+  "Change linked title…", which uses the same picker and `LinkToTitleAsync`.
 
 ## Visual novel cards and the details page
 
@@ -292,7 +328,9 @@ Old `ImportIntent` rows stay in the database but are not shown.
   Cancel, Show in Explorer, Dismiss). Multi-select gives the bulk Set destination / Import selected / Dismiss bar.
   Every destination dropdown ends with "+ New collection…", which opens an inline name box; the row's choice reverts
   until the collection exists. A watch folder inside the sync directory (or the reverse) is refused.
-- **History tab:** what was imported, when, where to, and the engine, with Show in Library (`NavigateTo("Library")` +
+- **Match chip** (Phase 6, see "Matching downloads to titles"): under an archive's name, "Wishlist: …" or
+  "Catalog: …" with Accept / Change / Clear, or "Link to a title…" when nothing matched.
+- **History tab:** what was imported, when, where to, the engine and any match note, with Show in Library (`NavigateTo("Library")` +
   `ShowLibraryEntry`) and Open folder.
 
 **Watching** (`Services/Import`):
@@ -343,6 +381,8 @@ Old `ImportIntent` rows stay in the database but are not shown.
 - `ImportSeenFiles (Path, Size, ModifiedTicks, Reason, SeenUtc)`.
 - `ImportHistory (Id, VnKey, LibraryEntryId, Title, SourcePath, DestinationPath, Engine, Outcome, FailureReason,
   AtUtc)`. The History tab shows the latest 500 rows with Outcome Imported.
+- `ImportHistoryNotes (HistoryId, Note)`: the "Matched wishlist entry: …" note. It is a separate table because the
+  schema has no `ALTER TABLE` migrations.
 
 RAR shares SharpCompress's reader path with ZIP, but it has not been tried with real .rar files.
 

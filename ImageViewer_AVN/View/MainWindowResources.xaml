@@ -35,6 +35,11 @@
         <browservw:VnStoreBrowser />
     </DataTemplate>
 
+    <!-- The Wishlist page, opened from the store browser's header -->
+    <DataTemplate DataType="{x:Type browser:WishlistViewModel}">
+        <browservw:WishlistPage />
+    </DataTemplate>
+
     <!-- A visual novel's details page, opened from a card -->
     <DataTemplate DataType="{x:Type browser:VnDetailsViewModel}">
         <browservw:VnDetailsPage />

@@ -46,6 +46,9 @@ public static class SettingsKeys
     /// <summary>When auto-add was turned on (ISO 8601); only installs first seen after that are added.</summary>
     public const string SteamAutoAddEnabledAt = "SteamAutoAddEnabledAt";
 
+    /// <summary>"true" hides visual novels already in the library from the Wishlist page. Default "false".</summary>
+    public const string WishlistHideOwned = "WishlistHideOwned";
+
     /// <summary>"true" keeps the store browser's filter row open (the filters toggle) until the user turns it off.</summary>
     public const string StoreFiltersOpen = "StoreFiltersOpen";
 
@@ -70,6 +73,7 @@ public static class SettingsKeys
         [SteamPath] = "",
         [SteamAutoAddNewVns] = "false",
         [SteamAutoAddEnabledAt] = "",
+        [WishlistHideOwned] = "false",
         [StoreFiltersOpen] = "false"
     };
 }

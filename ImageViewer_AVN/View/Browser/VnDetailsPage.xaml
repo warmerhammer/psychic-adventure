@@ -207,15 +207,17 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Cover -->
-                <Border Height="400" VerticalAlignment="Top" CornerRadius="16"
-                        Background="{StaticResource Ink800ColorBrush}">
-                    <Border CornerRadius="16">
-                        <Border.Background>
-                            <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
-                        </Border.Background>
-                    </Border>
-                </Border>
+                <!-- Cover: the whole picture, at the column's width and its own proportions (a portrait cover is
+                     tall, a wide banner short), never cropped. Rounded with a mask, as a picture can't clip itself. -->
+                <Grid VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <Border x:Name="CoverMask" CornerRadius="16" Background="White" />
+                    <Image Source="{Binding Cover, TargetNullValue={x:Null}}" Stretch="Uniform" MaxHeight="600"
+                           RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.OpacityMask>
+                            <VisualBrush Visual="{Binding ElementName=CoverMask}" />
+                        </Image.OpacityMask>
+                    </Image>
+                </Grid>
 
                 <StackPanel Grid.Column="1" Margin="36 0 0 0">
                     <!-- Owned, on wishlist -->
@@ -240,23 +242,13 @@
                                Foreground="{StaticResource Ink400ColorBrush}"
                                Visibility="{Binding ReleaseText, Converter={StaticResource NotEmptyStringToVis}}" />
 
-                    <!-- Actions: Get, wishlist; Play when it's in the library -->
+                    <!-- Actions: wishlist ("Get ↗" is hidden for now; GetCommand is kept); Play when it's in the library -->
                     <WrapPanel Margin="0 20 0 0">
-                        <Button Style="{StaticResource DetailsAmberButton}" Margin="0 0 10 10"
-                                ToolTip="Open the developer's page (or the best known page) in your browser"
-                                Command="{Binding GetCommand}" CommandParameter="{Binding Item}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Get" VerticalAlignment="Center" />
-                                <fluent:FluentIcon Icon="Open" IconSize="Size16" Margin="8 0 0 0"
-                                                   VerticalAlignment="Center"
-                                                   Foreground="{StaticResource Ink950ColorBrush}" />
-                            </StackPanel>
-                        </Button>
                         <Button Style="{StaticResource DetailsGhostButton}" Margin="0 0 10 10"
                                 Command="{Binding ToggleItemWishlistCommand}"
                                 Visibility="{Binding CanWishlist, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
-                                <fluent:FluentIcon Icon="Heart" IconSize="Size16"
+                                <fluent:FluentIcon Icon="Star" IconSize="Size16"
                                                    Margin="0 0 8 0" VerticalAlignment="Center"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                                 <TextBlock Text="{Binding WishlistText}" VerticalAlignment="Center" />

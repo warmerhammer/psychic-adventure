@@ -164,8 +164,8 @@ and `AllAsync` is the details page's Sources list.
 - **One card everywhere**: `View/Components/VnCard` (`VnCard.cs`, styles and templates in `VnCard.xaml`, merged in
   `App.xaml`). Its DataContext is a `VnStoreItem`; `Layout` is `Grid` (16:9 cover on top) or `Row` (list view).
   The page passes itself as `Host`, an `IVnCardHost` (`ViewModels/Workspaces/Browser/VnCardActions.cs`) whose
-  commands handle the card's clicks. Each card shows the ownership badge (live), an "On Wishlist" badge, a heart
-  toggle and "Get ↗". A click anywhere else opens the details page. Middle-click, or the right-click menu, opens the
+  commands handle the card's clicks. Each card shows the ownership badge (live), an "On Wishlist" badge, a star
+  toggle. "Get ↗" is hidden for now (its command and template are kept). A click anywhere else opens the details page. Middle-click, or the right-click menu, opens the
   card's own page (F95zone thread, VNDB, Steam) in a new tab or window. Hovering a site link shows that site's main
   image (looked up on first hover when the catalog doesn't have it, `VnCardActions.LoadSourceImageAsync`). `VnCardActions` holds the shared Get and
   wishlist logic. There is no Download button: the app never downloads a visual novel itself.

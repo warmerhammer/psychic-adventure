@@ -250,7 +250,7 @@
     </Style>
 
     <!-- ============ Grid layout ============ -->
-    <!-- 16:9 cover, then title (+ Get), developer, sources, tags, summary, stats. -->
+    <!-- 16:9 cover, then title, developer, sources, tags, summary, stats. -->
     <DataTemplate x:Key="VnCardGridTemplate">
         <Border x:Name="Card" CornerRadius="16" BorderThickness="1"
                 Background="{StaticResource Ink900ColorBrush}"
@@ -331,19 +331,13 @@
                             ToolTip="Add to Wishlist"
                             Command="{Binding Host.ToggleWishlistCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                             CommandParameter="{Binding}">
-                        <fluent:FluentIcon x:Name="WishlistIcon" Icon="Heart" IconSize="Size16"
+                        <fluent:FluentIcon x:Name="WishlistIcon" Icon="Star" IconSize="Size16"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </Button>
                 </Grid>
 
                 <StackPanel Margin="20">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource VnCardPillButton}"
-                                Margin="12 0 0 0" VerticalAlignment="Center"
-                                ToolTip="Open the developer's page (or the best known page) in your browser"
-                                ContentTemplate="{StaticResource VnCardGetContent}"
-                                Command="{Binding Host.GetCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
-                                CommandParameter="{Binding}" />
                         <TextBlock x:Name="Title" Text="{Binding Title}"
                                    FontFamily="{StaticResource InkDisplayFont}" FontSize="18"
                                    FontWeight="Medium" TextTrimming="CharacterEllipsis"
@@ -467,7 +461,7 @@
     </DataTemplate>
 
     <!-- ============ Row layout ============ -->
-    <!-- Cover on the left; title, developer, sources (+ wishlist toggle), tags, summary, stats, Get on the right. -->
+    <!-- Cover on the left; title, developer, sources (+ wishlist toggle), tags, summary, stats on the right. -->
     <DataTemplate x:Key="VnCardRowTemplate">
         <Border x:Name="Row" Padding="16" CornerRadius="16" BorderThickness="1"
                 Background="{StaticResource Ink900ColorBrush}"
@@ -519,17 +513,13 @@
                     <DockPanel DockPanel.Dock="Top">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"
                                     Margin="12 0 0 0">
-                            <Button Style="{StaticResource VnCardPillButton}" VerticalAlignment="Center"
-                                    ToolTip="Open the developer's page (or the best known page) in your browser"
-                                    ContentTemplate="{StaticResource VnCardGetContent}"
-                                    Command="{Binding Host.GetCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
-                                    CommandParameter="{Binding}" />
-                            <Button x:Name="RowWishlist" Margin="8 0 0 0"
+                            <!-- "Get ↗" is hidden for now (Host.GetCommand and VnCardGetContent are kept) -->
+                            <Button x:Name="RowWishlist"
                                     Style="{StaticResource VnCardRoundButton}"
                                     ToolTip="Add to Wishlist"
                                     Command="{Binding Host.ToggleWishlistCommand, RelativeSource={RelativeSource AncestorType=card:VnCard}}"
                                     CommandParameter="{Binding}">
-                                <fluent:FluentIcon x:Name="RowWishlistIcon" Icon="Heart" IconSize="Size16"
+                                <fluent:FluentIcon x:Name="RowWishlistIcon" Icon="Star" IconSize="Size16"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                             </Button>
                         </StackPanel>

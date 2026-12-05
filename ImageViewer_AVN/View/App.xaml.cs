@@ -189,6 +189,7 @@ public partial class App : Application
             sp.GetRequiredService<ICatalogTitleSearch>()));
         services.AddSingleton<ImportQueue>();
         services.AddSingleton<IImportDialogs, WpfImportDialogs>();
+        services.AddSingleton<ImageViewer_AVN.ViewModels.Workspaces.Browser.IVnTitlePicker, ImageViewer_AVN.View.Browser.WpfVnTitlePicker>();
 
         // Register ViewModels
         services.AddTransient<ImportPanelViewModel>();

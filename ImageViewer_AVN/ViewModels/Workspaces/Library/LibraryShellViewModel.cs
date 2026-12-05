@@ -8,6 +8,10 @@ using ImageViewer_AVN.DataModels.Library;
 using ImageViewer_AVN.Interfaces.Library;
 using ImageViewer_AVN.Services.Library;
 using ImageViewer_AVN.Services.Steam;
+using ImageViewer_AVN.Services.Import;
+using ImageViewer_AVN.View;
+using ImageViewer_AVN.ViewModels.Workspaces.Browser;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -830,6 +834,7 @@ public sealed class EntryRowViewModel : LibraryNavRow
         ChangeExecutableCommand = new AsyncRelayCommand(() => Shell.RunActionAsync("Choosing the program",
             () => Shell.Launcher.ChooseExecutableAsync(Entry)));
         SelectCommand = new RelayCommand(() => Shell.Select(this));
+        LinkToTitleCommand = new AsyncRelayCommand(LinkToTitleAsync);
     }
 
     public LibraryEntry Entry { get; }
@@ -898,6 +903,40 @@ public sealed class EntryRowViewModel : LibraryNavRow
     public ICommand InstallViaSteamCommand { get; }
 
     public ICommand SelectCommand { get; }
+
+    /// <summary>
+    /// "Link to a title…" for a local visual novel: the user picks the title, which is written into its .vnlib.json
+    /// (title and VNDB / F95zone / Steam ids) so the wishlist and the store show it as owned. The folder isn't renamed.
+    /// </summary>
+    public ICommand LinkToTitleCommand { get; }
+
+    /// <summary>The ids the visual novel is linked to ("VNDB v17 · F95zone 1234"), or null when it has none.</summary>
+    public string? LinkedText => Entry.Sidecar?.SourceIds is { } ids ? DescribeIds(ids) : null;
+
+    public bool IsLinked => LinkedText != null;
+
+    public string LinkButtonText => IsLinked ? "Change linked title…" : "Link to a title…";
+
+    internal static string? DescribeIds(VnSourceIds ids)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(ids.Vndb)) parts.Add($"VNDB {ids.Vndb}");
+        if (ids.F95 is { } f95) parts.Add($"F95zone {f95}");
+        if (ids.Steam is { } steam) parts.Add($"Steam {steam}");
+        if (!string.IsNullOrWhiteSpace(ids.Itch)) parts.Add("itch.io");
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private Task LinkToTitleAsync() => Shell.RunActionAsync("Linking to a title", async () =>
+    {
+        if (!IsLocal || App.ServiceProvider?.GetService<IVnTitlePicker>() is not { } picker) return;
+        // Unlinked: start from the folder name, cleaned like a download's ("BeingADik-0.9.1-pc" → "Being A Dik").
+        var query = IsLinked ? Title : DownloadNames.Clean(System.IO.Path.GetFileName(Entry.Path));
+        var match = picker.Pick(Title, query.Length > 0 ? query : Title);
+        if (match == null) return; // cancelled: nothing changes
+        await Shell.Library.LinkToTitleAsync(Entry.Id, match.Title, match.SourceIds);
+        Shell.ShowMessage($"Linked to “{match.Title}”. The folder wasn't renamed.", isError: false);
+    });
 
     /// <summary>Only from a click on Play: never launches on its own.</summary>
     private Task PlayAsync() => Shell.RunActionAsync($"Starting “{Title}”", async () =>

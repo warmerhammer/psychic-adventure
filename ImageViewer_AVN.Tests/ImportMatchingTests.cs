@@ -18,7 +18,7 @@ public class LinkToTitleTests : LibraryFixture
     {
         var folder = MakeVn(MakeCollection("Read Later"), "BeingADik-0.9.1-pc");
         await Library.StartAsync();
-        var entry = Entry("BeingADik-0.9.1-pc");
+        var entry = Entry("BeingADik"); // the title guessed from the folder name (LibraryNames.GuessTitle)
 
         await Library.LinkToTitleAsync(entry.Id, "Being a DIK", new VnSourceIds { Vndb = "v10", F95 = 301 });
 

@@ -73,6 +73,11 @@ public sealed class SqliteImportStore(IDbConnectionFactory factory) : IImportSto
             cmd.Parameters.AddWithValue("$failure", (object?)record.FailureReason ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$at", record.At.UtcDateTime.ToString("O"));
             await cmd.ExecuteNonQueryAsync(ct);
+            if (record.Note == null) return;
+
+            cmd.CommandText = "INSERT OR REPLACE INTO ImportHistoryNotes (HistoryId, Note) VALUES ($id, $note)";
+            cmd.Parameters.AddWithValue("$note", record.Note);
+            await cmd.ExecuteNonQueryAsync(ct);
         }, ct);
 
     public async Task<IReadOnlyList<ImportHistoryRecord>> ListAsync(VnKey? vn = null, int limit = 100, CancellationToken ct = default)
@@ -81,10 +86,11 @@ public sealed class SqliteImportStore(IDbConnectionFactory factory) : IImportSto
         await RunAsync(async cmd =>
         {
             cmd.CommandText = """
-                SELECT Id, VnKey, LibraryEntryId, Title, SourcePath, DestinationPath, Engine, Outcome, FailureReason, AtUtc
-                FROM ImportHistory
-                WHERE $vn IS NULL OR VnKey = $vn
-                ORDER BY AtUtc DESC
+                SELECT h.Id, h.VnKey, h.LibraryEntryId, h.Title, h.SourcePath, h.DestinationPath, h.Engine, h.Outcome,
+                       h.FailureReason, h.AtUtc, n.Note
+                FROM ImportHistory h LEFT JOIN ImportHistoryNotes n ON n.HistoryId = h.Id
+                WHERE $vn IS NULL OR h.VnKey = $vn
+                ORDER BY h.AtUtc DESC
                 LIMIT $limit
                 """;
             cmd.Parameters.AddWithValue("$vn", (object?)vn?.Value ?? DBNull.Value);
@@ -103,7 +109,8 @@ public sealed class SqliteImportStore(IDbConnectionFactory factory) : IImportSto
                     Text(8),
                     DateTimeOffset.Parse(reader.GetString(9), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
                     reader.GetString(3),
-                    Text(6)));
+                    Text(6),
+                    Text(10)));
             }
         }, ct);
         return records;

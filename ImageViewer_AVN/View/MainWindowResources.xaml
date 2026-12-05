@@ -35,6 +35,11 @@
         <browservw:VnStoreBrowser />
     </DataTemplate>
 
+    <!-- A visual novel's details page, opened from a card -->
+    <DataTemplate DataType="{x:Type browser:VnDetailsViewModel}">
+        <browservw:VnDetailsPage />
+    </DataTemplate>
+
     <!-- Searches page: trending / popular / saved searches and history -->
     <DataTemplate DataType="{x:Type browser:SavedSearchesViewModel}">
         <browservw:SavedSearches />

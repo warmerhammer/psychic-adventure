@@ -17,15 +17,15 @@ namespace ImageViewer_AVN.ViewModels.Workspaces.Browser;
 /// <summary>
 /// Grid/list browser for visual novels (used by the home page catalog, <see cref="HomePageViewModel"/>).
 /// Subclasses supply the tag list, sort orders and the paged query; everything else
-/// (tag chaining, site chips, previous/next paging, search, Read Later) lives here.
-/// Rendered by VnStoreBrowser.xaml.
+/// (tag chaining, site chips, previous/next paging, search, the cards' Get and wishlist buttons) lives here.
+/// Rendered by VnStoreBrowser.xaml, with a <c>VnCard</c> per title; a card click opens its <see cref="VnDetailsViewModel"/>.
 /// </summary>
 /// <remarks>
 /// Stores return large pages (36-60 titles), but the view shows <see cref="ItemsPerPage"/> at a time
 /// (three rows of three cards). Store pages are buffered in <see cref="_allItems"/> and the next one is
 /// fetched only when the user pages past what is already buffered.
 /// </remarks>
-public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
+public abstract class VnStoreBrowserViewModel : WorkspaceViewModel, IVnCardHost
 {
     /// <summary>Cards per page: three rows of three.</summary>
     public const int ItemsPerPage = 9;
@@ -33,8 +33,7 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
     // Store pages fetched per click at most, so a local filter that matches nothing can't page through the whole store.
     private const int MaxFetchesPerPageTurn = 5;
 
-    // Read Later list, kept for the app session (shared by every store browser).
-    private static readonly HashSet<string> ReadLaterUrls = new(StringComparer.OrdinalIgnoreCase);
+    private readonly VnCardActions _cardActions = new();
 
     /// <summary>Every title fetched from the store so far for the current tags/sort/free filter.</summary>
     private readonly List<VnStoreItem> _allItems = [];
@@ -240,6 +239,12 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
 
     /// <summary>Raised when the results should be scrolled back to the top (new grid page, reload, mode switch).</summary>
     public event EventHandler? ScrollToTopRequested;
+
+    /// <summary>Raised just before a card opens its details page, so the view can save <see cref="SavedScrollOffset"/>.</summary>
+    public event EventHandler? LeavingPage;
+
+    /// <summary>Where the results were scrolled to when a details page was opened; restored on the way back.</summary>
+    public double SavedScrollOffset { get; set; }
 
     /// <summary>Filters the titles that are already fetched (title, developer, tags). Resets to page 1.</summary>
     public string FilterText
@@ -581,14 +586,15 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
 
     public ICommand SetViewModeCommand { get; }
     public ICommand OpenStorePageCommand { get; }
+    public ICommand OpenDetailsCommand { get; }
+    public ICommand GetCommand { get; }
+    public ICommand ToggleWishlistCommand { get; }
 
-    /// <summary>Right-click / middle-click on a card: its store page in a background tab.</summary>
+    /// <summary>Middle-click or right-click on a card: its own page (F95zone thread, VNDB, Steam) in a background tab.</summary>
     public ICommand OpenInNewTabCommand { get; }
 
-    /// <summary>Right-click on a card: its store page in a new main window.</summary>
+    /// <summary>Right-click on a card: its own page in a new main window.</summary>
     public ICommand OpenInNewWindowCommand { get; }
-    public ICommand InstallCommand { get; }
-    public ICommand ToggleReadLaterCommand { get; }
     public ICommand ShowTagsCommand { get; }
 
     /// <summary>Opens one of a card's source links (a <see cref="SourceLink"/>; the card item is found by the view).</summary>
@@ -622,8 +628,16 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
         OpenStorePageCommand = new RelayCommand(OnOpenStorePage);
         OpenInNewTabCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewTab));
         OpenInNewWindowCommand = new RelayCommand(p => OpenStorePageIn(p, OpenTarget.NewWindow));
-        InstallCommand = new RelayCommand(OnOpenStorePage);
-        ToggleReadLaterCommand = new RelayCommand(OnToggleReadLater);
+        OpenDetailsCommand = new RelayCommand(OnOpenDetails);
+        GetCommand = new AsyncRelayCommand<VnStoreItem?>(item => item == null ? Task.CompletedTask : _cardActions.GetAsync(item));
+        ToggleWishlistCommand = new AsyncRelayCommand<VnStoreItem?>(item =>
+            item == null ? Task.CompletedTask : _cardActions.ToggleWishlistAsync(item));
+        _cardActions.Failed += (_, message) =>
+        {
+            if (string.IsNullOrEmpty(NoticeText)) NoticeText = message;
+        };
+        // The wishlist can change elsewhere (the details page, another tab): keep the fetched cards' marks current.
+        if (_cardActions.Wishlist != null) _cardActions.Wishlist.Changed += OnWishlistChanged;
         ShowTagsCommand = new RelayCommand(ShowTags);
         OpenSourceCommand = new AsyncRelayCommand<SourceLinkRequest?>(OnOpenSourceAsync);
         CloseDetailsCommand = new RelayCommand(_ => IsDetailsOpen = false);
@@ -893,12 +907,9 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
                 }
 
                 // Popularity-sorted feeds can shift between requests; skip titles already fetched.
-                foreach (var item in page.Items.Where(i =>
-                             string.IsNullOrEmpty(i.StoreUrl) || _seenUrls.Add(i.StoreUrl)))
-                {
-                    item.IsReadLater = ReadLaterUrls.Contains(item.StoreUrl);
-                    _allItems.Add(item);
-                }
+                var added = page.Items.Where(i => string.IsNullOrEmpty(i.StoreUrl) || _seenUrls.Add(i.StoreUrl)).ToList();
+                await _cardActions.MarkWishlistedAsync(added);
+                _allItems.AddRange(added);
 
                 _storeHasMore = page.HasMore && page.Items.Count > 0;
                 TotalCount = page.Total;
@@ -976,15 +987,25 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
         OnPropertyChanged(nameof(IsGridMode));
     }
 
-    // Adds / removes the title from the Read Later list (Add icon ⇄ CheckmarkCircle icon on the card).
-    // TODO: persist the list once there is a Read Later store; for now it lasts for the app session.
-    private void OnToggleReadLater(object? parameter)
+    // Opens the card's details page in this tab; Back returns here with the search, filters and scroll position.
+    private void OnOpenDetails(object? parameter)
     {
         if (parameter is not VnStoreItem item) return;
-        item.IsReadLater = !item.IsReadLater;
-        if (string.IsNullOrEmpty(item.StoreUrl)) return;
-        if (item.IsReadLater) ReadLaterUrls.Add(item.StoreUrl);
-        else ReadLaterUrls.Remove(item.StoreUrl);
+        LeavingPage?.Invoke(this, EventArgs.Empty);
+        RequestNavigate(new VnDetailsViewModel(item));
+    }
+
+    private async void OnWishlistChanged(object? sender, DataModels.Library.VnKey key)
+    {
+        try
+        {
+            var matching = _allItems.Where(i => i.Key == key).ToList();
+            if (matching.Count > 0) await _cardActions.MarkWishlistedAsync(matching);
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync($"{GetType().Name} > OnWishlistChanged() :: {ex.Message}");
+        }
     }
 
     private void ShowTags(object? parameter)
@@ -1026,8 +1047,9 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
             await Console.Error.WriteLineAsync($"{GetType().Name} > OnOpenSourceAsync() :: {ex.Message}");
         }
 
-        // No page found (or the lookup failed): open the card's own page (F95zone thread or VNDB page) instead.
-        if (!string.IsNullOrEmpty(url)) OpenUrl(url);
+        // No page found, the lookup failed, or the page isn't one the link policy allows (a file host): open the
+        // card's own page (F95zone thread or VNDB page) instead.
+        if (!string.IsNullOrEmpty(url) && Services.Library.LinkPolicy.IsAllowed(url)) OpenUrl(url);
         else OnOpenStorePage(item);
     }
 
@@ -1035,25 +1057,8 @@ public abstract class VnStoreBrowserViewModel : WorkspaceViewModel
     /// Looks up the main image shown when hovering one of <paramref name="item"/>'s source links, the first time it's
     /// hovered, when the catalog doesn't have one (itch.io, Steam pages known only from VNDB).
     /// </summary>
-    public async Task LoadSourceImageAsync(VnStoreItem item, SourceLink link)
-    {
-        if (link.Image != null || link.ImageLookupStarted) return;
-        link.ImageLookupStarted = true;
-
-        try
-        {
-            var url = link.Url ?? await ResolveSourceUrlAsync(item, link);
-            var image = url == null ? null : await SourcePageImage.FindAsync(url);
-            link.Image = image;
-            link.ImageStatus = image == null ? $"No image found on {link.Name}" : "";
-        }
-        catch (Exception ex)
-        {
-            await Console.Error.WriteLineAsync($"{GetType().Name} > LoadSourceImageAsync() :: {ex.Message}");
-            link.ImageStatus = $"Couldn't load the {link.Name} image";
-            link.ImageLookupStarted = false; // try again on the next hover
-        }
-    }
+    public Task LoadSourceImageAsync(VnStoreItem item, SourceLink link) =>
+        VnCardActions.LoadSourceImageAsync(link, () => ResolveSourceUrlAsync(item, link));
 
     /// <summary>The page of <paramref name="item"/> on a source whose URL isn't known up front. Null = not found.</summary>
     protected virtual Task<string?> ResolveSourceUrlAsync(VnStoreItem item, SourceLink link) =>

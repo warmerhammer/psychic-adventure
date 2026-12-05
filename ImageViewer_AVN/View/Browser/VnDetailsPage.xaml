@@ -1,0 +1,481 @@
+<UserControl x:Class="ImageViewer_AVN.View.Browser.VnDetailsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:fluent="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+             xmlns:vm="clr-namespace:ImageViewer_AVN.ViewModels.Workspaces.Browser"
+             xmlns:card="clr-namespace:ImageViewer_AVN.View.Components.VnCard"
+             xmlns:badge="clr-namespace:ImageViewer_AVN.View.Components.VnOwnershipBadge"
+             mc:Ignorable="d"
+             FontFamily="{StaticResource InkBodyFont}"
+             Foreground="{StaticResource Ink50ColorBrush}"
+             TextOptions.TextFormattingMode="Display"
+             TextOptions.TextRenderingMode="ClearType"
+             d:DataContext="{d:DesignInstance Type=vm:VnDetailsViewModel, IsDesignTimeCreatable=False}">
+
+    <!-- A visual novel's details page (VnDetailsViewModel), opened from a card. Same "Inkwell" theme as the store
+         browser; the cards under "Similar visual novels" are the shared VnCard. -->
+    <UserControl.Resources>
+        <!-- Primary action ("Get", "Play") -->
+        <Style x:Key="DetailsAmberButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource Amber400ColorBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource Ink950ColorBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="22 10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="21"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Amber500ColorBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Secondary, outlined ("Add to Wishlist"; amber once on the wishlist) -->
+        <Style x:Key="DetailsGhostButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ink700ColorBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="22 9" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="21" BorderThickness="1"
+                                BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsOnWishlist}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Amber400Alpha15Brush}" />
+                    <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource Amber400Alpha40Brush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Section heading, e.g. "SOURCES" -->
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+            <Setter Property="Margin" Value="0 0 0 12" />
+        </Style>
+
+        <!-- A surface for a section -->
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Ink900ColorBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Ink800ColorBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="24" />
+        </Style>
+
+        <!-- One link in Sources -->
+        <Style x:Key="SourceRowButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Ink100ColorBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0 0 10 10" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{StaticResource Ink800ColorBrush}" CornerRadius="12"
+                                BorderThickness="1" BorderBrush="{StaticResource Ink700ColorBrush}" Padding="14 8">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{StaticResource Amber400Alpha40Brush}" />
+                                <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A rating star -->
+        <Style x:Key="StarButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0 0 4 0" />
+            <Setter Property="Foreground" Value="{StaticResource Ink600ColorBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="2">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Amber500ColorBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Quiet text button ("Clear") -->
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Ink400ColorBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <TextBlock x:Name="Text" Text="{TemplateBinding Content}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Text" Property="TextDecorations" Value="Underline" />
+                                <Setter Property="Foreground" Value="{StaticResource Amber400ColorBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Private notes -->
+        <Style x:Key="NotesBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource Ink50ColorBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource Amber400ColorBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="MinHeight" Value="120" />
+            <Setter Property="MaxHeight" Value="320" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="{StaticResource Ink950ColorBrush}" BorderThickness="1"
+                                BorderBrush="{StaticResource Ink700ColorBrush}" CornerRadius="12" Padding="12 10">
+                            <Grid>
+                                <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Visibility="Collapsed"
+                                           Foreground="{StaticResource Ink500ColorBrush}" IsHitTestVisible="False" />
+                                <ScrollViewer x:Name="PART_ContentHost" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{StaticResource Amber400Alpha50Brush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource Ink950ColorBrush}">
+        <StackPanel Margin="48 32 48 48" MaxWidth="1320">
+
+            <!-- ============ Header ============ -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Cover -->
+                <Border Height="400" VerticalAlignment="Top" CornerRadius="16"
+                        Background="{StaticResource Ink800ColorBrush}">
+                    <Border CornerRadius="16">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
+                        </Border.Background>
+                    </Border>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="36 0 0 0">
+                    <!-- Owned, on wishlist -->
+                    <WrapPanel Margin="0 0 0 10">
+                        <badge:VnOwnershipBadge Margin="0 0 6 6" VndbId="{Binding Item.VndbId}"
+                                                SteamAppId="{Binding Item.SteamAppId}"
+                                                F95ThreadId="{Binding Item.F95ThreadId}" />
+                        <Border Style="{StaticResource VnCardWishlistBadge}" Margin="0 0 6 6"
+                                Visibility="{Binding IsOnWishlist, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource VnCardWishlistText}" />
+                        </Border>
+                    </WrapPanel>
+
+                    <TextBlock Text="{Binding Item.Title}" FontFamily="{StaticResource InkDisplayFont}" FontSize="36"
+                               FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource Ink50ColorBrush}" />
+                    <TextBlock Margin="0 6 0 0" FontSize="15" Foreground="{StaticResource Amber400ColorBrush}"
+                               Visibility="{Binding Item.Developer, Converter={StaticResource NotEmptyStringToVis}}">
+                        <Run Text="by" />
+                        <Run Text="{Binding Item.Developer, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Margin="0 6 0 0" Text="{Binding ReleaseText}" FontSize="13"
+                               Foreground="{StaticResource Ink400ColorBrush}"
+                               Visibility="{Binding ReleaseText, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                    <!-- Actions: Get, wishlist; Play when it's in the library -->
+                    <WrapPanel Margin="0 20 0 0">
+                        <Button Style="{StaticResource DetailsAmberButton}" Margin="0 0 10 10"
+                                ToolTip="Open the developer's page (or the best known page) in your browser"
+                                Command="{Binding GetCommand}" CommandParameter="{Binding Item}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Get" VerticalAlignment="Center" />
+                                <fluent:FluentIcon Icon="Open" IconSize="Size16" Margin="8 0 0 0"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{StaticResource Ink950ColorBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource DetailsGhostButton}" Margin="0 0 10 10"
+                                Command="{Binding ToggleItemWishlistCommand}"
+                                Visibility="{Binding CanWishlist, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <fluent:FluentIcon Icon="Heart" IconSize="Size16"
+                                                   Margin="0 0 8 0" VerticalAlignment="Center"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                <TextBlock Text="{Binding WishlistText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+
+                    <!-- In the library: where, and Play -->
+                    <Border Margin="0 4 0 0" Padding="14 10" CornerRadius="12" HorizontalAlignment="Left"
+                            Background="{StaticResource Ink900ColorBrush}" BorderThickness="1"
+                            BorderBrush="{StaticResource Ink800ColorBrush}"
+                            Visibility="{Binding IsOwned, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <fluent:FluentIcon Icon="CheckmarkCircle" IconVariant="Filled" IconSize="Size16"
+                                               VerticalAlignment="Center" Margin="0 0 8 0"
+                                               Foreground="{StaticResource Green400ColorBrush}" />
+                            <TextBlock Text="{Binding OwnedText}" VerticalAlignment="Center" FontSize="13"
+                                       Foreground="{StaticResource Ink100ColorBrush}" />
+                            <Button Style="{StaticResource DetailsAmberButton}" Margin="16 0 0 0" Padding="16 6"
+                                    FontSize="13" Command="{Binding PlayCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <fluent:FluentIcon Icon="Play" IconVariant="Filled" IconSize="Size16"
+                                                       Margin="0 0 6 0" VerticalAlignment="Center"
+                                                       Foreground="{StaticResource Ink950ColorBrush}" />
+                                    <TextBlock Text="Play" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Margin="0 10 0 0" Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{StaticResource Amber400ColorBrush}"
+                               Visibility="{Binding StatusText, Converter={StaticResource NotEmptyStringToVis}}" />
+
+                    <!-- Tags -->
+                    <ItemsControl Margin="0 20 0 0" ItemsSource="{Binding Tags}"
+                                  ItemTemplate="{StaticResource VnCardTagChip}"
+                                  ItemsPanel="{StaticResource VnCardWrapPanel}" />
+
+                    <!-- Description -->
+                    <TextBlock Margin="0 14 0 0" Text="{Binding Item.Description}" TextWrapping="Wrap" FontSize="15"
+                               LineHeight="24" LineStackingStrategy="BlockLineHeight"
+                               Foreground="{StaticResource Ink200ColorBrush}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ============ Sources ============ -->
+            <Border Style="{StaticResource Panel}" Margin="0 36 0 0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="SOURCES" />
+                    <TextBlock Text="Looking up links…" FontSize="13" Foreground="{StaticResource Ink400ColorBrush}"
+                               Visibility="{Binding IsLoadingSources, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="No links are known for this visual novel yet." FontSize="13"
+                               Foreground="{StaticResource Ink400ColorBrush}"
+                               Visibility="{Binding HasNoSources, Converter={StaticResource BoolToVis}}" />
+                    <ItemsControl ItemsSource="{Binding Sources}" ItemsPanel="{StaticResource VnCardWrapPanel}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:VnSourceRow}">
+                                <Button Style="{StaticResource SourceRowButton}" ToolTip="{Binding ToolTip}"
+                                        Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <fluent:FluentIcon Icon="{Binding Icon}" IconSize="Size20" Margin="0 0 10 0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Host}" FontSize="11"
+                                                       Foreground="{StaticResource Ink400ColorBrush}" />
+                                        </StackPanel>
+                                        <Border x:Name="Official" Margin="10 0 0 0" Padding="8 2" CornerRadius="8"
+                                                VerticalAlignment="Center" Visibility="Collapsed"
+                                                Background="{StaticResource Amber400Alpha15Brush}">
+                                            <TextBlock Text="OFFICIAL" FontSize="10" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource Amber400ColorBrush}" />
+                                        </Border>
+                                        <fluent:FluentIcon Icon="Open" IconSize="Size12" Margin="10 0 0 0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{StaticResource Ink500ColorBrush}" />
+                                    </StackPanel>
+                                </Button>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsOfficial}" Value="True">
+                                        <Setter TargetName="Official" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ============ Your rating and notes | Reviews ============ -->
+            <Grid Margin="0 24 0 0" Visibility="{Binding HasPersonalSection, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="YOUR RATING &amp; NOTES" />
+                        <StackPanel Orientation="Horizontal">
+                            <ItemsControl ItemsSource="{Binding RatingStars}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:VnRatingStar}">
+                                        <Button x:Name="Star" Style="{StaticResource StarButton}"
+                                                ToolTip="{Binding ToolTip}"
+                                                Command="{Binding DataContext.SetRatingCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <fluent:FluentIcon x:Name="StarIcon" Icon="Star" IconSize="Size24"
+                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        </Button>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsFilled}" Value="True">
+                                                <Setter TargetName="StarIcon" Property="IconVariant" Value="Filled" />
+                                                <Setter TargetName="Star" Property="Foreground"
+                                                        Value="{StaticResource Amber400ColorBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding RatingText}" Margin="12 0 0 0" VerticalAlignment="Center"
+                                       FontSize="13" Foreground="{StaticResource Ink300ColorBrush}" />
+                            <Button Style="{StaticResource LinkButton}" Content="Clear" Margin="12 0 0 0"
+                                    VerticalAlignment="Center" Command="{Binding ClearRatingCommand}"
+                                    Visibility="{Binding HasRating, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+
+                        <DockPanel Margin="0 20 0 8">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding NotesStatus}" FontSize="11"
+                                       Foreground="{StaticResource Ink500ColorBrush}" />
+                            <TextBlock Text="Private notes" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{StaticResource Ink200ColorBrush}" />
+                        </DockPanel>
+                        <TextBox Style="{StaticResource NotesBox}"
+                                 Tag="Only you can see these. Saved as you type."
+                                 Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="REVIEWS" />
+                        <Border Margin="0 0 0 14" Padding="12 8" CornerRadius="10"
+                                Background="{StaticResource Ink800ColorBrush}"
+                                Visibility="{Binding HasSampleReviews, Converter={StaticResource BoolToVis}}">
+                            <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Ink300ColorBrush}"
+                                       Text="Sample data: these reviews are placeholders by made-up users, not real reviews." />
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Reviews}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:VnReviewRow}">
+                                    <Border Margin="0 0 0 12" Padding="0 0 0 12" BorderThickness="0 0 0 1"
+                                            BorderBrush="{StaticResource Ink800ColorBrush}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding DateText}" FontSize="11"
+                                                           Foreground="{StaticResource Ink500ColorBrush}" />
+                                                <TextBlock FontSize="13">
+                                                    <Run Text="{Binding Author, Mode=OneWay}" FontWeight="SemiBold"
+                                                         Foreground="{StaticResource Ink100ColorBrush}" />
+                                                    <Run Text="  " />
+                                                    <Run Text="{Binding Stars, Mode=OneWay}"
+                                                         Foreground="{StaticResource Amber400ColorBrush}" />
+                                                </TextBlock>
+                                            </DockPanel>
+                                            <Border x:Name="SampleTag" Margin="0 4 0 0" Padding="6 1" CornerRadius="6"
+                                                    HorizontalAlignment="Left" Visibility="Collapsed"
+                                                    Background="{StaticResource Ink800ColorBrush}">
+                                                <TextBlock Text="SAMPLE REVIEW" FontSize="9" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource Ink400ColorBrush}" />
+                                            </Border>
+                                            <TextBlock Margin="0 6 0 0" Text="{Binding Text}" TextWrapping="Wrap"
+                                                       FontSize="13" LineHeight="20"
+                                                       LineStackingStrategy="BlockLineHeight"
+                                                       Foreground="{StaticResource Ink300ColorBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSample}" Value="True">
+                                            <Setter TargetName="SampleTag" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ============ Similar visual novels ============ -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="SIMILAR VISUAL NOVELS" Margin="0 36 0 4" />
+            <TextBlock Text="Finding similar visual novels…" FontSize="13" Margin="0 8 0 0"
+                       Foreground="{StaticResource Ink400ColorBrush}"
+                       Visibility="{Binding IsLoadingSimilar, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="Nothing similar in the catalog yet." FontSize="13" Margin="0 8 0 0"
+                       Foreground="{StaticResource Ink400ColorBrush}"
+                       Visibility="{Binding HasNoSimilar, Converter={StaticResource BoolToVis}}" />
+            <ItemsControl ItemsSource="{Binding Similar}" Margin="-8 0 -8 0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" VerticalAlignment="Top" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <card:VnCard Margin="8"
+                                     Host="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Grid>
+</UserControl>

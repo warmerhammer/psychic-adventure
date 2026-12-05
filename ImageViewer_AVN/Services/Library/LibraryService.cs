@@ -464,6 +464,32 @@ public sealed class LibraryService : IDisposable
     });
 
     /// <summary>
+    /// Links a local visual novel to a known title (only ever from the user's choice: an accepted import match or
+    /// "Link to a title…"). Writes <paramref name="title"/> and <paramref name="sourceIds"/> into its sidecar; ids the
+    /// choice doesn't have are cleared, so a wrong earlier link doesn't linger. The folder keeps its name.
+    /// </summary>
+    public Task LinkToTitleAsync(Guid entryId, string title, VnSourceIds sourceIds) => RunAsync(() =>
+    {
+        var (entry, _) = RequireEntry(entryId);
+        if (entry.Kind != LibraryEntryKind.LocalVn)
+            throw new InvalidOperationException("Only local visual novels can be linked to a title.");
+        if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("The title is empty.", nameof(title));
+
+        var sidecarPath = Path.Combine(entry.Path, VnSidecar.FileName);
+        var sidecar = LibraryJson.TryRead<VnSidecar>(sidecarPath) ?? entry.Sidecar!;
+        sidecar.Title = title.Trim();
+        sidecar.SourceIds = new VnSourceIds
+        {
+            Vndb = sourceIds.Vndb, Steam = sourceIds.Steam, Itch = sourceIds.Itch, F95 = sourceIds.F95,
+            Extra = sidecar.SourceIds.Extra // fields from a newer version of the app
+        };
+        Suppress(sidecarPath);
+        LibraryJson.Write(sidecarPath, sidecar);
+        _sidecarCache.Remove(sidecarPath);
+        return 0;
+    });
+
+    /// <summary>
     /// Why <paramref name="name"/> can't be used for a collection, or null when it can: invalid characters, reserved
     /// names, or something with that name already in the sync directory (other than the collection being renamed).
     /// </summary>

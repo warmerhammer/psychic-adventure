@@ -28,13 +28,15 @@ public sealed class ImportQueue : IDisposable
     private readonly IUiDispatcher _ui;
     private readonly ImportWatcher _watcher;
     private readonly ILogger _logger;
+    private readonly DownloadMatcher? _matcher;
     private readonly SemaphoreSlim _importOne = new(1, 1);
     private readonly HashSet<ImportFingerprint> _seen = [];
     private Task? _started;
 
     public ImportQueue(LibraryService library, ILibrarySettings settings, ArchiveImporter importer, IImportStore store,
-        IUiDispatcher ui, ImportWatcher watcher, ILogger<ImportQueue>? logger = null)
+        IUiDispatcher ui, ImportWatcher watcher, ILogger<ImportQueue>? logger = null, DownloadMatcher? matcher = null)
     {
+        _matcher = matcher;
         _library = library;
         _settings = settings;
         _importer = importer;
@@ -192,6 +194,11 @@ public sealed class ImportQueue : IDisposable
                 while (index < Items.Count && Items[index].ArrivedAt >= item.ArrivedAt) index++;
                 Items.Insert(index, item); // newest first
                 added = true;
+                if (item.IsArchive && _matcher != null)
+                {
+                    item.IsMatching = true;
+                    _ = SuggestAsync(item);
+                }
             });
             return added;
         }
@@ -212,6 +219,51 @@ public sealed class ImportQueue : IDisposable
         new(file.CreationTimeUtc > file.LastWriteTimeUtc ? file.CreationTimeUtc : file.LastWriteTimeUtc, TimeSpan.Zero);
 
     private Guid? DefaultDestinationId() => _library.DefaultDestination?.Id;
+
+    // ---------------------------------------------------------------- which visual novel a download is
+
+    // Looks for the title the archive is (wishlist first, then the catalog) and shows it as a suggestion.
+    private async Task SuggestAsync(ImportItem item)
+    {
+        TitleMatch? suggestion = null;
+        try
+        {
+            suggestion = await Task.Run(() => _matcher!.SuggestAsync(item.FileName));
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Couldn't look for a match for {Path}", item.Path);
+        }
+
+        await _ui.InvokeAsync(() =>
+        {
+            item.IsMatching = false;
+            if (item.Match == null) item.Suggestion = suggestion; // the user may have picked one meanwhile
+        });
+    }
+
+    /// <summary>Confirms the row's suggestion: it will be written into the visual novel's sidecar on import.</summary>
+    public void AcceptMatch(ImportItem item)
+    {
+        if (item.IsBusy || item.Suggestion is not { } suggestion) return;
+        item.Match = suggestion;
+    }
+
+    /// <summary>The user chose the title themselves ("Change" or "Link to a title…").</summary>
+    public void SetMatch(ImportItem item, TitleMatch match)
+    {
+        if (item.IsBusy) return;
+        item.Suggestion = null;
+        item.Match = match;
+    }
+
+    /// <summary>Drops the suggestion and any confirmed match; the row offers "Link to a title…".</summary>
+    public void ClearMatch(ImportItem item)
+    {
+        if (item.IsBusy) return;
+        item.Suggestion = null;
+        item.Match = null;
+    }
 
     // ---------------------------------------------------------------- actions
 
@@ -276,9 +328,33 @@ public sealed class ImportQueue : IDisposable
 
             _seen.Add(item.Fingerprint);
             await _store.MarkSeenAsync(item.Fingerprint, ImportSeenReason.Imported, CancellationToken.None);
-            var record = new ImportHistoryRecord(Guid.NewGuid(), VnKey.Local(result.Entry.Id), result.Entry.Id, item.Path,
-                result.Entry.Path, ImportOutcome.Imported, null, DateTimeOffset.Now, result.Entry.Title,
-                result.Detection.Engine.ToString());
+
+            // A confirmed match: write its title and ids into the sidecar. The wishlist entry stays where it is; the
+            // visual novel now counts as owned, so its card shows the badge.
+            var key = VnKey.Local(result.Entry.Id);
+            var title = result.Entry.Title;
+            string? note = null;
+            if (item.Match is { } match)
+            {
+                try
+                {
+                    await _library.LinkToTitleAsync(result.Entry.Id, match.Title, match.SourceIds);
+                    key = match.Key;
+                    title = match.Title;
+                    note = match.Source == MatchSource.Wishlist
+                        ? $"Matched wishlist entry: {match.Title}"
+                        : $"Matched catalog entry: {match.Title}";
+                }
+                catch (Exception e)
+                {
+                    _logger.LogWarning(e, "Couldn't link {Path} to {Title}", result.Entry.Path, match.Title);
+                    note = $"Imported, but couldn't link it to {match.Title}: {e.Message}";
+                }
+            }
+
+            var record = new ImportHistoryRecord(Guid.NewGuid(), key, result.Entry.Id, item.Path,
+                result.Entry.Path, ImportOutcome.Imported, null, DateTimeOffset.Now, title,
+                result.Detection.Engine.ToString(), note);
             await _store.AddAsync(record, CancellationToken.None);
 
             await _ui.InvokeAsync(() =>

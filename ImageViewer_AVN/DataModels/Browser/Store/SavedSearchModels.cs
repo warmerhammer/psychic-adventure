@@ -13,6 +13,9 @@ public record SearchConfig
 {
     public string Text { get; init; } = "";
     public List<SearchConfigTag> Tags { get; init; } = [];
+
+    /// <summary>Tags results must not have.</summary>
+    public List<SearchConfigTag> ExcludedTags { get; init; } = [];
     public List<string> Sites { get; init; } = [];
 
     /// <summary>A sort value from CatalogRepo.SortOptions.</summary>
@@ -36,7 +39,11 @@ public record SearchConfig
         Text.Trim().ToLowerInvariant(),
         string.Join(",", Tags.Select(t => t.Id).OrderBy(id => id, StringComparer.Ordinal)),
         string.Join(",", Sites.OrderBy(s => s, StringComparer.Ordinal)),
-        Sort, DateRangeIndex, ContentIndex, RatingIndex, EngagementIndex);
+        Sort, DateRangeIndex, ContentIndex, RatingIndex, EngagementIndex)
+        // Only when there are any, so searches saved before excluded tags existed keep their key.
+        + (ExcludedTags.Count == 0
+            ? ""
+            : "|-" + string.Join(",", ExcludedTags.Select(t => t.Id).OrderBy(id => id, StringComparer.Ordinal)));
 
     /// <summary>True when nothing differs from a fresh home page (not worth keeping in history).</summary>
     [JsonIgnore]

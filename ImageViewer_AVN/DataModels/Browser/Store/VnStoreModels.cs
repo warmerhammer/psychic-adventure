@@ -123,14 +123,23 @@ public class VnStoreItem : ObservableObject
 public class VnTagOption(string id, string name) : ObservableObject
 {
     private bool _isSelected;
+    private bool _isExcluded;
 
     public string Id { get; } = id;
     public string Name { get; } = name;
 
+    /// <summary>Results must have this tag.</summary>
     public bool IsSelected
     {
         get => _isSelected;
         set => SetProperty(ref _isSelected, value);
+    }
+
+    /// <summary>Results must not have this tag. A tag isn't both: the store browser turns the other off.</summary>
+    public bool IsExcluded
+    {
+        get => _isExcluded;
+        set => SetProperty(ref _isExcluded, value);
     }
 }
 

@@ -21,6 +21,7 @@ public static class SearchDescriber
         var chips = new List<string>();
         if (c.Text.Length > 0) chips.Add($"“{c.Text}”");
         chips.AddRange(c.Tags.Select(t => t.Name));
+        chips.AddRange(c.ExcludedTags.Select(t => $"Not: {t.Name}"));
         chips.AddRange(c.Sites.Select(s => $"Site: {CatalogSites.NameOf(s)}"));
         chips.Add(At(ContentLabels, c.ContentIndex));
         if (c.RatingIndex > 0) chips.Add($"Rating {At(RatingLabels, c.RatingIndex)}");
@@ -38,6 +39,8 @@ public static class SearchDescriber
         if (c.Text.Length > 0) parts.Add($"“{c.Text}”");
         if (c.Tags.Count > 0) parts.Add(string.Join(" + ", c.Tags.Take(3).Select(t => t.Name)) +
                                         (c.Tags.Count > 3 ? $" +{c.Tags.Count - 3}" : ""));
+        if (c.ExcludedTags.Count > 0) parts.Add("without " + string.Join(", ", c.ExcludedTags.Take(2).Select(t => t.Name)) +
+                                                (c.ExcludedTags.Count > 2 ? $" +{c.ExcludedTags.Count - 2}" : ""));
         if (c.ContentIndex != 0) parts.Add(At(ContentLabels, c.ContentIndex));
         if (c.RatingIndex > 0) parts.Add($"Rating {At(RatingLabels, c.RatingIndex)}");
         if (c.EngagementIndex > 0) parts.Add($"Engagement {At(EngagementLabels, c.EngagementIndex)}");

@@ -211,7 +211,8 @@ public class HomePageViewModel : VnStoreBrowserViewModel
 
         var query = new CatalogQuery(FilterText, tags.Select(t => t.Id).ToList(), SelectedSiteIds, sort.Value,
             pageIndex, PageSize, DateRangeDays, Nsfw: SexualContentFilter,
-            MinScore: MinScore, MinEngagement: MinEngagement);
+            MinScore: MinScore, MinEngagement: MinEngagement,
+            ExcludedTagNames: ExcludedTagIds);
         if (pageIndex == 0) RecordSearch(CurrentConfig());
         // Off the UI thread: the combined query sorts the whole catalog.
         return await Task.Run(() => _catalog.SearchAsync(query, ct), ct);

@@ -12,6 +12,7 @@ namespace ImageViewer_AVN.Repos.LocalDB;
 
 /// <summary>What the home page asks <see cref="CatalogRepo.SearchAsync"/> for.</summary>
 /// <param name="TagNames">Lowercase tag names; every one must apply (from VNDB, F95zone or Steam tags).</param>
+/// <param name="ExcludedTagNames">Lowercase tag names none of which may apply (on any of the title's sites).</param>
 /// <param name="Sites">Site ids from <see cref="CatalogSites"/>; any one may match. Empty = everything.</param>
 /// <param name="Sort">One of <see cref="CatalogRepo.SortOptions"/>' values.</param>
 /// <param name="Page">0-based.</param>
@@ -42,7 +43,8 @@ public record CatalogQuery(
     int? MinScore = null,
     int? MinEngagement = null,
     CatalogIds? Ids = null,
-    IReadOnlyCollection<CatalogCardKey>? Cards = null);
+    IReadOnlyCollection<CatalogCardKey>? Cards = null,
+    IReadOnlyCollection<string>? ExcludedTagNames = null);
 
 /// <summary>
 /// Source ids of one title, for <see cref="CatalogRepo.FindAsync"/>. A card matches when any id is on it, directly or
@@ -789,19 +791,27 @@ public partial class CatalogRepo(string connectionString) : CatalogDbBase(connec
 
         var i = 0;
         foreach (var tag in q.TagNames)
-        {
-            var name = $"@Tag{i++}";
-            cmd.Parameters.AddWithValue(name, tag);
-            where.Add($"""
-                       (EXISTS (SELECT 1 FROM VndbVnTags t WHERE t.VnId = e.VnId AND t.Spoiler = 0
-                                AND t.Name = {name} COLLATE NOCASE)
-                        OR EXISTS (SELECT 1 FROM F95GameTags g WHERE g.ThreadId = e.ThreadId AND g.Name = {name})
-                        OR EXISTS (SELECT 1 FROM SteamGameTags st WHERE st.AppId = e.AppId
-                                   AND st.Name = {name} COLLATE NOCASE))
-                       """);
-        }
+            where.Add(HasTag(cmd, $"@Tag{i++}", tag));
+
+        // Excluded tags: a title with any of them, on any of its sites, is left out.
+        i = 0;
+        foreach (var tag in q.ExcludedTagNames ?? [])
+            where.Add("NOT " + HasTag(cmd, $"@NotTag{i++}", tag));
 
         return where.Count == 0 ? "" : "WHERE " + string.Join("\n  AND ", where);
+    }
+
+    /// <summary>The title has <paramref name="tag"/> on VNDB (not as a spoiler), F95zone or Steam.</summary>
+    private static string HasTag(SqliteCommand cmd, string name, string tag)
+    {
+        cmd.Parameters.AddWithValue(name, tag);
+        return $"""
+                (EXISTS (SELECT 1 FROM VndbVnTags t WHERE t.VnId = e.VnId AND t.Spoiler = 0
+                         AND t.Name = {name} COLLATE NOCASE)
+                 OR EXISTS (SELECT 1 FROM F95GameTags g WHERE g.ThreadId = e.ThreadId AND g.Name = {name})
+                 OR EXISTS (SELECT 1 FROM SteamGameTags st WHERE st.AppId = e.AppId
+                            AND st.Name = {name} COLLATE NOCASE))
+                """;
     }
 
     /// <summary>

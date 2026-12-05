@@ -172,6 +172,11 @@ and `AllAsync` is the details page's Sources list.
 - **Store browser** (`VnStoreBrowser.xaml`, the home page): grid and list both use `VnCard`. Opening a details page
   saves the scroll offset (`VnStoreBrowserViewModel.SavedScrollOffset`); Back shows the same view model again, so
   search, filters, page and scroll position come back.
+- **Tag filters** (the filters row): TAGS are picked tags, all of which must apply; EXCLUDE are tags none of which may
+  apply, on any of the title's sites (`CatalogQuery.ExcludedTagNames`; VNDB spoiler tags don't count, as for picked
+  tags). Both dropdowns share the `VnTagOption`s (`IsSelected` / `IsExcluded`); a tag is never both, so picking it
+  un-excludes it and the other way round. Saved searches keep them as `SearchConfig.ExcludedTags` (part of the key
+  only when there are any, so older saved searches keep theirs).
 - **Details page** (`VnDetailsViewModel` + `View/Browser/VnDetailsPage.xaml`), pushed in the same tab with
   `RequestNavigate`: cover, title, developer, release, all tags (`CatalogRepo.GetAllTagsAsync`) and description;
   Sources (`VnLinks.AllAsync`, official first, each with an icon; F95zone only as a thread link); "Add to Wishlist" ⇄
